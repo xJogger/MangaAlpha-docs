@@ -10,3 +10,5 @@ npm run docs:preview  # 本地预览构建结果
 ```
 
 GitHub Actions 会校验并构建发往 `main` 的拉取请求。`main` 上的推送或手动运行成功构建后，会将产物部署到 Cloudflare Pages 项目 `mangaalpha-docs`。在该项目中绑定自定义域名 `malpha.cc`，并在 GitHub 仓库中配置 Secrets `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。
+
+文档截图可用 `python3 tools/docs-capture/run.py --binary mangaalpha --tier core` 重新生成。发行前可用 `check_drift.py` 对照对应版本的 Go 源码校验默认值和命令行选项。环境要求、截图目录和校验命令见 [截图流水线说明](tools/docs-capture/README.md)。

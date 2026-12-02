@@ -1,22 +1,33 @@
 <script setup lang="ts">
 import { useData, withBase } from 'vitepress'
 import { computed, ref } from 'vue'
+import manifest from '../../shots-manifest.json'
 
-const props = defineProps<{
-  id: string
-  alt: string
+interface Shot {
+  alt?: string
   caption?: string
   light?: string
   dark?: string
   mono?: string
   width?: number
   height?: number
-}>()
+}
+
+const props = defineProps<Shot & { id: string }>()
+const shots: Record<string, Shot> = manifest
+const shot = computed(() => Object.hasOwn(shots, props.id) ? shots[props.id] : undefined)
+const alt = computed(() => props.alt ?? shot.value?.alt ?? '')
+const caption = computed(() => props.caption ?? shot.value?.caption)
+const width = computed(() => props.width ?? shot.value?.width)
+const height = computed(() => props.height ?? shot.value?.height)
 
 const { isDark } = useData()
 const dialog = ref<HTMLDialogElement | null>(null)
 const src = computed(() => {
-  const source = props.mono || (isDark.value ? props.dark || props.light : props.light || props.dark)
+  const light = props.light ?? shot.value?.light
+  const dark = props.dark ?? shot.value?.dark
+  const mono = props.mono ?? shot.value?.mono
+  const source = mono || (isDark.value ? dark || light : light || dark)
   return source ? withBase(source) : undefined
 })
 

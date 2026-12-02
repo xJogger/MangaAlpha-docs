@@ -1,0 +1,616 @@
+{
+  "admin-bangumi": {
+    "alt": "管理后台 Bangumi 与扩展元数据",
+    "caption": "在此配置元数据来源、标签与匹配。",
+    "dark": "/shots/admin-bangumi-dark.webp",
+    "docPage": "/manual/admin/metadata",
+    "height": 900,
+    "light": "/shots/admin-bangumi-light.webp",
+    "width": 1440
+  },
+  "admin-jobs": {
+    "alt": "管理后台的扫描与后台任务队列",
+    "caption": "任务页汇总扫描、维护与转换状态。",
+    "dark": "/shots/admin-jobs-dark.webp",
+    "docPage": "/manual/admin/jobs",
+    "height": 900,
+    "light": "/shots/admin-jobs-light.webp",
+    "width": 1440
+  },
+  "admin-libraries": {
+    "alt": "管理后台中的实体库和联合库",
+    "caption": "从书库页新增、编辑和扫描书库。",
+    "dark": "/shots/admin-libraries-dark.webp",
+    "docPage": "/manual/admin/libraries",
+    "height": 900,
+    "light": "/shots/admin-libraries-light.webp",
+    "width": 1440
+  },
+  "admin-library-create": {
+    "alt": "新增书库弹窗及存储类型选项",
+    "caption": "新增书库时选择来源并填写名称和目录。",
+    "dark": "/shots/admin-library-create-dark.webp",
+    "docPage": "/manual/admin/libraries",
+    "height": 900,
+    "light": "/shots/admin-library-create-light.webp",
+    "width": 1440
+  },
+  "admin-overview": {
+    "alt": "管理后台概览与书库统计",
+    "caption": "概览展示实例、书库和索引状态。",
+    "dark": "/shots/admin-overview-dark.webp",
+    "docPage": "/manual/admin/overview",
+    "height": 900,
+    "light": "/shots/admin-overview-light.webp",
+    "width": 1440
+  },
+  "admin-settings": {
+    "alt": "管理后台的系统默认设置",
+    "caption": "系统设置集中管理缓存、限流、省流与 Kobo 配额。",
+    "dark": "/shots/admin-settings-dark.webp",
+    "docPage": "/manual/admin/settings",
+    "height": 900,
+    "light": "/shots/admin-settings-light.webp",
+    "width": 1440
+  },
+  "admin-sources": {
+    "alt": "管理后台存储源选项",
+    "caption": "存储源页管理 115 与 WebDAV 接入。",
+    "dark": "/shots/admin-sources-dark.webp",
+    "docPage": "/manual/admin/sources",
+    "height": 900,
+    "light": "/shots/admin-sources-light.webp",
+    "width": 1440
+  },
+  "admin-user-create": {
+    "alt": "创建普通用户与分配书库的弹窗",
+    "caption": "创建普通用户时可限定其能访问的书库。",
+    "dark": "/shots/admin-user-create-dark.webp",
+    "docPage": "/manual/admin/users",
+    "height": 900,
+    "light": "/shots/admin-user-create-light.webp",
+    "width": 1440
+  },
+  "admin-users": {
+    "alt": "管理员和普通读者账号列表",
+    "caption": "用户页管理账号状态及书库访问范围。",
+    "dark": "/shots/admin-users-dark.webp",
+    "docPage": "/manual/admin/users",
+    "height": 900,
+    "light": "/shots/admin-users-light.webp",
+    "width": 1440
+  },
+  "admin-webdav-create": {
+    "alt": "新增 WebDAV 存储账号弹窗",
+    "caption": "填写 WebDAV 连接信息并设置书库访问权限。",
+    "dark": "/shots/admin-webdav-create-dark.webp",
+    "docPage": "/manual/admin/sources",
+    "height": 900,
+    "light": "/shots/admin-webdav-create-light.webp",
+    "width": 1440
+  },
+  "android-reader-bars": {
+    "alt": "Android 阅读器横向阅读工具栏",
+    "caption": "顶部与底部工具栏提供返回、页码和常用操作。",
+    "dark": "/shots/android-reader-bars-dark.webp",
+    "docPage": "/clients/android",
+    "height": 820,
+    "light": "/shots/android-reader-bars-light.webp",
+    "width": 393
+  },
+  "android-reader-page-actions": {
+    "alt": "Android 阅读器长按页面后的操作面板",
+    "caption": "长按页面可打开分享、保存等单页操作。",
+    "dark": "/shots/android-reader-page-actions-dark.webp",
+    "docPage": "/clients/android",
+    "height": 820,
+    "light": "/shots/android-reader-page-actions-light.webp",
+    "width": 393
+  },
+  "android-reader-quick-settings": {
+    "alt": "Android 阅读器快捷阅读模式面板",
+    "caption": "在阅读中快速切换当前作品的翻页方式。",
+    "dark": "/shots/android-reader-quick-settings-dark.webp",
+    "docPage": "/clients/android",
+    "height": 820,
+    "light": "/shots/android-reader-quick-settings-light.webp",
+    "width": 393
+  },
+  "android-reader-settings": {
+    "alt": "Android 阅读器的阅读模式设置面板",
+    "caption": "在设置面板选择阅读模式和缩放方式。",
+    "dark": "/shots/android-reader-settings-dark.webp",
+    "docPage": "/clients/android",
+    "height": 820,
+    "light": "/shots/android-reader-settings-light.webp",
+    "width": 393
+  },
+  "eink-continue": {
+    "alt": "电纸书继续阅读作品列表",
+    "caption": "继续阅读视图保留已经打开的分卷进度。",
+    "docPage": "/manual/account/eink-mode",
+    "height": 800,
+    "mono": "/shots/eink-continue-mono.webp",
+    "width": 600
+  },
+  "eink-home": {
+    "alt": "电纸书首页的黑白封面网格",
+    "caption": "黑白首页提供最近添加和继续阅读入口。",
+    "docPage": "/manual/account/eink-mode",
+    "height": 800,
+    "mono": "/shots/eink-home-mono.webp",
+    "width": 600
+  },
+  "eink-home-phone": {
+    "alt": "360 像素宽屏幕上的电纸书首页",
+    "caption": "窄屏电纸书页面紧凑排列封面和底部导航。",
+    "docPage": "/clients/eink-and-opds",
+    "height": 800,
+    "mono": "/shots/eink-home-phone-mono.webp",
+    "width": 360
+  },
+  "eink-libraries": {
+    "alt": "电纸书界面的书库与排序控件",
+    "caption": "从紧凑的筛选栏切换书库或排序。",
+    "docPage": "/clients/eink-and-opds",
+    "height": 800,
+    "mono": "/shots/eink-libraries-mono.webp",
+    "width": 600
+  },
+  "eink-library-tablet": {
+    "alt": "768 像素宽平板上的电纸书书库",
+    "caption": "平板尺寸容纳更宽的封面网格与筛选工具。",
+    "docPage": "/clients/eink-and-opds",
+    "height": 1024,
+    "mono": "/shots/eink-library-tablet-mono.webp",
+    "width": 768
+  },
+  "eink-login": {
+    "alt": "电纸书界面的黑白登录页",
+    "caption": "用同一个 MangaAlpha 账号登录简化界面。",
+    "docPage": "/manual/account/eink-mode",
+    "height": 800,
+    "mono": "/shots/eink-login-mono.webp",
+    "width": 600
+  },
+  "eink-series": {
+    "alt": "电纸书界面中的潮汐邮局分卷",
+    "caption": "简化详情按卷列出可阅读的内容。",
+    "docPage": "/manual/account/eink-mode",
+    "height": 800,
+    "mono": "/shots/eink-series-mono.webp",
+    "width": 600
+  },
+  "web-account": {
+    "alt": "账号设置及用户身份",
+    "caption": "从账号页管理个人偏好、密码和客户端接入。",
+    "dark": "/shots/web-account-dark.webp",
+    "docPage": "/manual/account/profile-and-nsfw",
+    "height": 900,
+    "light": "/shots/web-account-light.webp",
+    "width": 1440
+  },
+  "web-account-api": {
+    "alt": "账号页中的 API Key 区域",
+    "caption": "从账号页查看第三方接入和 API Key 管理入口。",
+    "dark": "/shots/web-account-api-dark.webp",
+    "docPage": "/manual/account/api-and-bangumi",
+    "height": 900,
+    "light": "/shots/web-account-api-light.webp",
+    "width": 1440
+  },
+  "web-account-devices": {
+    "alt": "账号设备列表与电纸书入口",
+    "caption": "设备列表展示电纸书模式和当前会话。",
+    "dark": "/shots/web-account-devices-dark.webp",
+    "docPage": "/manual/account/eink-mode",
+    "height": 900,
+    "light": "/shots/web-account-devices-light.webp",
+    "width": 1440
+  },
+  "web-account-kobo": {
+    "alt": "Kobo 同步设备与机型参数",
+    "caption": "账号页可配置每台 Kobo 的机型、阅读方向及转换偏好。",
+    "dark": "/shots/web-account-kobo-dark.webp",
+    "docPage": "/manual/account/kobo-sync",
+    "height": 900,
+    "light": "/shots/web-account-kobo-light.webp",
+    "width": 1440
+  },
+  "web-account-nsfw": {
+    "alt": "账号中的成人内容显示开关",
+    "caption": "成人内容可见性由当前用户控制。",
+    "dark": "/shots/web-account-nsfw-dark.webp",
+    "docPage": "/manual/account/profile-and-nsfw",
+    "height": 900,
+    "light": "/shots/web-account-nsfw-light.webp",
+    "width": 1440
+  },
+  "web-account-preferences": {
+    "alt": "个人省流与书库可见性开关",
+    "caption": "个人偏好集中展示省流策略和书库筛选。",
+    "dark": "/shots/web-account-preferences-dark.webp",
+    "docPage": "/manual/account/low-bandwidth",
+    "height": 900,
+    "light": "/shots/web-account-preferences-light.webp",
+    "width": 1440
+  },
+  "web-book-detail": {
+    "alt": "潮汐邮局单卷详情及阅读进度",
+    "caption": "单卷页展示卷信息与进入阅读器的入口。",
+    "dark": "/shots/web-book-detail-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-book-detail-light.webp",
+    "width": 1440
+  },
+  "web-book-encrypted": {
+    "alt": "加密单卷详情和锁定状态",
+    "caption": "从单卷详情可打开压缩包解锁表单。",
+    "dark": "/shots/web-book-encrypted-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-book-encrypted-light.webp",
+    "width": 1440
+  },
+  "web-book-metadata-edit": {
+    "alt": "编辑单卷元数据的表单",
+    "caption": "在编辑弹窗中设置卷标题、编号和发售日期。",
+    "dark": "/shots/web-book-metadata-edit-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-book-metadata-edit-light.webp",
+    "width": 1440
+  },
+  "web-book-unlock": {
+    "alt": "加密压缩包的密码输入弹窗",
+    "caption": "输入归档密码后验证解锁，可按需记住密码。",
+    "dark": "/shots/web-book-unlock-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-book-unlock-light.webp",
+    "width": 1440
+  },
+  "web-collection": {
+    "alt": "精选必读收藏夹详情",
+    "caption": "收藏夹详情列出已添加的作品与同步状态。",
+    "dark": "/shots/web-collection-dark.webp",
+    "docPage": "/manual/bookshelf/collections-and-history",
+    "height": 900,
+    "light": "/shots/web-collection-light.webp",
+    "width": 1440
+  },
+  "web-collection-create": {
+    "alt": "新建收藏夹的弹窗",
+    "caption": "创建收藏夹时可选择是否按自定义顺序排列。",
+    "dark": "/shots/web-collection-create-dark.webp",
+    "docPage": "/manual/bookshelf/collections-and-history",
+    "height": 900,
+    "light": "/shots/web-collection-create-light.webp",
+    "width": 1440
+  },
+  "web-collections": {
+    "alt": "精选必读收藏夹列表",
+    "caption": "收藏夹汇集整部作品，可勾选同步到 Kobo。",
+    "dark": "/shots/web-collections-dark.webp",
+    "docPage": "/manual/bookshelf/collections-and-history",
+    "height": 900,
+    "light": "/shots/web-collections-light.webp",
+    "width": 1440
+  },
+  "web-history": {
+    "alt": "带卷名与进度的阅读历史时间线",
+    "caption": "按日期查看在读与已读记录，并按书名搜索。",
+    "dark": "/shots/web-history-dark.webp",
+    "docPage": "/manual/bookshelf/collections-and-history",
+    "height": 900,
+    "light": "/shots/web-history-light.webp",
+    "width": 1440
+  },
+  "web-home": {
+    "alt": "网页书架首页与继续阅读卡片",
+    "caption": "首页汇总可访问书库、继续阅读和近期更新。",
+    "dark": "/shots/web-home-dark.webp",
+    "docPage": "/manual/bookshelf/home-and-browse",
+    "height": 900,
+    "light": "/shots/web-home-light.webp",
+    "width": 1440
+  },
+  "web-home-continue": {
+    "alt": "首页继续阅读与最近更新",
+    "caption": "点击继续阅读区中的卷卡片会回到上次的进度。",
+    "dark": "/shots/web-home-continue-dark.webp",
+    "docPage": "/manual/bookshelf/home-and-browse",
+    "height": 900,
+    "light": "/shots/web-home-continue-light.webp",
+    "width": 1440
+  },
+  "web-home-mobile": {
+    "alt": "手机竖屏上的网页书架首页",
+    "caption": "手机端紧凑排列书库入口与阅读卡片。",
+    "dark": "/shots/web-home-mobile-dark.webp",
+    "docPage": "/manual/bookshelf/home-and-browse",
+    "height": 844,
+    "light": "/shots/web-home-mobile-light.webp",
+    "width": 390
+  },
+  "web-kobo-patch-wizard": {
+    "alt": "展开的 Kobo 固件补丁向导",
+    "caption": "向导包含固件版本和同步端点字段。",
+    "dark": "/shots/web-kobo-patch-wizard-dark.webp",
+    "docPage": "/manual/account/kobo-offline-patch",
+    "height": 900,
+    "light": "/shots/web-kobo-patch-wizard-light.webp",
+    "width": 1440
+  },
+  "web-kobo-send": {
+    "alt": "Kobo 发送页的上传配额与电子书清单",
+    "caption": "上传 EPUB 或 KePub，并指定接收设备。",
+    "dark": "/shots/web-kobo-send-dark.webp",
+    "docPage": "/clients/kobo",
+    "height": 900,
+    "light": "/shots/web-kobo-send-light.webp",
+    "width": 1440
+  },
+  "web-kobo-send-mobile": {
+    "alt": "手机竖屏上的 Kobo 上传表单",
+    "caption": "在手机上选择 EPUB 文件、格式和接收设备。",
+    "dark": "/shots/web-kobo-send-mobile-dark.webp",
+    "docPage": "/clients/kobo",
+    "height": 844,
+    "light": "/shots/web-kobo-send-mobile-light.webp",
+    "width": 390
+  },
+  "web-libraries": {
+    "alt": "全部书库的作品网格和筛选栏",
+    "caption": "从书架顶部选择书库、排序方式或高级筛选条件。",
+    "dark": "/shots/web-libraries-dark.webp",
+    "docPage": "/manual/bookshelf/home-and-browse",
+    "height": 900,
+    "light": "/shots/web-libraries-light.webp",
+    "width": 1440
+  },
+  "web-libraries-mobile": {
+    "alt": "手机竖屏上的作品网格",
+    "caption": "小屏仍可直接搜索或展开筛选条件。",
+    "dark": "/shots/web-libraries-mobile-dark.webp",
+    "docPage": "/manual/bookshelf/home-and-browse",
+    "height": 844,
+    "light": "/shots/web-libraries-mobile-light.webp",
+    "width": 390
+  },
+  "web-library-archive": {
+    "alt": "联合库中展开的典藏归档库与分卷统计",
+    "caption": "典藏归档库作为物理子库保存潮汐邮局的第五、第六卷。",
+    "dark": "/shots/web-library-archive-dark.webp",
+    "docPage": "/manual/admin/libraries",
+    "height": 900,
+    "light": "/shots/web-library-archive-light.webp",
+    "width": 1440
+  },
+  "web-library-filters": {
+    "alt": "展开的高级筛选面板",
+    "caption": "高级筛选可组合阅读进度、状态、标签和作者。",
+    "dark": "/shots/web-library-filters-dark.webp",
+    "docPage": "/manual/bookshelf/home-and-browse",
+    "height": 900,
+    "light": "/shots/web-library-filters-light.webp",
+    "width": 1440
+  },
+  "web-library-filters-mobile": {
+    "alt": "手机上的高级筛选条件",
+    "caption": "在手机上展开筛选后可调整作品状态和阅读进度。",
+    "dark": "/shots/web-library-filters-mobile-dark.webp",
+    "docPage": "/manual/bookshelf/home-and-browse",
+    "height": 844,
+    "light": "/shots/web-library-filters-mobile-light.webp",
+    "width": 390
+  },
+  "web-library-main": {
+    "alt": "本地精选库的物理子库编辑表单",
+    "caption": "展开联合库的物理子库，查看本地精选库的单篇配置。",
+    "dark": "/shots/web-library-main-dark.webp",
+    "docPage": "/manual/admin/libraries",
+    "height": 900,
+    "light": "/shots/web-library-main-light.webp",
+    "width": 1440
+  },
+  "web-library-search": {
+    "alt": "网页书架中按标题筛选的结果",
+    "caption": "输入书名并提交后，书架只展示匹配的作品。",
+    "dark": "/shots/web-library-search-dark.webp",
+    "docPage": "/manual/bookshelf/home-and-browse",
+    "height": 900,
+    "light": "/shots/web-library-search-light.webp",
+    "width": 1440
+  },
+  "web-library-union": {
+    "alt": "联合书库中的合并作品",
+    "caption": "联合库把两个实体书库中的同名连载汇总到一处。",
+    "dark": "/shots/web-library-union-dark.webp",
+    "docPage": "/manual/admin/libraries",
+    "height": 900,
+    "light": "/shots/web-library-union-light.webp",
+    "width": 1440
+  },
+  "web-oneshot-edit": {
+    "alt": "单篇的系列与单卷元数据编辑表单",
+    "caption": "在同一弹窗维护单篇作品与对应分卷的信息。",
+    "dark": "/shots/web-oneshot-edit-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-oneshot-edit-light.webp",
+    "width": 1440
+  },
+  "web-reader": {
+    "alt": "网页阅读器中的潮汐邮局漫画页",
+    "caption": "阅读器按卷加载页面并同步阅读进度。",
+    "dark": "/shots/web-reader-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 900,
+    "light": "/shots/web-reader-light.webp",
+    "width": 1440
+  },
+  "web-reader-mobile": {
+    "alt": "手机竖屏上的漫画阅读器",
+    "caption": "竖屏阅读器将画页适配到手机宽度。",
+    "dark": "/shots/web-reader-mobile-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 844,
+    "light": "/shots/web-reader-mobile-light.webp",
+    "width": 390
+  },
+  "web-reader-pdf": {
+    "alt": "网页阅读器中的 PDF 绘本页",
+    "caption": "PDF 页可在内置阅读器中逐页浏览。",
+    "dark": "/shots/web-reader-pdf-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 900,
+    "light": "/shots/web-reader-pdf-light.webp",
+    "width": 1440
+  },
+  "web-reader-settings": {
+    "alt": "网页阅读器的全局阅读设置",
+    "caption": "从全局设置调整阅读模式、翻页方向和裁边。",
+    "dark": "/shots/web-reader-settings-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 900,
+    "light": "/shots/web-reader-settings-light.webp",
+    "width": 1440
+  },
+  "web-reader-spread": {
+    "alt": "网页阅读器中的宽幅跨页图",
+    "caption": "宽幅跨页内容在阅读区域内保持完整显示。",
+    "dark": "/shots/web-reader-spread-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 900,
+    "light": "/shots/web-reader-spread-light.webp",
+    "width": 1440
+  },
+  "web-reader-unlock": {
+    "alt": "网页阅读器中的加密归档解锁提示",
+    "caption": "阅读器在请求受保护的漫画页时提示输入密码。",
+    "dark": "/shots/web-reader-unlock-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 900,
+    "light": "/shots/web-reader-unlock-light.webp",
+    "width": 1440
+  },
+  "web-reader-webtoon": {
+    "alt": "网页阅读器中的纵向条漫",
+    "caption": "轨道电梯维修班展示纵向长图的阅读效果。",
+    "dark": "/shots/web-reader-webtoon-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 900,
+    "light": "/shots/web-reader-webtoon-light.webp",
+    "width": 1440
+  },
+  "web-reader-webtoon-mobile": {
+    "alt": "手机竖屏上的长条漫画画页",
+    "caption": "长条漫画在手机上沿纵向排布。",
+    "dark": "/shots/web-reader-webtoon-mobile-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 844,
+    "light": "/shots/web-reader-webtoon-mobile-light.webp",
+    "width": 390
+  },
+  "web-readlist-create": {
+    "alt": "新建阅读列表的弹窗",
+    "caption": "为阅读列表填写名称和简介。",
+    "dark": "/shots/web-readlist-create-dark.webp",
+    "docPage": "/manual/bookshelf/collections-and-history",
+    "height": 900,
+    "light": "/shots/web-readlist-create-light.webp",
+    "width": 1440
+  },
+  "web-readlist-detail": {
+    "alt": "阅读列表中的有序分卷",
+    "caption": "阅读列表详情按自定义顺序展示分卷。",
+    "dark": "/shots/web-readlist-detail-dark.webp",
+    "docPage": "/manual/bookshelf/collections-and-history",
+    "height": 900,
+    "light": "/shots/web-readlist-detail-light.webp",
+    "width": 1440
+  },
+  "web-readlists": {
+    "alt": "自定义单卷阅读列表",
+    "caption": "阅读列表可以跨作品编排单卷。",
+    "dark": "/shots/web-readlists-dark.webp",
+    "docPage": "/manual/bookshelf/collections-and-history",
+    "height": 900,
+    "light": "/shots/web-readlists-light.webp",
+    "width": 1440
+  },
+  "web-series": {
+    "alt": "联合书库中潮汐邮局的作品详情",
+    "caption": "潮汐邮局在两个实体书库中的分卷可从同一作品详情打开。",
+    "dark": "/shots/web-series-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-series-light.webp",
+    "width": 1440
+  },
+  "web-series-encrypted": {
+    "alt": "古书店奇谭的加密归档详情",
+    "caption": "加密分卷在验证密码前保持锁定。",
+    "dark": "/shots/web-series-encrypted-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-series-encrypted-light.webp",
+    "width": 1440
+  },
+  "web-series-mobile": {
+    "alt": "手机端作品封面与阅读按钮",
+    "caption": "小屏作品页把封面、信息与分卷纵向排列。",
+    "dark": "/shots/web-series-mobile-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 844,
+    "light": "/shots/web-series-mobile-light.webp",
+    "width": 390
+  },
+  "web-series-oneshot": {
+    "alt": "雪夜列车站台的单篇详情",
+    "caption": "单篇详情合并展示作品与唯一一卷的信息。",
+    "dark": "/shots/web-series-oneshot-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-series-oneshot-light.webp",
+    "width": 1440
+  },
+  "web-series-pdf": {
+    "alt": "灯塔守望者绘本集的作品详情",
+    "caption": "本地 PDF 与漫画归档可在同一书架浏览。",
+    "dark": "/shots/web-series-pdf-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-series-pdf-light.webp",
+    "width": 1440
+  },
+  "web-series-spread": {
+    "alt": "像素霓虹的横向跨页作品详情",
+    "caption": "跨页设定集包含宽图与白边，便于查看阅读布局。",
+    "dark": "/shots/web-series-spread-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-series-spread-light.webp",
+    "width": 1440
+  },
+  "web-series-webtoon": {
+    "alt": "轨道电梯维修班的条漫作品详情",
+    "caption": "条漫示例包含两卷纵向画布。",
+    "dark": "/shots/web-series-webtoon-dark.webp",
+    "docPage": "/manual/bookshelf/series-and-books",
+    "height": 900,
+    "light": "/shots/web-series-webtoon-light.webp",
+    "width": 1440
+  },
+  "web-setup": {
+    "alt": "首次启动时的管理员初始化表单",
+    "caption": "设置首位管理员的用户名与密码后进入书架。",
+    "dark": "/shots/web-setup-dark.webp",
+    "docPage": "/guide/installation",
+    "height": 900,
+    "light": "/shots/web-setup-light.webp",
+    "width": 1440
+  }
+}

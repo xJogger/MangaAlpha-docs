@@ -74,6 +74,7 @@ function* markdownTokens(tokens) {
 function parsePage(markdown, file, text) {
   const anchors = new Set()
   const links = []
+  const shotIds = []
   const tokens = markdown.parse(text, { path: path.join(docs, file), relativePath: file })
 
   for (const token of markdownTokens(tokens)) {
@@ -84,18 +85,27 @@ function parsePage(markdown, file, text) {
     if (token.type === 'html_inline' || token.type === 'html_block') {
       const html = token.content.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
       for (const [, tag, attributes] of html.matchAll(/<([\w-]+)((?:"[^"]*"|'[^']*'|[^'"<>])*)>/g)) {
-        for (const [, name, double, single, bare] of attributes.matchAll(/\s+(id|name|href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
-          const value = double ?? single ?? bare
-          const attribute = name.toLowerCase()
-          const element = tag.toLowerCase()
-          if (attribute === 'id' || (element === 'a' && attribute === 'name')) anchors.add(value)
-          if ((element === 'a' && attribute === 'href') || (element === 'img' && attribute === 'src')) links.push(value)
+        const attrs = new Map()
+        for (const [, name, double, single, bare] of attributes.matchAll(/\s+([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+          attrs.set(name.toLowerCase(), double ?? single ?? bare)
+        }
+        const element = tag.toLowerCase()
+        const idVal = attrs.get('id')
+        const nameVal = attrs.get('name')
+        const hrefVal = attrs.get('href')
+        const srcVal = attrs.get('src')
+        if (idVal) anchors.add(idVal)
+        if (element === 'a' && nameVal) anchors.add(nameVal)
+        if (element === 'a' && hrefVal) links.push(hrefVal)
+        if (element === 'img' && srcVal) links.push(srcVal)
+        if (element === 'themedshot' && idVal && !attrs.has('light') && !attrs.has('dark') && !attrs.has('mono')) {
+          shotIds.push(idVal)
         }
       }
     }
   }
 
-  return { anchors, links: links.filter(Boolean) }
+  return { anchors, links: links.filter(Boolean), shotIds }
 }
 
 const sourcePages = new Set(config.pages)
@@ -167,10 +177,32 @@ for (const [link, sections] of menuTargets) {
   checkLink(link, `docs/.vitepress/config.mts (${sections.join(', ')})`, true)
 }
 
+let shotsManifest = {}
+if (files.has('.vitepress/shots-manifest.json')) {
+  try {
+    shotsManifest = JSON.parse(await readFile(path.join(docs, '.vitepress/shots-manifest.json'), 'utf8'))
+  } catch (err) {
+    errors.push(`docs/.vitepress/shots-manifest.json: invalid JSON (${err.message})`)
+  }
+  for (const [id, entry] of Object.entries(shotsManifest)) {
+    for (const variant of ['light', 'dark', 'mono']) {
+      const asset = entry?.[variant]
+      if (!asset) continue
+      const rel = `public/${asset.replace(/^\/+/, '')}`
+      if (!files.has(rel)) errors.push(`docs/.vitepress/shots-manifest.json: missing asset for ${id}.${variant} (${asset})`)
+    }
+  }
+}
+
 let linkCount = 0
-for (const [file, { links }] of pages) {
+let shotRefCount = 0
+for (const [file, { links, shotIds }] of pages) {
   linkCount += links.length
   for (const link of links) checkLink(link, file)
+  for (const id of shotIds) {
+    shotRefCount += 1
+    if (!Object.hasOwn(shotsManifest, id)) errors.push(`${file}: unknown ThemedShot id "${id}"`)
+  }
 }
 
 if (errors.length) {
@@ -178,5 +210,5 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`)
   process.exitCode = 1
 } else {
-  console.log(`Documentation check passed (${menuTargets.size} navigation targets, ${pages.size} Markdown pages, ${linkCount} links and images).`)
+  console.log(`Documentation check passed (${menuTargets.size} navigation targets, ${pages.size} Markdown pages, ${linkCount} links and images, ${Object.keys(shotsManifest).length} shots / ${shotRefCount} refs).`)
 }
