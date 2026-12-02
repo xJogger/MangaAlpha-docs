@@ -17,6 +17,17 @@ description: "在 MangaAlpha 个人中心（/account）按账号登记电纸书�
 2. 进入 `/account` 页面（后端持久化于 `user_devices` 表，接口 `/admin/api/me/devices`），登记当前设备并开启 **「电纸书模式」**。
 3. 开启后，浏览器会持有所属设备标记 Cookie（`fk115_device_id`）；此后访问根路径 **`/`** 时将自动跳转进入 `/eink` 黑白分页书架，无需每次手动修改网址。
 
+<ThemedShot id="web-account-devices" caption="在账号设置（/account）的「设备与电纸书模式」分区管理已登记设备并快速进入电纸书界面。" />
+
+- **① 进入电纸书界面按钮**：点击「进入电纸书界面」即可直接打开 `/eink` 黑白书架；点击左侧「将本设备设为电纸书模式」或在下方设备列表中勾选开关，可将当前浏览器持久登记为电纸书设备。
+
+<details>
+<summary>展开查看：电纸书纯黑白精简登录页（/login?redirect=/eink）</summary>
+
+<ThemedShot id="eink-login" caption="电纸书端使用同一个 MangaAlpha 账号在纯黑白无动画表单登录，登录后直接进入 /eink 书架。" />
+
+</details>
+
 ### 切回标准版书架
 
 - **普通浏览器**：在 `/eink` 界面或地址栏访问 **`/?standard=1`** 即可随时强制切换回完整标准书架（`/`）。
@@ -36,6 +47,10 @@ description: "在 MangaAlpha 个人中心（/account）按账号登记电纸书�
   - 顶部保留 **`36px`** 单行顶栏（官方 Android 客户端内右上角直达 `/__android/settings`）；
   - 底部提供贴近原生阅读应用的 **5 个主 Tab 导航栏**：**首页** / **书库** / **收藏** / **列表** / **历史**。
 
+<ThemedShot id="eink-home" caption="电纸书首页（/eink）采用纯黑白无滚动分页设计，包含顶部快速搜索与标准版切换入口、底部翻页栏与 5 Tab 导航。" />
+
+- **① 首页视图切换栏**：点击左上角「最近添加」或「继续阅读」即可在两个首页视图间切换。
+
 ### 2. `0.70` 竖版比例动态密铺网格
 
 `/eink` 不会写死固定列数，而是根据当前视口可用宽高按 **`0.70` 竖版封面比例**自动反推最合适的行列布局，实现 **`4px` 净缝密铺大封面网格**：
@@ -50,6 +65,8 @@ description: "在 MangaAlpha 个人中心（/account）按账号登记电纸书�
 - **原色等比居中**：去除多余的外框 `1px` 贴图细边，封面按原色等比居中放置（支持小图等比放大填格）；
 - **底部单行信息**：每格下方以单行左右两端对齐展示「作品标题」与「卷数 / 阅读进度」；
 - **页码直跳**：底部支持快速翻页与数字页码直跳。
+
+<ThemedShot id="eink-continue" caption="「继续阅读」视图（/eink?view=continue）展示在读分卷及其当前页码进度（如 3/5、3/8）。" />
 
 ### 3. `/eink/libraries` 多维度浏览
 
@@ -66,3 +83,5 @@ description: "在 MangaAlpha 个人中心（/account）按账号登记电纸书�
 - **冷封面虚线框与零隐式拆包**：缩略图请求在 `/eink` 下附加 `?placeholder=0`，当作品尚无封面或远程封面正处于预热中（`?defer=1` 有限重试，**翻页时自动取消前页未完成重试请求**）时，统一以干净的**纯白 `1px` 虚线框**占位，绝不在刷书架时隐式拆包读档。
 - **实体键翻页**：在 `/eink` 书架界面直接支持实体键 **`PageUp` / `PageDown`、左右方向键与音量键** 翻页。
 - **搭配官方 Android 电纸书模式**：在开放式 Android 墨水屏设备推荐使用官方 APK 的「电纸书模式（连接远程服务器）」，点击漫画直接进入纯黑白无动画 `ReaderEinkColors` 原生阅读器，获得硬件反射 EPD 全刷（失败回退 `250ms` 白黑双闪）、独立 `android.reader.eink.*` 配置、条漫 `85%` 步进与防误触零滚动设置页。详细参见 [官方 Android 客户端](/clients/android) 与 [电纸书与 OPDS 接入](/clients/eink-and-opds)。
+
+<ThemedShot id="eink-series" caption="电纸书作品详情页（/eink/series/{id}）按卷展示进度与状态，尚未预热的冷封面以纯白 1px 虚线框占位，避免刷书架时隐式拆包。" />

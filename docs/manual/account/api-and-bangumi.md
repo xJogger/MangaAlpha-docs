@@ -30,6 +30,8 @@ X-API-Key: fk115_xxxxxxxxxxxxxxxxxxxxxxxx
 
 - **权限边界与自动吊销**：个人 API Key 严格继承对应账号的 `UserScope`（书库白名单与 NSFW 授权），普通用户的 Key 访问 `/admin/api/*` 或 `/api/agent/v1/*` 会被 `requireAdmin` 拦截返回 `403`。修改或重置登录密码时，旧的个人 API Key 会自动全部吊销；也可随时在 `/account` 手动一键吊销单个密钥。
 
+<ThemedShot id="web-account-api" caption="账号设置页（/account）集中展示阅读客户端接入地址、Bangumi 浏览器油猴脚本配对入口、个人 API Key 管理区与 Bangumi 进度追踪器。" />
+
 ---
 
 ## 二、Bangumi OAuth 2.0 单向进度追踪器

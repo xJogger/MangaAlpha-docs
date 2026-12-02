@@ -1,0 +1,51 @@
+name: Docs Drift & Capture Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'tools/docs-capture/**'
+      - 'scripts/check-docs.mjs'
+      - '.github/workflows/drift-check.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'tools/docs-capture/**'
+      - 'scripts/check-docs.mjs'
+      - '.github/workflows/drift-check.yml'
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'xJogger/MangaAlpha branch or tag to compare docs defaults against'
+        required: false
+        default: 'main'
+
+permissions:
+  contents: read
+
+jobs:
+  drift-and-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: xJogger/MangaAlpha
+          ref: ${{ inputs.source_ref || 'v3.7.0' }}
+          path: _mangaalpha-src
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Pillow for capture pipeline unit tests
+        run: python3 -m pip install --no-cache-dir pillow
+      - name: Verify capture pipeline unit tests
+        run: python3 -m unittest discover -s tools/docs-capture -p 'test_*.py' -v
+      - name: Check docs defaults against MangaAlpha Go source
+        run: |
+          python3 tools/docs-capture/check_drift.py --self-test
+          python3 tools/docs-capture/check_drift.py --source-repo _mangaalpha-src

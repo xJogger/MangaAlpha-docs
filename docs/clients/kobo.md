@@ -51,6 +51,18 @@ MangaAlpha 继续严守「零隐式拆包」承诺：在浏览收藏夹、计算
 - **自动封装 `koboSpan`**：支持上传 `.epub` 与 `.kepub.epub` 文件，并选择推送至本人名下的全部或指定 Kobo 设备。服务端以纯 Go 解析规范包结构、自动提取元数据与封面，并为正文 HTML 注入 `koboSpan` 标签转为标准 KePub 格式。
 - **删除联动**：在 `/kobo-send` 页面删除已上传的电子书后，会在该设备下一次同步时自动从 Kobo 移除，并立即释放对应用户的上传配额。
 
+<ThemedShot id="web-kobo-send" caption="「发送到 Kobo」（/kobo-send）支持直接上传 EPUB/KePub 电子书并管理已推送书目与个人空间配额。" />
+
+- **① 个人上传配额进度条**：显示当前账号已使用的上传空间与 `5 GiB` 默认总配额比例（上方同时标示单本 `200 MiB` 上限）。
+- **② EPUB / KePub 上传与设备选择表单**：选择或拖入 `.epub` / `.kepub.epub` 文件、勾选「自动转为 KePub 格式（推荐）」，并指定推送至本人名下全部或单台 Kobo 设备。
+
+<details>
+<summary>展开查看：手机端「发送到 Kobo」上传视图</summary>
+
+<ThemedShot id="web-kobo-send-mobile" caption="手机端适配的 /kobo-send 页面可直接选择手机本地 EPUB 文件并推送到 Kobo。" />
+
+</details>
+
 ## 5. 转换队列、缓存目录与配额
 
 相关后台队列监控位于管理后台（`/admin/api/kobo/queue`，仅主管理员可访问），核心运行时参数由「[系统设置与缓存字典](/manual/admin/settings)」统一控制：

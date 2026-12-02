@@ -20,6 +20,8 @@ description: MangaAlpha 管理后台任务与队列说明：扫库任务、联�
 | `WebDAV · <账号名>` | WebDAV 存储源 | 受对应账号令牌桶速率约束 |
 | `联合库` | OverlayFS 分层逻辑库 | 合并刷新任务额外显示「合并刷新」徽章 |
 
+<ThemedShot id="admin-jobs" caption="「后台任务」标签页集中展示 Kobo 后台转换状态、自动化流水线记录、带存储源徽章的书库扫描任务以及元数据刮削任务。" />
+
 ## 书库扫描与联合库合并刷新
 
 所有目录扫描与联合库合并刷新均由 `scanner.Manager` 串行任务队列调度：

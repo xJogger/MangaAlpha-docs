@@ -28,6 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: python3 tools/docs-capture/check_drift.py --self-test
       - run: npm run docs:build
       - uses: actions/upload-artifact@v6
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

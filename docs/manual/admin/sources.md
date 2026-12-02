@@ -20,6 +20,8 @@ MangaAlpha 通过统一存储抽象层将 **115 网盘**、**服务器本地 / S
 | 本地磁盘 / SMB | `local` | `*os.File` 原生 `io.ReaderAt` 随机直读 | 自动跳过（免分块写盘） | 复用 `DirEntry.Info()` 降 `stat` 开销、忽略系统垃圾文件、空挂载点防误删 |
 | WebDAV | `webdav` | `PROPFIND` + HTTP `Range` 按需流式读取 | 启用（按 `range_block_size` 分块） | 令牌桶限速、瞬断/`429`/`5xx` 退避重试、重定向保留 Range、空根目录防误删 |
 
+<ThemedShot id="admin-sources" caption="「存储源」标签页集中管理 115 开放平台令牌、本地/SMB 挂载说明以及多个 WebDAV 存储账号。" />
+
 ## 115 网盘接入与授权
 
 ### 1. 获取 115 开放平台令牌
@@ -75,6 +77,8 @@ MangaAlpha 支持同时配置多个独立的 WebDAV 账号，分别挂载不同�
 - **重定向安全与 `Range` 保留**：处理 30x 跳转时保持 `Range` 请求头不丢失；若跳转跨主机，自动执行安全脱敏校验，不向外泄出原站认证凭据。
 - **异常防御**：支持文件大小为 `0` 时的异常校准、根目录空条目防误删保护，以及不支持 `Range` 时返回 `501 RANGE_NOT_SUPPORTED`。
 - **Android 同机协作提示**：若在 Android 手机本机同时运行 CloudDrive2 与 MangaAlpha 本机服务模式，建议将两个应用在系统电池管理中的后台权限均设为「无限制」，避免扫描大库或长时阅读被系统省电策略中断。
+
+<ThemedShot id="admin-webdav-create" caption="点击「+ 新增 WebDAV 账号」打开配置弹窗，可填写连接地址、账号密码、请求限速与自签名 HTTPS 选项，并先测试连接后再保存。" />
 
 ## 相关页面
 

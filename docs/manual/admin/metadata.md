@@ -24,6 +24,8 @@ MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/
 
 在「元数据刮削 → 网络代理」中可单独配置 `http`、`https`、`socks5` 或 `socks5h` 代理。该代理统一作用于 Bangumi 离线库/API、元数据市场清单与离线包下载、外部封面抓取及 GitHub 版本更新检测，**完全不影响 115 网盘与 WebDAV 存储源的直连流量**。直连模式下原生兼容路由器标准透明代理 Fake-IP（`198.18.0.0/15`、`fc00::/18`）。
 
+<ThemedShot id="admin-bangumi" caption="「元数据刮削」标签页汇总刮削统计、NSFW 隔离说明、独立网络代理、Bangumi 离线索引源（默认中文简介增强镜像）及批量自动刮削入口。" />
+
 ## 2. 声明式元数据市场（`mangaalpha-repo-v1`）
 
 除内置 Bangumi 外，系统支持订阅遵循 `mangaalpha-repo-v1`（`repo.json`）规范的开放元数据市场：

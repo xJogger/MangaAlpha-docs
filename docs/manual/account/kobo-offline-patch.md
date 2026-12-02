@@ -94,6 +94,8 @@ api_endpoint=https://manga.example.com/kobo/<你的设备令牌>
 
 下例将所有补丁条目默认置为 `Enabled: no` 防止误刷。实际使用前必须在**完全一致的原厂固件版本**对应的 `kobopatch` 环境中逐项核对构建日志，确认每条字符串在当前 `libnickel.so.1.0.0` 中的唯一性与字节等长后再按需启用：
 
+<ThemedShot id="web-kobo-patch-wizard" caption="展开 /account#kobo 中的「离线/屏蔽官方服务器（高级实验功能）」折叠区，可按设备固件版本与 api_endpoint 生成下方 YAML 示例。" />
+
 ```yaml
 # 实验性示例模板：默认全部禁用（Enabled: no）
 # 必须先完整备份设备数据及同版本原厂固件，自担风险评估后再手动启用

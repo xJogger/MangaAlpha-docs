@@ -34,6 +34,19 @@ MangaAlpha 针对不同硬件形态与系统开放程度的墨水屏阅读器提
 - **`/eink/libraries` 直接展示书架**：点击「书库」直接显示当前可见漫画网格，支持在顶部切换所属书库、调整排序、启用 Bangumi 同名合并，以及在作品详情页切换多书库版本。
 - **冷封面零拆包与取消保护**：`/eink` 请求缩略图时默认附带 `?placeholder=0` 与 `?defer=1`；尚在预热或无封面的条目统一渲染纯白 `1px` 虚线占位框，冷封面有限次自动重试并在用户翻页时立即取消残留请求，严守零隐式拆包铁律。
 
+<ThemedShot id="eink-libraries" caption="电纸书书库页（/eink/libraries）在纯黑白零滚动界面中直接展示可见漫画网格，支持书库筛选与合并同名切换。" />
+
+- **① 书库切换与排序控制栏**：在书架顶部紧凑排列「全部书库」与各可见书库切换标签、排序下拉框及「合并同名」勾选框。
+
+<details>
+<summary>展开查看：手机（360px）与平板（768px）尺寸下的 /eink 自适应网格对比</summary>
+
+<ThemedShot id="eink-home-phone" caption="360px 窄屏手机尺寸下，/eink 首页自动调整为更紧凑的封面网格与底部 5 Tab 导航。" />
+
+<ThemedShot id="eink-library-tablet" caption="768px 平板尺寸下，/eink/libraries 书库页按 0.70 竖版封面比例自动扩展为更多列的大封面网格。" />
+
+</details>
+
 ## 双入口 OPDS v1.2 + OPDS-PSE
 
 MangaAlpha 同时开放两个职责明确、完全遵循 `UserScope` 权限与 NSFW 隔离的 OPDS v1.2 入口，满足 KOReader 与标准 Komga OPDS 客户端的不同协议要求：

@@ -47,6 +47,24 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - **色彩滤镜、亮度与解码支持**：支持 `-75% ~ 100%` 自定义亮度（负值使用暗色遮罩）、RGBA 四通道滤镜（6 种混合模式）、灰度与反色（打开「色彩滤镜」页签时自动取消背景遮罩以便实时预览）。原生解码支持 JPEG、PNG、GIF、WebP、AVIF、HEIF 与 JXL 并支持分块渲染，加密归档可弹窗输入解锁密码。
 - **长按 `/raw` 无损操作与省流联动**：长按页面弹出操作表（保存到相册、分享图片、复制到剪贴板、管理员设为本卷封面），保存、分享与复制**始终请求 `/api/v1/books/{id}/pages/{page}/raw` 获取无损原图**。阅读器设置联动账号省流开关（`1280px` / JPEG 75%；全服强制省流时锁定）；在远端连接模式下，当单页加载耗时超过 `3.5s` 且大小不小于 `1.5 MiB` 时，提示为当前卷临时开启省流模式。非电纸书模式下可随时切回内置网页阅读器；常规模式原生设置保存在账号级 `android.reader.*`（`android.reader.global` / `android.reader.series.<seriesID>`）命名空间。
 
+<ThemedShot id="android-reader-bars" caption="Android 原生阅读器采用 Mihon v0.21.3 经典浅/深色 30-token 配色，提供顶部返回/切回网页入口，以及底部胶囊页码条与 4 项常用工具栏。" />
+
+<details>
+<summary>展开查看：阅读模式与缩放设置面板 / 快捷切换面板</summary>
+
+<ThemedShot id="android-reader-settings" caption="完整阅读设置面板提供「阅读模式」「常规」「色彩滤镜」三页签，可配置阅读方向、屏幕旋转、6 种缩放类型与起始位置。" />
+
+<ThemedShot id="android-reader-quick-settings" caption="点击底部翻页模式图标可唤起快捷切换面板，在阅读中随时覆写当前作品的翻页模式或跳回全局默认设置。" />
+
+</details>
+
+<details>
+<summary>展开查看：长按单页操作面板（保存到相册 / 分享 / 复制 / 设为封面）</summary>
+
+<ThemedShot id="android-reader-page-actions" caption="长按单页弹出操作面板（跨页时可先选定具体页码），保存、分享与复制操作均直接请求 /raw 无损原图。" />
+
+</details>
+
 ## 电纸书模式专项优化（v3.7.0）
 
 针对墨水屏高延迟、易残影与旧版 WebView 限制，电纸书模式做了独立且彻底的改造：
