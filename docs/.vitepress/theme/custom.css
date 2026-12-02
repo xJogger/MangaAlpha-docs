@@ -1,0 +1,54 @@
+@font-face {
+  font-family: MangaAlphaCodename;
+  src: url('/codename-subset.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --vp-c-brand-1: #245bc3;
+  --vp-c-brand-2: #194cae;
+  --vp-c-brand-3: #255dc7;
+  --vp-c-brand-soft: rgb(79 140 255 / 14%);
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(110deg, #245bc3, #3b73dc);
+  --vp-home-hero-image-background-image: radial-gradient(ellipse, rgb(79 140 255 / 24%), transparent 70%);
+  --vp-home-hero-image-filter: blur(24px);
+}
+
+.dark {
+  --vp-c-brand-1: #8cb5ff;
+  --vp-c-brand-2: #9dc0ff;
+  --vp-c-brand-3: #4f8cff;
+  --vp-c-brand-soft: rgb(79 140 255 / 20%);
+  --vp-button-brand-text: #111827;
+  --vp-button-brand-hover-text: #111827;
+  --vp-button-brand-active-text: #111827;
+  --vp-home-hero-name-background: linear-gradient(110deg, #9dc0ff, #679dff);
+}
+
+.vp-doc table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 6px;
+}
+
+.vp-doc th {
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  text-align: start;
+}
+
+.vp-doc :is(th, td) {
+  padding: 8px 12px;
+  vertical-align: top;
+}
+
+.ma-codename {
+  color: var(--vp-c-text-2);
+  font-family: MangaAlphaCodename, serif;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}

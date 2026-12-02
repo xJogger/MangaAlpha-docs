@@ -1,0 +1,78 @@
+---
+title: Kobo 同步与 /kobo-send 专题
+description: MangaAlpha v3.7.0 Kobo 原生 Store Sync 协议、纯 Go KePub 漫画/PDF 转换引擎、19 款 KCC 预设机型识别、/kobo-send EPUB 推送与缓存配额说明。
+---
+
+# Kobo 同步与 `/kobo-send` 专题
+
+<PageMetaBar role="所有用户" entry="/account#kobo · /kobo-send" since="v3.7.0" />
+
+MangaAlpha `v3.7.0` 内置原生 Kobo Store Sync 兼容服务与纯 Go KePub 转换引擎（`internal/kobo`），无需额外安装第三方转码脚本或外部 KCC 进程，即可将收藏夹、阅读列表中的漫画/PDF 与个人上传的 EPUB 无线推送至 Kobo 设备，并实现双向页级进度同步。
+
+## 1. 设备绑定与 Store Sync 同步协议
+
+### 按账号管理 Kobo 设备
+
+用户可在个人页面「[账号设置 → Kobo 书库同步](/manual/account/kobo-sync)」（`/account#kobo`）创建与管理名下多台 Kobo 设备：
+
+- **令牌安全存储**：每台设备生成独立的同步链接 `/kobo/{token}`，数据库表 `kobo_devices` 仅保存同步令牌的 `SHA-256` 摘要，不存明文；用户可随时点击重新生成链接以轮换令牌，停用账号时会即时拒绝关联令牌访问。
+- **隐私与缓存安全响应**：所有 `/kobo/{token}/...` 路由响应固定携带 `Cache-Control: private, no-store` 与 `Referrer-Policy: no-referrer`，服务端请求与错误日志会自动将路径中的真实密钥脱敏为 `/kobo/{token}`。
+- **外部地址与反向代理配置**：公网部署通过 HTTPS 反向代理时，需正确透传 `Host` 与 `X-Forwarded-Proto`，或在管理员系统设置中显式填写 `kobo_base_url`（默认 `""` 自动推导），确保下发给设备的封面与下载链接为有效的 `https://...` 地址；由于大卷按需转换耗时较长，建议反代对 `/kobo/` 设置至少 `300s` 读/写超时并关闭包含路径令牌的访问日志（详见 [反向代理指南](/guide/reverse-proxy)）。
+
+### 同步范围与游标分页协议
+
+- **书单同步开关（`koboSync`）**：在网页端任意「收藏夹」或「阅读列表」开启「同步到 Kobo（`koboSync`）」后，其中包含的作品会纳入对应账号名下 Kobo 设备的同步清单。
+- **仅同步未读/在读**：支持为设备开启「仅同步未读/在读（完读自动移除）」，已标记完读的卷会在后续同步时自动从设备书架清理。
+- **游标增量同步与全量重放**：`/kobo/{token}/v1/library/sync` 遵循 Kobo Store Sync 协议，采用 **`100` 条游标分页**（通过 `x-kobo-synctoken` 游标与 `x-kobo-sync: continue` 响应头分段拉取），并在未携带游标时支持稳定的全量重放。
+
+## 2. 预设机型与设备自动识别
+
+MangaAlpha 内置 **19 款黑白与彩色墨水屏 KCC 预设机型**，同时支持手动自定义屏幕分辨率：
+
+- **自动识别请求头**：当 Kobo 设备连接 MangaAlpha 发起同步请求时，服务端解析请求头 `x-kobo-devicemodel` 自动识别当前设备的机型型号。
+- **一键采用**：在 `/account#kobo` 设备配置面板中可直接查看识别到的机型并点击一键采用对应的屏幕分辨率与彩墨/黑白参数，避免手动查表填错像素尺寸。
+
+## 3. 纯 Go KePub 转换引擎与双向进度映射
+
+MangaAlpha 继续严守「零隐式拆包」承诺：在浏览收藏夹、计算同步清单阶段绝不解压漫画归档；仅当用户主动点击「预先转换」或 Kobo 设备实际触发下载时，才由 `internal/kobo` 以纯 Go 按需转换为定版 KePub（固定布局）。
+
+### 漫画归档（ZIP / RAR）与 PDF 转换管线
+
+- **输入来源**：原生支持普通及可解锁的 ZIP / RAR 漫画归档，以及 PDF 文件（调用 `RenderPDFPages` 批量复用跨页渲染输出图像）。
+- **图像处理能力**：按目标 Kobo 设备的黑白/彩墨与屏幕分辨率执行自动裁边、宽幅双页处理（切分、旋转或保留宽幅）、Gamma 调节，以及针对彩墨屏幕的防彩虹纹处理。
+- **双向拆页进度映射（`kobo_comic_page_maps`）**：当宽幅双页被切分为两张单页后，Kobo 内的翻页页码与原漫画归档页码不再是 1:1 对应。服务端将每一页的切分映射持久化在 `kobo_comic_page_maps` 表中，确保 Kobo 设备与网页/Android 阅读器之间双向同步阅读百分比、章节位置及 `book_read_progress_tombstones` 未读重置墓碑时均能精确对齐。
+- **原图封面独立通道**：Kobo 原生封面同步取图不受网页/第三方客户端缩略图的 `4s` 前台 / `20s` 后台预算约束。
+
+## 4. `/kobo-send` EPUB 无线推送
+
+对于独立下载的纯文字或排版电子书，无需经过漫画书库扫库即可无线发送到 Kobo：
+
+- **独立入口**：从「账号设置（`/account`）」页头或「Kobo 书库同步」卡片打开 `/kobo-send` 页面（对应接口 `/admin/api/kobo-send/*`，按当前登录用户的 `UserScope` 隔离）。
+- **自动封装 `koboSpan`**：支持上传 `.epub` 与 `.kepub.epub` 文件，并选择推送至本人名下的全部或指定 Kobo 设备。服务端以纯 Go 解析规范包结构、自动提取元数据与封面，并为正文 HTML 注入 `koboSpan` 标签转为标准 KePub 格式。
+- **删除联动**：在 `/kobo-send` 页面删除已上传的电子书后，会在该设备下一次同步时自动从 Kobo 移除，并立即释放对应用户的上传配额。
+
+## 5. 转换队列、缓存目录与配额
+
+相关后台队列监控位于管理后台（`/admin/api/kobo/queue`，仅主管理员可访问），核心运行时参数由「[系统设置与缓存字典](/manual/admin/settings)」统一控制：
+
+| 组件 / 参数 | 默认配置 | 存储路径 / 行为说明 |
+| --- | --- | --- |
+| 后台转换队列速率（`kobo_convert_qps`） | `1` QPS | 收藏夹/阅读列表点击「预先转换」进入后台限速队列 |
+| 设备下载实时提权抢占 | 自动启用 | 设备实际下载未缓存漫画时即时提权抢占预转换队列优先级，减少设备超时 |
+| KePub 转换成品缓存 | `kobo_cache_max_gib = 10`（`10 GiB`） | 缓存在 `<DataDir>/kobo-cache/`，按 LRU 上限自动淘汰 |
+| `/kobo-send` 单本上传上限 | `kobo_upload_max_book_mib = 200`（`200 MiB`） | 上传文件隔离存放于 `<DataDir>/kobo-uploads/`（`v3.7.0` 存 POSIX 相对路径支持搬家） |
+| `/kobo-send` 单用户总配额 | `kobo_upload_user_quota_gib = 5`（`5 GiB`） | 按账号独立统计与限制，删除上传条目即时释放配额 |
+
+## 6. 进阶：`kobopatch` 与未登录设备离线兼容
+
+如果 Kobo 设备尚未完成或无法维持官方线上账号会话，需要配合 `kobo_offline_compat_enabled`（默认 `false`）与固件补丁向导进行进阶离线配置。由于修改原厂固件二进制存在较高风险且需严格核对固件版本号，请务必先阅读专项文档：
+
+- **[Kobo 离线兼容与 kobopatch 进阶指南](/manual/account/kobo-offline-patch)**
+
+## 相关页面
+
+- [Kobo 同步账号配置](/manual/account/kobo-sync)
+- [Kobo 离线兼容与 kobopatch 进阶指南](/manual/account/kobo-offline-patch)
+- [系统设置与缓存字典](/manual/admin/settings)
+- [后台任务与队列](/manual/admin/jobs)
+- [反向代理与公网部署](/guide/reverse-proxy)

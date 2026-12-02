@@ -1,0 +1,65 @@
+---
+title: 系统设置与缓存字典
+description: MangaAlpha v3.7.0 缓存与系统设置全量参数字典，包含新库运行时默认参数、表单兜底对齐、显式 0 值语义、缓存目录分布以及配额清理规则。
+---
+
+# 系统设置与缓存字典
+
+<PageMetaBar role="主管理员" entry="/admin" since="v2.0.0" />
+
+「管理后台 → 系统设置」集中控制上游存储限流、Range 分块与页图缓存容量、全服省流策略以及 Kobo KePub 转换与 `/kobo-send` 上传配额。所有系统参数配置接口均受 `requireAdmin` 保护，仅主管理员可读写（普通用户访问返回 `403`）。
+
+## 运行时默认参数全量字典（v3.7.0）
+
+下表列出新建数据库或新部署实例在 `v3.7.0` 下的完整运行时默认参数与表单兜底对齐值：
+
+| 参数键名 | 运行时默认值 | 单位 / 枚举值 | 所属模块与说明 |
+| --- | --- | --- | --- |
+| `api_rate_per_second` | `1` | `req/s`（整数） | 115 开放平台 API 请求频率上限 |
+| `downurl_ttl_seconds` | `1200` | 秒（`20` 分钟） | 115 短期下载链接（`downurl`）服务端缓存有效时长 |
+| `range_block_size` | `1048576` | 字节（`1 MiB`） | 115 / WebDAV HTTP Range 分块拉取与缓存的单片块大小 |
+| `range_cache_max_bytes` | `10737418240` | 字节（`10240 MiB` / `10 GiB`） | Range 分块磁盘缓存最大占用上限 |
+| `page_cache_max_bytes` | `5368709120` | 字节（`5120 MiB` / `5 GiB`） | 归档解压页图与 PDF 渲染页共享缓存最大占用上限 |
+| `max_page_size` | `104857600` | 字节（`100 MiB`） | 允许解码/传输的单页图像体积上限 |
+| `low_bandwidth_policy` | `"off"` | `off` \| `default_on` \| `force_on` | 全服省流策略：`off` 关闭 / `default_on` 默认开启允许个人关闭 / `force_on` 全服强制开启 |
+| `kobo_convert_qps` | `1` | `QPS` | Kobo 后台 KePub 预转换队列速率上限（设备实时下载可即时提权抢占） |
+| `kobo_cache_max_gib` | `10` | `GiB` | `<DataDir>/kobo-cache/` Kobo KePub 转换成品 LRU 缓存上限 |
+| `kobo_upload_max_book_mib` | `200` | `MiB` | `/kobo-send` 上传单本 `.epub` / `.kepub.epub` 体积上限（含 `1 MiB` multipart 开销提示反代放宽） |
+| `kobo_upload_user_quota_gib` | `5` | `GiB` | `/kobo-send` 单个用户上传文件累计占用配额上限 |
+| `kobo_offline_compat_enabled` | `false` | 布尔值（`true` \| `false`） | 是否开放实验性 Kobo 离线兼容桩端点（辅助未登录 Kobo 账号的离线设备） |
+| `kobo_base_url` | `""` | 字符串（URL 或空） | 显式指定 Kobo 同步响应中生成的外部基础 URL；留空时自动按请求 `Host` 与可信代理 `X-Forwarded-Proto` 推导 |
+
+### 表单兜底对齐与显式 `0` 值语义（v3.7.0）
+
+- **前 6 项参数表单对齐**：自 `v3.7.0` 起，后台系统设置表单中的 `api_rate_per_second`（`1`）、`downurl_ttl_seconds`（`1200`）、`range_block_size`（`1 MiB`）、`range_cache_max_bytes`（`10240 MiB`）、`page_cache_max_bytes`（`5120 MiB`）与 `max_page_size`（`100 MiB`）兜底显示值已与新库真实运行默认值完全一致。
+- **保留显式 `0` 值**：仅当字段为空或未配置时才套用上述默认值；若管理员**显式填入并保存 `0`**，系统会如实保留 `0` 配置而不会在展示或保存时覆盖为兜底正值。
+
+## 全服省流策略（`low_bandwidth_policy`）
+
+| 策略值 | 用户端控制权 | 命中省流时的服务端处理 |
+| --- | --- | --- |
+| `off`（默认） | 用户可在 `/account` 或阅读器自行开启个人省流 | 未开启用户按原图传输 |
+| `default_on` | 新账号与未覆盖账号默认省流，用户仍可手动关闭 | 命中时经受限并发工作池（`2~4` 核、最大解码 `40,000,000` 像素）重采样至最大宽度 `1280px`、JPEG 质量 `75%`（缓存 `5 分钟`，仅在体积更小时返回，附带 `X-FK115-Low-Bandwidth: 1`） |
+| `force_on` | 全服强制开启，前端与 Android 原生阅读器锁定省流开关 | 强制启用重采样传输；无损保存/分享/查看仍可通过 `/api/v1/books/{bookID}/pages/{pageNumber}/raw` 端点获取原图 |
+
+在非本机内嵌服务模式下，当未开启省流且单页加载耗时超过 `3.5s` 且原始大小不小于 `1.5 MiB` 时，网页阅读器与官方 Android 原生阅读器均会弹出为本卷临时开启省流的提示。
+
+## 缓存目录分布、淘汰与配额说明
+
+| 缓存/存储类型 | 所在目录（相对 `<DataDir>`） | 容量约束与淘汰策略 | 特殊行为与搬家兼容性 |
+| --- | --- | --- | --- |
+| Range 分块缓存 | `<DataDir>/cache/`（`cache_entries` 跟踪） | `range_cache_max_bytes`（默认 `10 GiB`）LRU | 落盘具备 `1.5s` 写盘宽限（`rangeWriteGrace`），写盘超时时不阻塞正在读流的请求；本地/SMB 书库直接跳过 Range 缓存 |
+| 页图与 PDF 渲染缓存 | `<DataDir>/cache/` 与 `<DataDir>/cache/pdf-pages/` | 共享 `page_cache_max_bytes`（默认 `5 GiB`）统计与 LRU | PDFium 复杂页渲染长边上限 `2200px`；支持按单书清理与全局一键清理；`v3.7.0` 起全部基于当前 `DataDir` 相对解析，搬家后可继续准确淘汰 |
+| 外部封面缓存 | `<DataDir>/thumbnails/extmeta/` | 内部校验与 URL 版本化缓存 | 单张外部封面下载上限 `10 MiB`；离线导入大图经 `/thumbnail` 输出时按需派生最长边 `420px` 的 JPEG 缩略图 |
+| Kobo KePub 缓存 | `<DataDir>/kobo-cache/` | `kobo_cache_max_gib`（默认 `10 GiB`）LRU 淘汰 | 缓存漫画与 PDF 转换后的 KePub 成品，可由管理界面清理或预转换 |
+| `/kobo-send` 上传存储 | `<DataDir>/kobo-uploads/`（`kobo_uploads` 跟踪） | 单本 `200 MiB`，单用户配额 `5 GiB` | `v3.7.0` 新记录存 POSIX 相对路径并兼容历史绝对路径，支持跨盘搬家；用户删除已上传文件即刻释放配额 |
+| 离线元数据上传暂存 | `<DataDir>/extmeta/tmp/` | Web 上传单文件上限 `10 GiB` | 请求结束自动清理，服务启动时自动清理异常中断残留文件 |
+| 合并书架内存缓存 | 进程内存（`groupedShelfCache`） | 上限 `32 MiB` / 最多 `32` 条目 LRU | 仅缓存代表 `seriesID` 切片（受 `shelf_revision.catalog` 检验失效），单条超限则跳过不入缓存 |
+
+## 相关页面
+
+- [省流模式说明](/manual/account/low-bandwidth)
+- [Kobo 无线书库同步与 /kobo-send](/clients/kobo)
+- [后台任务与队列](/manual/admin/jobs)
+- [命令行、环境变量与目录结构](/reference/cli-and-env)
+- [系统架构与性能优化](/reference/architecture)

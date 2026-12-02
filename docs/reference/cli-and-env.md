@@ -1,0 +1,101 @@
+---
+title: 命令行参数、环境变量与目录结构
+description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、DataDir 数据目录树以及 Windows 默认便携数据目录决策树与跨平台路径说明。
+---
+
+# 命令行参数、环境变量与目录结构
+
+<PageMetaBar role="运维与开发者" entry="CLI / 环境变量" since="v2.0.0" />
+
+自 `v2.3.0` 起，GitHub Release 桌面与服务端二进制统一命名为 `mangaalpha`（Windows 为 `mangaalpha.exe`），而 Docker 镜像名 `blacktal/fake-komga-115`、容器入口、`FK115_*` 环境变量与默认数据目录结构均保持向后兼容不变。
+
+## 命令行参数与环境变量对照表
+
+服务监听地址与端口通过 `--host` 和 `--port`（或 `FK115_HOST`、`FK115_PORT`）分别指定。完整命令行参数与环境变量如下：
+
+| 命令行参数 | 环境变量 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `--host` | `FK115_HOST` | `0.0.0.0` | HTTP 监听地址（公网部署配合反代建议设为 `127.0.0.1`） |
+| `--port` | `FK115_PORT` | `25600` | HTTP 监听端口 |
+| `--data-dir` | `FK115_DATA_DIR` | Windows：优先 `<exeDir>\data`（见下方决策树）<br>Linux / macOS：`./data`（服务部署建议传绝对路径）<br>Docker：`/data` | 主数据库、离线索引、封面、Kobo 缓存与日志根目录 |
+| `--open-browser` | `FK115_OPEN_BROWSER` | Windows：`true`<br>其他平台：`false` | 启动后是否自动打开默认浏览器 |
+| `--no-tray` | `FK115_NO_TRAY` | `false` | 仅 Windows 生效：禁用系统托盘图标，以无界面命令行 / Windows 服务模式运行 |
+| `--trusted-proxies` | `FK115_TRUSTED_PROXIES` | 默认信任本机回环与常见私网段 | 逗号分隔的可信反向代理 IP / CIDR 列表；传 `none` 可彻底禁用代理头采信 |
+| `--version` | — | — | 打印当前服务端版本号并退出 |
+
+### 补充环境变量
+
+| 环境变量 | 适用场景与默认值 | 说明 |
+| --- | --- | --- |
+| `FK115_ADMIN_USERNAME` | 仅首次未初始化时生效 | 无人值守部署时预设主管理员用户名（需与 `FK115_ADMIN_PASSWORD` 配合），初始化完成后自动锁定 `/setup` 并忽略该变量 |
+| `FK115_ADMIN_PASSWORD` | 仅首次未初始化时生效 | 无人值守部署时预设主管理员密码（初始化完成后可从运行配置中移除） |
+| `FK115_IN_DOCKER` | 容器环境标识 | 配合 `/.dockerenv` 标识当前运行在 Docker 容器中，使管理后台自动退避禁用单文件原地自升级入口 |
+| `TZ` | 例如 `Asia/Shanghai` | 指定服务端与容器时区，用于定时流水线、Bangumi 离线库定时更新与阅读历史自然日分组 |
+
+### 可信反向代理默认范围
+
+当未显式覆盖 `--trusted-proxies` / `FK115_TRUSTED_PROXIES` 时，服务端默认信任以下地址段用于解析 `X-Forwarded-Proto` 与 `X-Forwarded-For`：
+
+- 本机回环：`127.0.0.0/8`、`::1/128`
+- 常见 Docker 与局域网私网段：`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`fc00::/7`
+
+公网部署时若反代位于本机，建议收紧为 `FK115_TRUSTED_PROXIES=127.0.0.1/32,::1/128`；若无需任何反向代理，可设为 `none`。
+
+## Windows 默认便携 `<exeDir>\data` 决策树（v3.7.0+）
+
+在 Windows 平台上，当用户未显式指定 `--data-dir` 或 `FK115_DATA_DIR` 时，程序按以下顺序决定数据目录：
+
+```text
+启动检查（未显式传 --data-dir / FK115_DATA_DIR）
+  ├── 1. 检查 <exeDir>\data\fake-komga-115.db 是否已存在
+  │      ├── 存在且目录可正常读写 ──▶ 直接使用 <exeDir>\data
+  │      └── 存在但权限异常       ──▶ 明确报错退出（绝不静默切换空库）
+  │
+  ├── 2. 否则检查旧目录 %LOCALAPPDATA%\fake-komga-115\data\fake-komga-115.db
+  │      └── 存在（老用户升级/自更新）──▶ 无损继续沿用该 C 盘旧目录
+  │
+  └── 3. 否则（全新安装）检查程序所在目录 <exeDir> 是否可写（且非临时构建路径）
+         ├── 可写   ──▶ 创建并使用 <exeDir>\data（默认便携模式，免占 C 盘）
+         └── 不可写（如安装在 C:\Program Files\）──▶ 自动回退 %LOCALAPPDATA%\fake-komga-115\data
+```
+
+- **自更新与重启锁定**：Windows 托盘版与 Linux / macOS 执行管理后台一键自升级重启时，程序会自动锁定并透传当前进程已解析的 `--data-dir` 路径，确保重启后不会切换目录。
+- **Windows 迁出 C 盘方法**：老用户如需从 `%LOCALAPPDATA%\fake-komga-115\data` 迁出至 `<exeDir>\data`，先右键系统托盘退出全部运行实例，将旧数据目录（连同可能存在的 `-wal` / `-shm` 文件）整体复制到 `mangaalpha.exe` 同目录并命名为 `data`，重启后在 `/admin` 概览确认新的数据目录路径与数据无误即可。
+
+## 数据目录结构（`<DataDir>`）
+
+`<DataDir>` 包含全部运行期数据库、索引、缓存与配置状态，支持停止服务后整目录跨盘或跨容器无损搬家：
+
+```text
+<DataDir>/
+├── fake-komga-115.db          # SQLite 主库（含 -wal / -shm 边车文件）
+├── mangaalpha.log             # Windows 桌面托盘版运行日志
+├── cache/                     # 分块 Range 缓存与解压页图缓存根目录
+│   └── pdf-pages/             # PDFium WebAssembly 渲染页磁盘缓存
+├── thumbnails/
+│   └── extmeta/               # 外部元数据封面与 BLOB 懒加载缩略图缓存
+├── extmeta/
+│   └── tmp/                   # [v3.7.0+] Web 离线元数据流式上传暂存（启动自动清理残余）
+├── kobo-cache/                # [v3.7.0+] Kobo KePub 转换成品 LRU 缓存（默认上限 10 GiB）
+├── kobo-uploads/              # [v3.7.0+] /kobo-send 上传电子书存储（新记录存 POSIX 相对路径）
+├── diagnostics/               # 全平台脱敏诊断事件本地轮转目录
+└── ...                        # Bangumi 离线索引库、外部元数据 SQLite 与只读 Sidecar 索引
+```
+
+### 跨平台搬家与路径兼容加固（v3.7.0）
+
+- **全仓相对解析**：`cache_entries`（按书清理与 LRU 淘汰）、`kobo_uploads`（读写、配额统计与删除；新记录保存 POSIX 相对路径并兼容历史绝对路径）以及管理端扩展元数据 Sidecar 封面预览均改为基于当前 `DataDir` 相对解析。
+- **SQLite `file:` URI 转义**：所有数据库打开路径统一对 `#`、`%`、`?` 特殊字符执行转义，避免数据目录或外部库路径包含特殊字符时无法开库。
+- **Linux ↔ Docker 互迁**：停止原实例并完整复制 `<DataDir>`（Docker 容器固定挂载至 `/data`，并确保 UID `10001` 对数据目录具备读写权限）；若库内存在 `local` 本地/SMB 书库，保持容器内挂载路径与原书库 `root_path` 一致即可保留原书库 ID 与阅读进度。
+
+::: warning 敏感数据勿入版本库
+`<DataDir>` 内的主库及配置包含 115 Token、WebDAV 密码、Bangumi 凭据、加密压缩包密码本及会话哈希等敏感数据，严禁提交至任何 Git 仓库或公开分享；备份请妥善保存。
+:::
+
+## 相关页面
+
+- [管理后台概览](/manual/admin/overview)
+- [系统设置与缓存字典](/manual/admin/settings)
+- [系统架构与并发控制](/reference/architecture)
+- [安全模型与脱敏边界](/reference/security)
+- [v3.7.0 更新日志](/changelog/v3.7.0)

@@ -1,0 +1,88 @@
+---
+title: 元数据刮削中心
+description: MangaAlpha 多源元数据刮削中心使用说明：Bangumi 离线索引配置与中文镜像切换、声明式元数据市场、外部 SQLite 导入与定时更新、蜂窝网络保护及书库顺延链。
+---
+
+# 元数据刮削中心
+
+<PageMetaBar role="主管理员" entry="/admin" since="v3.0.0" />
+
+MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/extmeta`），在严格遵守「零隐式拆包」与「纯离线优先」原则的前提下，实现大规模书库的本地毫秒级自动匹配、多源顺延补全与跨用户脱敏共享。
+
+## 1. Bangumi 离线索引库与多源切换
+
+### 默认中文简介增强镜像
+
+在「管理后台 → 元数据刮削」中，管理员可一键下载、校验并构建 Bangumi 离线索引库（v6 关系结构，包含系列与单行本/番外关联）：
+
+- **中文简介增强镜像（默认，`zh_cn`）**：默认接入 [`xJogger/bangumi-archive-zh`](https://github.com/xJogger/bangumi-archive-zh)，与官方快照保持 100% 同构，并将全站非 NSFW 外文简介翻译为简体中文。
+- **官方原版（`official`）与自定义源（`custom`）**：支持随时切回 [`bangumi/Archive`](https://github.com/bangumi/Archive) 官方原版，或填入自定义兼容的 `aux/latest.json` 地址。
+- **定时检查与增量同步**：支持按服务器本机时区配置**每周**或**每月**定时检查新快照；更新后会自动执行本地增量 diff 回填（同步未锁定的元数据字段，固定绑定的单行本仅刷新简介、发行日期与 ISBN，遵守字段锁与非空保护并保留已有绑定与封面）。
+- **多规则目录名清洗**：内置基于 OpenCC `4,543` 组繁简与日文异体字折叠字表的清洗器，支持双序方括号提取、`x` 合著拆分、中英边界切分、扫图组/压制尾缀清理、`台版 / 港版 / 番外篇` 子目录父级回溯，以及 `+` / `&` 合集防串书校验。
+
+### 独立专用网络代理
+
+在「元数据刮削 → 网络代理」中可单独配置 `http`、`https`、`socks5` 或 `socks5h` 代理。该代理统一作用于 Bangumi 离线库/API、元数据市场清单与离线包下载、外部封面抓取及 GitHub 版本更新检测，**完全不影响 115 网盘与 WebDAV 存储源的直连流量**。直连模式下原生兼容路由器标准透明代理 Fake-IP（`198.18.0.0/15`、`fc00::/18`）。
+
+## 2. 声明式元数据市场（`mangaalpha-repo-v1`）
+
+除内置 Bangumi 外，系统支持订阅遵循 `mangaalpha-repo-v1`（`repo.json`）规范的开放元数据市场：
+
+- **快捷订阅社区仓库**：管理后台提供「填入社区推荐仓库地址」按钮，预填 `https://raw.githubusercontent.com/BlackMuseCode/mangaalpha-metadata-repo/main/repo.json` 并经管理员确认后拉取清单（上限 `4 MiB`）。
+- **支持的源类型（`kind`）**：
+  - `bangumi_archive`：Bangumi 离线档案快照；
+  - `offline_sqlite`：支持 `mangaalpha_meta_v1`、`mangaalpha_meta_v2`、`komga_sqlite_v1` 与 `gallery_v1` 四表离线图库；
+  - `tag_dictionary`：标签中文翻译词典（`tag_translation_text_v1`，支持纯中文 `zh`、双语 `bilingual` 与原文 `raw` 三种显示模式）；
+  - `mapping_pack`：社区脱敏映射包（`mangaalpha_mapping_v1`）。
+
+仓库与数据源的完整 Schema 定义参见 [元数据仓库与格式规范](/reference/metadata-spec)。
+
+## 3. 外部 SQLite 离线包导入与定时同步
+
+### 接入方式
+
+| 接入方式 | 支持格式与容量上限 | 关键特性与约束 |
+| --- | --- | --- |
+| **Web 流式上传** | `.sqlite`、`.sqlite3`、`.db`、`.zip`、`.gz`、`.zst`，单文件上限 **`10 GiB`**（multipart 总上限 `10 GiB + 2 MiB`） | 暂存落盘 `<DataDir>/extmeta/tmp`（不再占用系统 `/tmp` 或 C 盘 `%TEMP%`）；校验文件头与表结构后原子发布或替换 |
+| **本机只读挂载（`localPath`）** | 宿主机/容器内可读 SQLite 路径 | 禁止软链接逃逸与 `..` 穿越；存在 `-wal` 时尝试读取并在探测到未合并 WAL 时给出 `walWarning` 提示先执行 `PRAGMA wal_checkpoint(TRUNCATE);`；无 `-wal` 时以 `immutable=1` 只读打开 |
+| **市场远程同步** | 压缩包纯 Go 流式解压上限 **`8 GiB`**（词典/映射包上限 `64 MiB`） | 支持 `weekly` / `monthly` 自动检查；经防 SSRF HTTP 客户端拉取；支持 `releaseApiUrl` + `assetName` 追踪滚动 Tag 更新 |
+
+所有接入的外部 SQLite 上游文件均以 `mode=ro&_pragma=query_only(1)` 只读打开，并在旁自动构建伴随只读 Sidecar（包含 FTS5 全文检索虚表与封面 SHA-1 指纹索引）。
+
+### 蜂窝计量网络保护（移动端内嵌服务）
+
+当在官方 Android 客户端的「服务器 + 阅读器模式」下运行内嵌 Go 服务，且设备处于移动蜂窝计量网络时，`mobile.SetNetworkMetered` 会向服务端的 `internal/netguard` 实时同步计量状态，对远程离线包下载（含 Bangumi 离线库、外部 SQLite、标签词典与映射包）执行保护：
+
+- **手动触发二次确认**：未显式授权时返回 `409 Conflict`（错误码 `CELLULAR_CONFIRM_REQUIRED`），前端弹出流量确认框，确认后携 `allowCellular: true`（或 `?allow_cellular=1`）放行当次下载。
+- **定时自动同步跳过**：周期性定时更新检测到蜂窝网络时直接跳过（记为 `skipped` / `skipped_metered`）；多包映射同步在拉取每个子包前都会复检网络状态。
+- **本地操作不受限制**：Web 流式上传与 `localPath` 本机挂载不消耗外网流量，不受蜂窝守卫拦截。
+
+## 4. 书库多源顺延链与批量刮削
+
+### 多源顺延链（`#1 → #2 → ...`）
+
+每个顶层书库（含联合书库；联合子库自动跳过）均可单独配置刮削优先级顺序：
+
+1. 未单独配置时，默认仅使用内置 Bangumi；
+2. 配置多源链后，批量刮削对每部作品依次尝试 `#1 → #2 → ...` 本地离线源与 Sidecar 索引；
+3. 若全部离线源均未命中，系统自动由已启用的**社区脱敏映射包**按四级双键（含作者消歧）规则兜底匹配；
+4. 仅当管理员显式开启全局与书库级「低速在线补全」开关时，才允许对仍未命中的条目执行单线程限速防封熔断的在线补全。
+
+### 多选批量刮削与绑定保护
+
+- **刮削模式**：支持 `incremental`（仅刮削未处理的 `none` 条目）、`retry_unmatched`（重刮 `unmatched` 与 `none` 条目）与 `force`（全量重刮）。后台统一持久化在 `bangumi_scrape_runs`（多源刮削任务以 `ext_` 前缀标识）。
+- **人工与 Agent 绑定不可覆盖**：通过管理后台手工绑定写入 `match_origin = 'manual'`，通过 AI Agent 绑定写入 `match_origin = 'agent'`。**所有批量刮削与离线增量同步（含 `force` 模式）均自动跳过这两类绑定**，同时严格遵守所有系列与单册 `*Lock` 字段锁。
+- **单卷与分册对齐**：命中含 `books` 分表的 `mangaalpha_meta_v1`/`v2` 或 `komga_sqlite_v1` 时自动通过三层瀑布流（文件名 → 无歧义卷号 → 标题/单册回退）对齐单卷并遵守 9 项分册字段锁；系列已绑定 Bangumi 后，还可在单卷详情页手动搜索并绑定所属系列的 `tankobon`（单行本）或关联条目。
+
+## 5. 解耦封面导入与社区映射包导出
+
+- **解耦封面与懒加载缩略图**：管理员可按需控制是否自动抓取外部封面，也可借助流水线仅对缺封面且未绑定外源封面的作品自动补首卷封面。外部 SQLite 中的 `cover_blob` 采用虚拟引用 `sqlite-blob://...` 懒加载，同步阶段绝不预解压到磁盘；外部导入的大图封面在经 `/thumbnail` 输出时，按需派生并缓存最长边 `420px` 的 JPEG 缩略图。
+- **社区映射包预览与导出**：在「元数据刮削 → 社区脱敏映射包导出」中，可选择导出范围与绑定来源（默认勾选 `manual` 与 `agent`，默认排除 NSFW 与隐藏书库），点击「预览脱敏结果」核对拦截统计与前 30 条样本后再下载 `.ndjson` 文件，方便向社区仓库提交贡献。
+
+## 相关页面
+
+- [元数据仓库与格式规范](/reference/metadata-spec)
+- [AI Agent API 参考](/reference/agent-api)
+- [书库管理与定时流水线](/manual/admin/libraries)
+- [后台任务与队列](/manual/admin/jobs)
+- [安全模型与 SSRF 边界](/reference/security)
