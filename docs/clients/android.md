@@ -9,7 +9,7 @@ description: MangaAlpha 官方 Android 客户端（io.github.xjogger.mangaalpha�
 
 MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64 手机、平板与开放式 Android 墨水屏设备**，应用包名为 `io.github.xjogger.mangaalpha`。
 
-- **获取安装包**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 下载官方签名包 `mangaalpha-arm64.apk`（`v3.8.1` 正式版 `versionCode=3080199`）；开发分支的签名预览包可从 **Android APK preview** 工作流的 `mangaalpha-android-signed` 工件解压取得（预览包末两位为 `99`、`versionCode` 低于同版本正式包，使用同一签名证书）。
+- **获取安装包**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 下载官方签名包 `mangaalpha-arm64.apk`（`v3.8.2` 正式版 `versionCode=3080299`）；开发分支的签名预览包可从 **Android APK preview** 工作流的 `mangaalpha-android-signed` 工件解压取得（预览包末两位为 `99`、`versionCode` 低于同版本正式包，使用同一签名证书）。
 - **覆盖升级与数据保留**：使用相同包名、相同签名证书且 `versionCode` 更高的 APK 可直接覆盖安装并保留已选模式、远端地址与本机书库数据（卸载会清除应用内部数据库、缓存与设置；旧版 Fake Komga 115 调试版使用不同包名与独立数据目录）。正式包仅包含 `arm64-v8a` 原生库并校验 `16 KB` ELF 页对齐；调试版含 `fk115-debug.aar` 时支持 `arm64-v8a` 与 `x86_64` 双架构与 Roborazzi 截图对比度单测。
 
 ## 运行架构与首次三选一引导（v3.7.0）
@@ -96,6 +96,6 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - [电纸书模式账号设置](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [存储源管理](/manual/admin/sources)
-- [v3.8.1 更新日志](/changelog/v3.8.1)
+- [v3.8.2 更新日志](/changelog/v3.8.2)
 - [v3.8.0 更新日志](/changelog/v3.8.0)
 - [v3.7.0 更新日志](/changelog/v3.7.0)

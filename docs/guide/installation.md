@@ -1,6 +1,6 @@
 ---
 title: "安装与首次启动"
-description: "在 Windows、Linux、macOS、Docker 或源码环境部署 MangaAlpha v3.8.1，并完成首次管理员账号初始化。"
+description: "在 Windows、Linux、macOS、Docker 或源码环境部署 MangaAlpha v3.8.2，并完成首次管理员账号初始化。"
 ---
 
 # 安装与首次启动
@@ -11,7 +11,7 @@ MangaAlpha 为纯 Go（`CGO_ENABLED=0`）单文件产物，无任何外部数据
 
 ## 方式一：Windows 下载即用
 
-1. 前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v3.8.1) 下载 `mangaalpha_v3.8.1_windows_amd64.zip` 并解压到独立目录（例如磁盘空间充足的非系统盘文件夹）。
+1. 前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v3.8.2) 下载 `mangaalpha_v3.8.2_windows_amd64.zip` 并解压到独立目录（例如磁盘空间充足的非系统盘文件夹）。
 2. 双击运行 **`mangaalpha.exe`**：
    - 程序以无控制台窗口模式启动并常驻系统托盘，默认自动在浏览器打开 `http://127.0.0.1:25600/` 引导首次管理员设置。
    - 单击托盘小鱼图标可随时打开网页书架；右键托盘菜单可快捷进入管理后台、打开数据目录、查看运行日志（`mangaalpha.log`）或安全退出服务。
@@ -29,7 +29,7 @@ MangaAlpha 为纯 Go（`CGO_ENABLED=0`）单文件产物，无任何外部数据
 
 ## 方式二：Linux / macOS 单二进制运行
 
-1. 从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v3.8.1) 下载对应系统与架构的 `mangaalpha_v3.8.1_<os>_<arch>` 压缩包并解压得到 `mangaalpha`。
+1. 从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v3.8.2) 下载对应系统与架构的 `mangaalpha_v3.8.2_<os>_<arch>` 压缩包并解压得到 `mangaalpha`。
 2. 赋予执行权限并启动：
 
 ```bash
@@ -61,7 +61,7 @@ docker run -d \
   -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v3.8.1
+  xjogger/mangaalpha:v3.8.2
 ```
 
 ### 使用 `docker-compose.yml`
@@ -69,7 +69,7 @@ docker run -d \
 ```yaml
 services:
   mangaalpha:
-    image: xjogger/mangaalpha:v3.8.1
+    image: xjogger/mangaalpha:v3.8.2
     container_name: mangaalpha
     restart: unless-stopped
     ports:
