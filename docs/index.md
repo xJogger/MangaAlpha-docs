@@ -64,17 +64,17 @@ features:
 
 ### Docker 部署（推荐容器用户）
 
-镜像名固定为 `blacktal/fake-komga-115`（支持 `linux/amd64` 与 `linux/arm64`）。若需读取宿主机本地磁盘或已挂载的 SMB 目录，以 `:ro` 只读挂载即可：
+官方镜像为 **`xjogger/mangaalpha`**（支持 `linux/amd64` 与 `linux/arm64`；历史镜像 `blacktal/fake-komga-115` 保持同源同步推送，老用户切换镜像时保留原有 `-v fake-komga-115-data:/data` 挂载不变即可无损过渡）。若需读取宿主机本地磁盘或已挂载的 SMB 目录，以 `:ro` 只读挂载即可：
 
 ```bash
 docker run -d \
-  --name fake-komga-115 \
+  --name mangaalpha \
   --restart unless-stopped \
   -p 25600:25600 \
-  -v fake-komga-115-data:/data \
+  -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  blacktal/fake-komga-115:v3.7.0
+  xjogger/mangaalpha:v3.7.0
 ```
 
 ### 二进制直接运行（Windows / Linux / macOS）
@@ -108,7 +108,7 @@ MangaAlpha 默认监听 HTTP `25600` 端口。若需从公网访问，请务必�
 
 | 模块 | 核心内容 | 直达入口 |
 | --- | --- | --- |
-| **新手起步与部署** | 设计边界与零隐式拆包原则、多平台安装、反代配置、存储源与刮削入门 | [概述与原则](/guide/overview) · [安装指南](/guide/installation) · [反向代理](/guide/reverse-proxy) |
+| **新手起步与部署** | 设计边界与零隐式拆包原则、多平台安装、反代配置、存储源与刮削入门 | [概述与原则](/guide/overview) · [安装指南](/guide/installation) · [反向代理](/guide/reverse-proxy) · [常见问题](/guide/faq) |
 | **网页书架与阅读器** | 书架筛选与同名合并、多版本与单篇详情、收藏与历史、内置网页阅读器 | [首页与浏览](/manual/bookshelf/home-and-browse) · [作品详情](/manual/bookshelf/series-and-books) · [网页阅读器](/manual/bookshelf/web-reader) |
 | **个人中心与墨水屏** | 账号偏好与 NSFW 边界、三态省流、Bangumi 追踪、`/eink` 壳与 Kobo 无线同步 | [个人中心](/manual/account/profile-and-nsfw) · [电纸书模式](/manual/account/eink-mode) · [Kobo 同步](/manual/account/kobo-sync) |
 | **客户端与多端生态** | 官方 Android 三模式客户端、Kobo、KOReader OPDS-PSE 与第三方 Komga 客户端 | [官方 Android 客户端](/clients/android) · [Kobo 专题](/clients/kobo) · [电纸书与 OPDS](/clients/eink-and-opds) |

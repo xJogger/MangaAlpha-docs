@@ -47,7 +47,7 @@ Linux / macOS 未指定 `--data-dir` 时默认使用当前工作目录下的 `./
 
 ## 方式三：Docker / Docker Compose 部署
 
-从 `v2.3.0` 起，服务端二进制统一命名为 `mangaalpha`，而 Docker 镜像名（`blacktal/fake-komga-115`）、容器入口、`FK115_*` 环境变量及默认数据卷路径 `/data` 均保持向后兼容。官方发布标签镜像包含 `linux/amd64` 与 `linux/arm64` 双架构。
+官方推荐统一使用品牌同名多架构镜像 **`xjogger/mangaalpha`**（包含 `linux/amd64` 与 `linux/arm64` 双架构）；历史镜像名 `blacktal/fake-komga-115` 会继续同步推送完全一致的构建产物，容器入口、`FK115_*` 环境变量及默认数据卷路径 `/data` 均保持 100% 向后兼容。
 
 ### 使用 `docker run`
 
@@ -55,22 +55,22 @@ Linux / macOS 未指定 `--data-dir` 时默认使用当前工作目录下的 `./
 
 ```bash
 docker run -d \
-  --name fake-komga-115 \
+  --name mangaalpha \
   --restart unless-stopped \
   -p 25600:25600 \
-  -v fake-komga-115-data:/data \
+  -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  blacktal/fake-komga-115:v3.7.0
+  xjogger/mangaalpha:v3.7.0
 ```
 
 ### 使用 `docker-compose.yml`
 
 ```yaml
 services:
-  fake-komga-115:
-    image: blacktal/fake-komga-115:v3.7.0
-    container_name: fake-komga-115
+  mangaalpha:
+    image: xjogger/mangaalpha:v3.7.0
+    container_name: mangaalpha
     restart: unless-stopped
     ports:
       - "25600:25600"
@@ -81,12 +81,12 @@ services:
       FK115_DATA_DIR: /data
       FK115_OPEN_BROWSER: "false"
     volumes:
-      - fake-komga-115-data:/data
+      - mangaalpha-data:/data
       # 若需要挂载宿主机漫画目录，取消下行注释：
       # - /share/manga:/manga:ro
 
 volumes:
-  fake-komga-115-data:
+  mangaalpha-data:
 ```
 
 启动容器：
@@ -95,8 +95,12 @@ volumes:
 docker compose up -d
 ```
 
+::: tip 旧镜像 `blacktal/fake-komga-115` 老用户平滑切换
+`blacktal/fake-komga-115` 会继续同步接收相同版本的多架构镜像推送。老用户切换到 `xjogger/mangaalpha` 时，只需保持原有的宿主机数据目录或命名卷挂载不变（即保留 `-v fake-komga-115-data:/data`，切勿新建空白卷覆盖 `/data`），即可零数据丢失无缝过渡。
+:::
+
 ::: warning 公网或同机反向代理建议
-若该容器仅由同机反向代理转发而不直接对局域网暴露，建议将 `ports` 收紧为 `"127.0.0.1:25600:25600"`；若反向代理与 MangaAlpha 位于同一 Docker 网络，甚至可移除 `ports` 并直接转发到 `http://fake-komga-115:25600`。
+若该容器仅由同机反向代理转发而不直接对局域网暴露，建议将 `ports` 收紧为 `"127.0.0.1:25600:25600"`；若反向代理与 MangaAlpha 位于同一 Docker 网络，甚至可移除 `ports` 并直接转发到 `http://mangaalpha:25600`。
 :::
 
 ---
@@ -148,7 +152,7 @@ FK115_ADMIN_PASSWORD=your_strong_password
 | `--data-dir` | `FK115_DATA_DIR` | Windows: 优先 `<exeDir>\data`（已有 C 盘旧库沿用旧目录，无写权限回退 `%LOCALAPPDATA%\fake-komga-115\data`）<br>Linux / macOS: `./data`<br>Docker: `/data` | SQLite 主库、Bangumi 索引、扩展元数据、封面与缓存目录 |
 | `--open-browser` | `FK115_OPEN_BROWSER` | Windows: `true` / 其他: `false` | 启动后是否自动打开默认浏览器 |
 | `--no-tray` | `FK115_NO_TRAY` | `false` | 仅 Windows 生效：禁用系统托盘图标，以无界面后台模式运行 |
-| `--trusted-proxies` | `FK115_TRUSTED_PROXIES` | 默认信任本机回环与常见私网段 | 逗号分隔的可信反代 IP/CIDR（传 `none` 禁用） |
+| `--trusted-proxies` | `FK115_TRUSTED_PROXIES` | 默认信任本机回环与常见私网段 | 逗号分隔的可信反代 IP/CIDR 或预设词（支持 `default`、`cloudflare`，传 `none` 禁用） |
 | `--version` | — | — | 打印版本号并退出 |
 | — | `FK115_ADMIN_USERNAME` | — | 仅首次未初始化时生效的主管理员用户名 |
 | — | `FK115_ADMIN_PASSWORD` | — | 仅首次未初始化时生效的主管理员密码 |

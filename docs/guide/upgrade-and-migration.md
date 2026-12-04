@@ -54,9 +54,24 @@ cp -a /path/to/data /path/to/backup/mangaalpha-before-upgrade
 systemctl --user start fake-komga-115
 ```
 
-### Docker 升级
+### Docker 升级与新镜像 `xjogger/mangaalpha` 平滑切换
 
-保留 `/data` 持久化卷（以及映射进容器的漫画目录），拉取目标版本镜像标签（例如 `blacktal/fake-komga-115:v3.7.0`）重建容器即可。建议生产环境始终固定具体版本标签升级，避免无意跟随滚动镜像。
+保留 `/data` 持久化卷（以及映射进容器的漫画目录），拉取目标版本镜像标签（推荐官方品牌镜像 **`xjogger/mangaalpha:v3.7.0`**）重建容器即可。建议生产环境始终固定具体版本标签升级，避免无意跟随滚动镜像。
+
+- **旧镜像 `blacktal/fake-komga-115` 老用户无缝切换说明**：
+  官方会继续向旧仓库 `blacktal/fake-komga-115` 同步推送完全相同的多架构镜像；当你准备切换至新镜像名 `xjogger/mangaalpha` 时，**只需保持原有的宿主机绑定目录或命名卷 `-v fake-komga-115-data:/data` 挂载不变**，即可零数据丢失无缝过渡：
+
+```bash
+docker stop fake-komga-115 && docker rm fake-komga-115
+docker run -d \
+  --name mangaalpha \
+  --restart unless-stopped \
+  -p 25600:25600 \
+  -v fake-komga-115-data:/data \
+  -v /share/manga:/manga:ro \
+  -e TZ=Asia/Shanghai \
+  xjogger/mangaalpha:v3.7.0
+```
 
 ### 官方 Android 客户端覆盖安装
 

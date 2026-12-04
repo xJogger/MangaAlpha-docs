@@ -51,6 +51,14 @@ MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/
 
 所有接入的外部 SQLite 上游文件均以 `mode=ro&_pragma=query_only(1)` 只读打开，并在旁自动构建伴随只读 Sidecar（包含 FTS5 全文检索虚表与封面 SHA-1 指纹索引）。
 
+::: tip 磁盘空间与压缩包自动清理机制
+系统对所有下载或上传的离线压缩包均内置自动清理机制，**不会在磁盘上残留原始压缩包占用双倍空间**：
+- **Bangumi 离线快照（`.zip`）**：下载并完成本地 SQLite 索引构建后，自动删除原始 `.zip` 临时文件；
+- **元数据市场远程同步**：`.zst` / `.gz` 全程采用 HTTP 流式边下边解压，原始压缩流不落盘；`.zip` 离线包在解压校验并原子切换生效后立即自动删除临时包；
+- **Web 流式上传**：上传流暂存于 `<DataDir>/extmeta/tmp`，完成校验与原子替换后立即自动清理暂存文件；若遇断电或进程异常中断，下次启动时也会自动兜底清扫 `<DataDir>/extmeta/tmp` 残余；
+- **本机只读挂载（`localPath`）例外**：直接原位只读引用用户指定的外部 SQLite 路径，绝不删除、移动或修改原文件（仅在 `<DataDir>` 内维护轻量只读 Sidecar 索引）。
+:::
+
 ### 蜂窝计量网络保护（移动端内嵌服务）
 
 当在官方 Android 客户端的「服务器 + 阅读器模式」下运行内嵌 Go 服务，且设备处于移动蜂窝计量网络时，`mobile.SetNetworkMetered` 会向服务端的 `internal/netguard` 实时同步计量状态，对远程离线包下载（含 Bangumi 离线库、外部 SQLite、标签词典与映射包）执行保护：

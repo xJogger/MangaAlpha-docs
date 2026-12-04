@@ -28,6 +28,10 @@ MangaAlpha 采用 **纯离线优先 + 按书库多源顺延链 + 社区映射包
 - **`komga_sqlite_v1`**：原生直连导出的只读 Komga `database.sqlite`。若使用 Web 流式上传（`/admin/api/metadata/sources/upload`，上限 `10 GiB`，暂存写入 `<DataDir>/extmeta/tmp`）或本机挂载，复制或上传前请先停止 Komga 或执行 `PRAGMA wal_checkpoint(TRUNCATE);`；当检测到非空 `-wal` 文件时，源列表与概览会返回 `walWarning` 提示。
 - **`gallery_v1`**：通用四表离线图库（`gallery`、`tag`、`gid_tid`、`gallery_meta`），自动提取 `artist:` / `group:` 归入作者列表，并严格执行**仅 `category` 忽略大小写等于 `"Non-H"` 时判为非 NSFW** 的安全规则。
 
+::: tip 压缩包即用即清，绝不残留双倍空间
+无论是后台下载的 **Bangumi 离线快照**（`.zip` 构建索引后自动清理临时包）、**元数据市场远程同步包**（`.zst` / `.gz` 全程经 HTTP 流式解压直接落盘目标文件而不保存原压缩包，`.zip` 导入校验后立即删除临时包），还是通过**网页流式上传的离线包**（暂存于 `<DataDir>/extmeta/tmp`，原子发布后立即自动删除暂存文件，进程异常重启时也会自动兜底清扫残余），**都不会在磁盘上残留原始压缩包占用双倍空间**。唯独「本机只读挂载（`localPath`）」采用原位只读引用外部 SQLite 文件，绝不删除或修改用户的原文件。
+:::
+
 ### 2. Bangumi 实时检索与授权 NSFW 补全
 
 - 在作品详情页支持通过 `api.bgm.tv/v0` 实时搜索或直接粘贴 Subject ID / `bgm.tv` 链接精准绑定，并支持切换至已就绪的扩展离线源检索绑定。

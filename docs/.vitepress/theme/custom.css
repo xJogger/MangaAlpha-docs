@@ -7,6 +7,8 @@
 }
 
 :root {
+  --vp-font-family-base: 'Inter Variable', 'Inter', 'LXGW WenKai Screen', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'LXGW WenKai Screen', monospace;
   --vp-c-brand-1: #245bc3;
   --vp-c-brand-2: #194cae;
   --vp-c-brand-3: #255dc7;

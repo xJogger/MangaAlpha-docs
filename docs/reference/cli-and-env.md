@@ -7,7 +7,7 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 
 <PageMetaBar role="运维与开发者" entry="CLI / 环境变量" since="v2.0.0" />
 
-自 `v2.3.0` 起，GitHub Release 桌面与服务端二进制统一命名为 `mangaalpha`（Windows 为 `mangaalpha.exe`），而 Docker 镜像名 `blacktal/fake-komga-115`、容器入口、`FK115_*` 环境变量与默认数据目录结构均保持向后兼容不变。
+自 `v2.3.0` 起，GitHub Release 桌面与服务端二进制统一命名为 `mangaalpha`（Windows 为 `mangaalpha.exe`）；Docker 官方镜像现推荐统一使用 `xjogger/mangaalpha`（旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送），容器入口、`FK115_*` 环境变量与默认数据目录结构均保持向后兼容不变。
 
 ## 命令行参数与环境变量对照表
 
@@ -20,7 +20,7 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 | `--data-dir` | `FK115_DATA_DIR` | Windows：优先 `<exeDir>\data`（见下方决策树）<br>Linux / macOS：`./data`（服务部署建议传绝对路径）<br>Docker：`/data` | 主数据库、离线索引、封面、Kobo 缓存与日志根目录 |
 | `--open-browser` | `FK115_OPEN_BROWSER` | Windows：`true`<br>其他平台：`false` | 启动后是否自动打开默认浏览器 |
 | `--no-tray` | `FK115_NO_TRAY` | `false` | 仅 Windows 生效：禁用系统托盘图标，以无界面命令行 / Windows 服务模式运行 |
-| `--trusted-proxies` | `FK115_TRUSTED_PROXIES` | 默认信任本机回环与常见私网段 | 逗号分隔的可信反向代理 IP / CIDR 列表；传 `none` 可彻底禁用代理头采信 |
+| `--trusted-proxies` | `FK115_TRUSTED_PROXIES` | 默认信任本机回环与常见私网段 | 逗号分隔的可信反向代理 IP / CIDR 或预设词（支持 `default` 本机回环与私网段、`cloudflare` 官方 IPv4/IPv6 回源网段，如 `default,cloudflare`；可信代理下同时兼容 `X-Forwarded-Proto` 与 `CF-Visitor`，传 `none` 可彻底禁用代理头采信） |
 | `--version` | — | — | 打印当前服务端版本号并退出 |
 
 ### 补充环境变量
@@ -39,7 +39,7 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 - 本机回环：`127.0.0.0/8`、`::1/128`
 - 常见 Docker 与局域网私网段：`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`fc00::/7`
 
-公网部署时若反代位于本机，建议收紧为 `FK115_TRUSTED_PROXIES=127.0.0.1/32,::1/128`；若无需任何反向代理，可设为 `none`。
+公网部署时若反代位于本机，建议收紧为 `FK115_TRUSTED_PROXIES=127.0.0.1/32,::1/128`；若接入 Cloudflare CDN（橙色云朵）或与内网反代串联，可设为 `FK115_TRUSTED_PROXIES=default,cloudflare`（仅允许 Cloudflare 直接回源时也可单填 `cloudflare`）；若无需任何反向代理，可设为 `none`。
 
 ## Windows 默认便携 `<exeDir>\data` 决策树（v3.7.0+）
 
