@@ -81,6 +81,7 @@ export default defineConfig({
   lastUpdated: true,
   sitemap: { hostname: 'https://malpha.cc' },
   head: [
+    ['script', {}, `(()=>{try{const v=localStorage.getItem('ma-font-size');document.documentElement.dataset.maFontSize=(v==='small'||v==='normal'||v==='large'||v==='xlarge')?v:'normal'}catch{document.documentElement.dataset.maFontSize='normal'}})()`],
     ['link', { rel: 'icon', href: '/mangaalpha-icon.png' }],
     ['link', { rel: 'icon', href: '/mangaalpha-icon.png', media: '(prefers-color-scheme: light)' }],
     ['link', { rel: 'icon', href: '/mangaalpha-icon-dark.png', media: '(prefers-color-scheme: dark)' }],

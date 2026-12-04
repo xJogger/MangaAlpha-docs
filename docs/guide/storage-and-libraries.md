@@ -52,18 +52,35 @@ MangaAlpha 支持四类书库类型（`provider_type`）：物理存储源 **`lo
 - **双通道令牌桶限速**：同一 WebDAV 账号的限速配置同时约束目录遍历（`PROPFIND`）与按需读页（`FetchRange`），挂载云盘时平稳防风控。
 - **瞬断与空根目录保护**：内置瞬断及 `429` / `5xx` 有限退避重试、重定向保留 `Range` 头并对跨主机跳转脱敏、文件大小为 `0` 时的校准，以及空根目录防清空保护；可选启用自签 TLS 证书兼容。
 
+### 4. 目录组织规范：标准连载 vs 单篇（One-shot）
+
+建议按「一部多卷连载对应一个独立子目录」组织主书库，并通过专用 `_oneshots` 子目录或整库单篇模式（`oneShot`）管理独立短篇与画集：
+
+<ThemedDiagram
+  id="storage-layout"
+  light="/diagrams/storage-layout-light.svg"
+  dark="/diagrams/storage-layout-dark.svg"
+  :width="1180"
+  :height="520"
+  alt="标准多卷连载目录布局与单篇（One-shot）目录布局对比图"
+  caption="左：一作品一文件夹的标准连载布局（支持台版 / 单行本 / 番外篇子目录自动回溯）；右：三种灵活的单篇（One-shot）识别布局。"
+/>
+
 ---
 
 ## 二、OverlayFS 风格分层叠加联合库（`union`）
 
 当同一套漫画分散存放在多个来源（例如：本地 SSD / NAS 存高清无修，115 或 WebDAV 存全量连载或备份）时，可创建一个 **联合书库（`union`）** 将多个物理子库按优先级叠合为单一逻辑书库。
 
-```text
-联合书库（逻辑视图，对前台可见）
-  ├── 层级 #1（最高优先级）：本地 / SMB 书库  ──→ 同路径同名文件优先读取
-  ├── 层级 #2（中间层）   ：WebDAV 书库     ──→ #1 缺失卷自动互补；#1 读失败时透明回退
-  └── 层级 #3（兜底层）   ：115 网盘书库    ──→ 补全剩余卷并作为最终容灾副本
-```
+<ThemedDiagram
+  id="union-overlay"
+  light="/diagrams/union-overlay-light.svg"
+  dark="/diagrams/union-overlay-dark.svg"
+  :width="1140"
+  :height="540"
+  alt="OverlayFS 风格分层叠加联合书库原理图"
+  caption="多层物理子库按归一化相对路径叠合：同名分卷上层优先覆盖，缺卷跨层自动互补，优先层异常透明回退，阅读进度双向回写底层单册。"
+/>
 
 ### 核心工作原理
 

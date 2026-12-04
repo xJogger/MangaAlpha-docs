@@ -79,14 +79,14 @@ api_endpoint=https://manga.example.com/kobo/<你的设备令牌>
 
 `kobopatch` 的 `FindReplaceString` 属于二进制原地覆盖，替换前后**必须一字节不差**：
 
-| 原始固件写死字符串 | 原始字节数 | `malpha.cc` 替换字符串 | 替换字节数 | 域名对照 |
-| --- | --- | --- | --- | --- |
-| `http://www.kobo.com/buildinfo.xml` | `33` | `http://kb.malpha.cc/buildinfo.xml` | `33` | `www.kobo.com` (`12`) → `kb.malpha.cc` (`12`) |
-| `http://api.ereaderupgrade.com` | `29` | `http://kobo-upgrade.malpha.cc` | `29` | `api.ereaderupgrade.com` (`22`) → `kobo-upgrade.malpha.cc` (`22`) |
-| `http://api.ereaderupgrades.com` | `30` | `http://kobo-upgrades.malpha.cc` | `30` | `api.ereaderupgrades.com` (`23`) → `kobo-upgrades.malpha.cc` (`23`) |
-| `https://api.ereaderupgrade.com` | `30` | `https://kobo-upgrade.malpha.cc` | `30` | `api.ereaderupgrade.com` (`22`) → `kobo-upgrade.malpha.cc` (`22`) |
-| `https://api.ereaderupgrades.com` | `31` | `https://kobo-upgrades.malpha.cc` | `31` | `api.ereaderupgrades.com` (`23`) → `kobo-upgrades.malpha.cc` (`23`) |
-| `https://api.kobobooks.com/1.0/UpgradeCheck/%1/%2/%3/%4/%5` | `57` | `https://koboapi.malpha.cc/1.0/UpgradeCheck/%1/%2/%3/%4/%5` | `57` | `api.kobobooks.com` (`17`) → `koboapi.malpha.cc` (`17`) |
+| 原始固件写死字符串 | `malpha.cc` 等长替换字符串 | 等长字节 | 域名长度对照 |
+| --- | --- | --- | --- |
+| `http://www.kobo.com/buildinfo.xml` | `http://kb.malpha.cc/buildinfo.xml` | `33` = `33` | `www.kobo.com` (`12`) → `kb.malpha.cc` (`12`) |
+| `http://api.ereaderupgrade.com` | `http://kobo-upgrade.malpha.cc` | `29` = `29` | `api.ereaderupgrade.com` (`22`) → `kobo-upgrade.malpha.cc` (`22`) |
+| `http://api.ereaderupgrades.com` | `http://kobo-upgrades.malpha.cc` | `30` = `30` | `api.ereaderupgrades.com` (`23`) → `kobo-upgrades.malpha.cc` (`23`) |
+| `https://api.ereaderupgrade.com` | `https://kobo-upgrade.malpha.cc` | `30` = `30` | `api.ereaderupgrade.com` (`22`) → `kobo-upgrade.malpha.cc` (`22`) |
+| `https://api.ereaderupgrades.com` | `https://kobo-upgrades.malpha.cc` | `31` = `31` | `api.ereaderupgrades.com` (`23`) → `kobo-upgrades.malpha.cc` (`23`) |
+| `https://api.kobobooks.com/1.0/UpgradeCheck/%1/%2/%3/%4/%5` | `https://koboapi.malpha.cc/1.0/UpgradeCheck/%1/%2/%3/%4/%5` | `57` = `57` | `api.kobobooks.com` (`17`) → `koboapi.malpha.cc` (`17`) |
 
 ---
 

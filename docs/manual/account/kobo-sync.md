@@ -19,7 +19,7 @@ MangaAlpha `v3.7.0` 内置纯 Go Kobo 无线书库同步与个人电子书推送
 
 ### 1. 创建设备与同步链接安全
 
-1. 打开「账号设置 → Kobo 书库同步（`/account#kobo`）」（个人接口 `/admin/api/me/kobo/*`），点击创建一台 Kobo 设备（支持同一账号下管理多台设备）。
+1. 打开「账号设置 → 我的设备与连接 → Kobo 无线书库同步设备（`/account#kobo`）」（个人接口 `/admin/api/me/kobo/*`），展开默认收起的 **「新增 Kobo 设备」** 折叠栏创建一台 Kobo 设备（支持同一账号下管理多台设备）。
 2. 服务端会生成类似 `https://<你的域名>/kobo/<token>` 的专属同步地址。
    - **安全隔离**：`kobo_devices.token_hash` 仅以 `SHA-256` 摘要形式存库；若发现链接泄露或更换设备，可随时在设备卡片点击 **「重新生成同步链接」** 轮换令牌，或停用/删除设备；停用账号会即时拒绝同步；
    - **头信息保护**：`/kobo/{token}/*` 全部响应固定携带 `Cache-Control: private, no-store` 与 `Referrer-Policy: no-referrer`。
@@ -30,9 +30,9 @@ MangaAlpha `v3.7.0` 内置纯 Go Kobo 无线书库同步与个人电子书推送
 - 创建或编辑设备时，可从内置的 **19 款黑白 / 彩墨 KCC（Kindle Comic Converter）预设机型** 中选择，或手动填写自定义宽高分辨率及转换选项（裁边、宽幅双页切分/旋转/保留、Gamma 调节、彩墨防彩虹纹等）。
 - 当 Kobo 设备实际发起第一次同步请求后，服务端会自动解析请求头 **`x-kobo-devicemodel`** 识别真实机型名称，并在网页设备卡片提供 **「一键采用」** 推荐预设。
 
-<ThemedShot id="web-account-kobo" caption="在 /account#kobo 配置多台 Kobo 设备的机型预设、阅读方向、宽幅双页切分与同步筛选。" />
+<ThemedShot id="web-account-kobo" caption="在 /account#kobo（「我的设备与连接」卡片下半部分）配置多台 Kobo 设备的机型预设、阅读方向、宽幅双页切分与同步筛选。" />
 
-- **① Kobo 书库同步分区**：管理当前账号下的所有 Kobo 设备、轮换同步链接、新增设备，右上角提供前往「发送到 Kobo」（`/kobo-send`）的快捷入口。
+- **① Kobo 无线书库同步设备分区**：位于「我的设备与连接」统一卡片内，管理当前账号下的所有 Kobo 设备、轮换同步链接或展开底部「新增 Kobo 设备」折叠表单；卡片右上角同时提供前往「发送到 Kobo」（`/kobo-send`）的快捷入口。
 - **② 转换与同步设置折叠栏**：展开单台设备的设置折叠栏，可选择 19 款内置 KCC 预设机型（如彩色墨水屏 `Kobo Libra Colour (1264 × 1680)`）或调整阅读方向、宽幅双页处理、Gamma、裁边、彩墨消彩虹纹与「仅同步未读/在读（读完自动移除）」。
 
 ### 3. 在 Kobo 上填入 `api_endpoint`

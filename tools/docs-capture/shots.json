@@ -466,13 +466,18 @@
       "route": "/account",
       "requiresAuth": true,
       "docPage": "/manual/account/eink-mode",
-      "alt": "账号设备列表与电纸书入口",
-      "caption": "设备列表展示电纸书模式和当前会话。",
-      "ready": "#acc-eink-open",
+      "alt": "账号页我的设备与连接列表及电纸书入口",
+      "caption": "统一管理登录会话、电纸书设备、API Key / OPDS 客户端与 Kobo 同步。",
+      "ready": "#devices:has([data-account-connection]):has([data-kobo-device])",
       "actions": [
         {
           "type": "scrollTo",
-          "selector": "#acc-devices"
+          "selector": "#devices",
+          "block": "start"
+        },
+        {
+          "type": "eval",
+          "expression": "window.scrollBy(0, -76)"
         }
       ],
       "callouts": [
@@ -499,7 +504,7 @@
       "docPage": "/manual/account/kobo-sync",
       "alt": "Kobo 同步设备与机型参数",
       "caption": "账号页可配置每台 Kobo 的机型、阅读方向及转换偏好。",
-      "ready": "[data-kobo-device]",
+      "ready": "#devices:has([data-account-connection]):has([data-kobo-device])",
       "actions": [
         {
           "type": "scrollTo",
@@ -517,7 +522,7 @@
       ],
       "callouts": [
         {
-          "selector": "#kobo h3",
+          "selector": "#kobo h4",
           "label": "1"
         },
         {
@@ -1487,7 +1492,7 @@
       "docPage": "/manual/account/kobo-offline-patch",
       "alt": "展开的 Kobo 固件补丁向导",
       "caption": "向导包含固件版本和同步端点字段。",
-      "ready": "details:has(#kobo-wizard) > summary",
+      "ready": "#devices:has([data-account-connection]):has([data-kobo-device])",
       "actions": [
         {
           "type": "click",

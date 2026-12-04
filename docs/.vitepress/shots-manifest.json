@@ -181,6 +181,33 @@
     "mono": "/shots/eink-series-mono.webp",
     "width": 600
   },
+  "showcase-admin": {
+    "alt": "桌面端书库管理多源顺延链与移动端 Bangumi 离线索引库实景",
+    "caption": "左：管理后台「书库管理」集中展示联合库物理子库、书库多源顺延链徽章与三模式刮削菜单；右：移动端「元数据刮削」Bangumi 中文简介增强镜像与定时同步设置。",
+    "dark": "/shots/showcase-admin-dark.webp",
+    "docPage": "/manual/admin/libraries",
+    "height": 690,
+    "light": "/shots/showcase-admin-light.webp",
+    "width": 1200
+  },
+  "showcase-bookshelf": {
+    "alt": "桌面端网页书架首页与手机端阅读历史时间线组合实景",
+    "caption": "左：桌面端响应式书架首页（继续阅读、最近更新与全局检索）；右：手机端按自然日分组与折叠展开的阅读历史时间线。",
+    "dark": "/shots/showcase-bookshelf-dark.webp",
+    "docPage": "/",
+    "height": 690,
+    "light": "/shots/showcase-bookshelf-light.webp",
+    "width": 1200
+  },
+  "showcase-reader": {
+    "alt": "桌面端日漫双页对开阅读器与手机端自动裁切白边对比实景",
+    "caption": "左：桌面端默认日漫右翻双页对开，保留实体单行本留白比例；右：手机端默认单页自适应并由纯前端 OffscreenCanvas 自动裁切四周白边。",
+    "dark": "/shots/showcase-reader-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 690,
+    "light": "/shots/showcase-reader-light.webp",
+    "width": 1200
+  },
   "web-account": {
     "alt": "账号设置及用户身份",
     "caption": "从账号页管理个人偏好、密码和客户端接入。",
@@ -200,8 +227,8 @@
     "width": 1440
   },
   "web-account-devices": {
-    "alt": "账号设备列表与电纸书入口",
-    "caption": "设备列表展示电纸书模式和当前会话。",
+    "alt": "账号页我的设备与连接列表及电纸书入口",
+    "caption": "统一管理登录会话、电纸书设备、API Key / OPDS 客户端与 Kobo 同步。",
     "dark": "/shots/web-account-devices-dark.webp",
     "docPage": "/manual/account/eink-mode",
     "height": 900,

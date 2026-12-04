@@ -11,14 +11,15 @@ description: "了解 MangaAlpha v3.7.0 的定位、整体数据流架构、零�
 
 服务端将 **115 网盘**、**服务器本地 / SMB 挂载目录** 与 **WebDAV（CloudDrive2 / OpenList / NAS）** 统一纳入同一书库模型，支持按层叠加的联合书库与多种阅读终端接入：
 
-```text
-内置网页书架 (/) · 电纸书壳 (/eink) · 阅读历史 (/history) · 阅读器 (/reader/*) · 官方 Android 客户端 · Kobo (/kobo/*, /kobo-send) · Mihon / Koharia · KOReader OPDS · AI Agent (/api/agent/v1)
-                       ↓ (Session Cookie / HTTP Basic Auth / Bearer & X-API-Key / Kobo Token)
-                                     MangaAlpha
-               ├── 115 Open API ──────────────→ downurl + HTTP Range 分块按需流式解压
-               ├── WebDAV (CloudDrive2/OpenList) ─→ PROPFIND + 令牌桶限速 + HTTP Range 按需解压
-               └── 本地 / SMB 挂载目录 ────────→ 原生 io.ReaderAt 随机直读（免分块缓存 + 空挂载点保护）
-```
+<ThemedDiagram
+  id="arch-overview"
+  light="/diagrams/arch-overview-light.svg"
+  dark="/diagrams/arch-overview-dark.svg"
+  :width="1140"
+  :height="560"
+  alt="MangaAlpha 多源只读存储与全平台阅读数据流架构图"
+  caption="只读挂载本地 / SMB、115 网盘与 WebDAV，由纯 Go 单文件核心按需流式解压并统一服务全平台客户端（点击可灯箱放大）。"
+/>
 
 <ThemedShot id="web-reader" caption="内置网页阅读器（/reader）：默认纯黑护眼画布与桌面双页右翻对开模式，仅在打开阅读时按需流式拉取页图并同步进度。" />
 

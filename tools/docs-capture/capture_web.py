@@ -13,10 +13,11 @@ import subprocess
 import sys
 import tempfile
 import time
+from base64 import b64encode
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
-from urllib.request import ProxyHandler, build_opener
+from urllib.request import ProxyHandler, Request, build_opener
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
@@ -122,9 +123,13 @@ REDACT_DISPLAY = r"""
     const value = label.nextElementSibling;
     if (value) value.textContent = value.textContent.replace(/\(\d+(?:\.\d+)?\s*(?:ms|s)\)/, '(1.0 ms)');
   }
-  for (const code of document.querySelectorAll('.card:has(#acc-devices) + .card tbody td:first-child code')) code.textContent = '••••••';
-  for (const badge of document.querySelectorAll('[data-kobo-device] .badge')) {
-    if (/^[a-z0-9_-]+…$/i.test(badge.textContent.trim())) badge.textContent = '••••••…';
+  for (const code of document.querySelectorAll('.card:has(#acc-devices) + .card tbody td:first-child code, #page-content table tbody td code')) {
+    if (/^[a-z0-9_-]+…$/i.test(code.textContent.trim())) code.textContent = 'fk_••••••…';
+  }
+  for (const badge of document.querySelectorAll('[data-kobo-device] .badge, .account-connections .badge')) {
+    const raw = badge.textContent.trim();
+    if (/^[a-z0-9_-]+…$/i.test(raw)) badge.textContent = '••••••…';
+    else if (raw.includes('🔑 Key：')) badge.textContent = raw.replace(/\([a-z0-9_-]+…\)/i, '(fk_••••••…)');
   }
 }
 """
@@ -347,7 +352,7 @@ def warm_covers(api, library_id, timeout):
     # Locked archives may have a placeholder cover until their password is supplied.
 
 
-def seed(api, demo_dir, timeout):
+def seed(api, origin, demo_dir, timeout):
     for path in (demo_dir / "lib-main", demo_dir / "lib-archive"):
         if not path.is_dir():
             raise CaptureError(f"Missing demo input directory: {path.name}")
@@ -381,6 +386,13 @@ def seed(api, demo_dir, timeout):
         for book in books[key]:
             api.call("POST", f"/admin/api/books/{url_id(book)}/comicinfo/refresh", data={"force": True})
     warm_covers(api, union, timeout)
+    enc_cover_path = demo_dir / "cover-encrypted.jpg"
+    if not enc_cover_path.is_file():
+        enc_cover_path = Path(__file__).resolve().parent / "assets/cover_bookshop.jpg"
+    if enc_cover_path.is_file():
+        api.call("POST", f"/admin/api/books/{url_id(books['encrypted'][0])}/cover", multipart={
+            "file": {"name": "cover_bookshop.jpg", "mimeType": "image/jpeg", "buffer": enc_cover_path.read_bytes()},
+        })
     api.call("POST", "/admin/api/users", data={
         "username": "reader", "password": "ReaderPassword123!", "allLibraries": False,
         "allowedLibraryIds": [main],
@@ -417,9 +429,58 @@ def seed(api, demo_dir, timeout):
         api.call("POST", "/admin/api/kobo-send/upload", multipart={
             "file": {"name": file.name, "mimeType": "application/epub+zip", "buffer": file.read_bytes()},
         })
+    # Register a secondary E-Ink reader session first, then keep the main capture session standard (isEink=False)
+    # so visiting "/" renders the standard web bookshelf while /account displays both standard and E-Ink devices.
+    eink_login = Request(
+        f"{origin}/admin/api/auth/login",
+        data=json.dumps(ADMIN).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Origin": origin,
+            "X-FK115-UI": "1",
+            "X-FK115-Device-Id": "docs-eink-demo",
+            "User-Agent": "BooxBrowser/3.5 (Android 11; E-Ink)",
+        },
+        method="POST",
+    )
+    opener = build_opener(ProxyHandler({}))
+    with opener.open(eink_login, timeout=min(timeout, 10)) as login_resp:
+        eink_cookie = login_resp.headers.get("Set-Cookie", "").split(";", 1)[0]
+    if eink_cookie:
+        eink_reg = Request(
+            f"{origin}/admin/api/me/devices/register",
+            data=json.dumps({"deviceId": "docs-eink-demo", "label": "文石 Boox 阅读器", "isEink": True}).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Cookie": eink_cookie,
+                "Origin": origin,
+                "X-FK115-UI": "1",
+                "User-Agent": "BooxBrowser/3.5 (Android 11; E-Ink)",
+            },
+            method="POST",
+        )
+        with opener.open(eink_reg, timeout=min(timeout, 10)) as resp:
+            resp.read()
+
     api.call("POST", "/admin/api/me/devices/register", data={
-        "deviceId": "docs-eink-demo", "label": "Demo E-Ink Reader", "isEink": False,
+        "deviceId": "docs-desktop-demo", "label": "桌面浏览器", "isEink": False,
     })
+    ak_resp = api.call("POST", "/admin/api/auth/api-keys", data={"name": "Koharia 平板"})
+    raw_api_key = ak_resp.get("key") if isinstance(ak_resp, dict) else None
+    if raw_api_key:
+        komga_req = Request(
+            f"{origin}/api/v1/libraries",
+            headers={"X-API-Key": raw_api_key, "User-Agent": "Koharia/1.4.0 (Android 14)"},
+        )
+        with opener.open(komga_req, timeout=min(timeout, 10)) as resp:
+            resp.read()
+    basic_token = b64encode(f"{ADMIN['username']}:{ADMIN['password']}".encode("utf-8")).decode("ascii")
+    opds_req = Request(
+        f"{origin}/api/opds/v1.2",
+        headers={"Authorization": f"Basic {basic_token}", "User-Agent": "KOReader/2024.11"},
+    )
+    with opener.open(opds_req, timeout=min(timeout, 10)) as resp:
+        resp.read()
 
     tokens = {"library_main": main, "library_archive": archive, "library_union": union,
               "collection": collection_id, "readlist": readlist_id}
@@ -563,7 +624,7 @@ def capture(args, selected):
             capture_list(setup, {}, None)
             if other:
                 with new_context(browser, origin) as seed_context:
-                    tokens = seed(API(seed_context.request, args.timeout), demo_dir, args.timeout)
+                    tokens = seed(API(seed_context.request, args.timeout), origin, demo_dir, args.timeout)
                     state = seed_context.storage_state()
                 capture_list(other, tokens, state)
         finally:

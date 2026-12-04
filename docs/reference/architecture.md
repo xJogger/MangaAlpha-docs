@@ -11,27 +11,15 @@ MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自�
 
 ## 1. 总体数据与请求流
 
-```text
-浏览器（/ · /eink · /history · /reader/* · /kobo-send · /account · /admin） · 官方 Android · Kobo · Mihon / Koharia · KOReader (OPDS) · AI Agent
-       │  Session Cookie / HTTP Basic Auth / Bearer & X-API-Key / Kobo Token
-       ▼
-internal/httpserver (authMiddleware + UserScope RBAC + SPA + /eink + /reader + /kobo/* + /kobo-send + /admin/api + /api/agent/v1 + /api/v1,/v2 + OPDS)
-       ├── SQLite 主库（WAL + _txlock=immediate；多用户、书库/联合库、FTS5、进度/墓碑、Kobo 同步与页映射）─ internal/database
-       ├── 繁简与日文异体字折叠字表（OpenCC 4,543 组） ─────────────────── internal/cjk
-       ├── Bangumi 离线索引库 + 实时授权客户端 + 代理 + 单向追踪器 ──────── internal/bangumi
-       ├── 多源元数据市场、纯 Go 流式解压、只读 Sidecar、映射包与 SSRF 防护 ─ internal/extmeta
-       ├── 蜂窝计量网络守卫（控制远程离线包手动确认与定时跳过） ─────────── internal/netguard
-       ├── 多源递归扫描器（含 115 / 本地与 SMB / WebDAV 空根目录保护） ──── internal/scanner
-       ├── 单库与联合库自动化定时流水线 ────────────────────────────────── internal/pipeline
-       ├── 统一归档读取器（ZIP / RAR / PDF 按页流式与批量渲染） ────────── internal/archive
-       │     ├── 115 Open API（downurl + Range 分块缓存） ─────────────── internal/oneonefive + internal/cache
-       │     ├── WebDAV（令牌桶限速 + HTTP Range + 分块缓存） ─────────── internal/webdav + internal/cache
-       │     └── Local / SMB FS（*os.File 原生直读，跳过 Range 缓存） ─── internal/localfs
-       ├── Kobo 同步规划、纯 Go KePub 转换引擎、QPS 队列与 LRU 缓存 ────── internal/kobo
-       ├── 系列封面（外部源 / Bangumi 懒加载缓存与首卷回退） ────────────── internal/thumbnail
-       ├── 单部/系列归档维护、全平台脱敏诊断与 24h 跨平台更新检测 ───────── internal/maintenance + diagnostics + updater
-       └── Android 客户端本机模式（gomobile bind + SAF + 蜂窝桥接 + 局域网）─ mobile + android
-```
+<ThemedDiagram
+  id="system-layers"
+  light="/diagrams/system-layers-light.svg"
+  dark="/diagrams/system-layers-dark.svg"
+  :width="1140"
+  :height="696"
+  alt="MangaAlpha 四层纯 Go 系统架构全景图"
+  caption="从多协议客户端生态（L1）、鉴权省流与热缓存网关（L2）、纯 Go 流式归档及离线 Sidecar 引擎（L3）到多源只读存储与 SQLite WAL 持久化层（L4）。"
+/>
 
 ### 核心铁律：零隐式拆包与按需流式
 

@@ -14,11 +14,11 @@ MangaAlpha 通过统一存储抽象层将 **115 网盘**、**服务器本地 / S
 
 ## 存储源能力对照
 
-| 存储源类型 | `provider_type` | 读取方式 | 磁盘 Range 缓存 | 核心保护机制 |
+| 存储源 | 类型标识 | 读取方式 | Range 缓存 | 核心保护机制 |
 | --- | --- | --- | --- | --- |
-| 115 网盘 | `115` | 115 Open API `downurl` + HTTP `Range` | 启用（按 `range_block_size` 分块） | 请求限速、短期链接 TTL 缓存、空根目录防误删、非 Range 返回 `501` |
-| 本地磁盘 / SMB | `local` | `*os.File` 原生 `io.ReaderAt` 随机直读 | 自动跳过（免分块写盘） | 复用 `DirEntry.Info()` 降 `stat` 开销、忽略系统垃圾文件、空挂载点防误删 |
-| WebDAV | `webdav` | `PROPFIND` + HTTP `Range` 按需流式读取 | 启用（按 `range_block_size` 分块） | 令牌桶限速、瞬断/`429`/`5xx` 退避重试、重定向保留 Range、空根目录防误删 |
+| 115 网盘 | `115` | 115 Open API `downurl` + HTTP `Range` | 启用（按 `range_block_size` 分块） | 请求限速、`downurl` TTL 缓存、空根目录防误删、非 Range 返回 `501` |
+| 本地 / SMB | `local` | `*os.File` 原生 `io.ReaderAt` 随机直读 | 自动跳过（免分块写盘） | 复用 `DirEntry.Info()` 降 `stat` 开销、忽略垃圾文件、空挂载点防误删 |
+| WebDAV | `webdav` | `PROPFIND` + HTTP `Range` 流式读取 | 启用（按 `range_block_size` 分块） | 令牌桶限速、瞬断 / `429` / `5xx` 退避重试、重定向保留 Range、空根保护 |
 
 <ThemedShot id="admin-sources" caption="「存储源」标签页集中管理 115 开放平台令牌、本地/SMB 挂载说明以及多个 WebDAV 存储账号。" />
 

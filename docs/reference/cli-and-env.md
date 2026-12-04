@@ -45,19 +45,11 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 
 在 Windows 平台上，当用户未显式指定 `--data-dir` 或 `FK115_DATA_DIR` 时，程序按以下顺序决定数据目录：
 
-```text
-启动检查（未显式传 --data-dir / FK115_DATA_DIR）
-  ├── 1. 检查 <exeDir>\data\fake-komga-115.db 是否已存在
-  │      ├── 存在且目录可正常读写 ──▶ 直接使用 <exeDir>\data
-  │      └── 存在但权限异常       ──▶ 明确报错退出（绝不静默切换空库）
-  │
-  ├── 2. 否则检查旧目录 %LOCALAPPDATA%\fake-komga-115\data\fake-komga-115.db
-  │      └── 存在（老用户升级/自更新）──▶ 无损继续沿用该 C 盘旧目录
-  │
-  └── 3. 否则（全新安装）检查程序所在目录 <exeDir> 是否可写（且非临时构建路径）
-         ├── 可写   ──▶ 创建并使用 <exeDir>\data（默认便携模式，免占 C 盘）
-         └── 不可写（如安装在 C:\Program Files\）──▶ 自动回退 %LOCALAPPDATA%\fake-komga-115\data
-```
+| 判定顺序 | 检测条件 | 采用路径与行为 |
+| --- | --- | --- |
+| **1. 便携主库已存在** | `<exeDir>\data\fake-komga-115.db` 已存在 | 目录可正常读写时直接使用 `<exeDir>\data`；若权限异常则明确报错退出（绝不静默切换空库） |
+| **2. 存量旧版 C 盘主库** | `%LOCALAPPDATA%\fake-komga-115\data\fake-komga-115.db` 已存在 | 老用户升级或自更新时无损继续沿用该 C 盘旧目录 |
+| **3. 全新安装自动探测** | 程序所在目录 `<exeDir>` 可写（且非临时构建路径） | 可写时创建并使用 `<exeDir>\data`（默认便携模式，免占 C 盘）；不可写（如 `C:\Program Files\`）时自动回退 `%LOCALAPPDATA%\fake-komga-115\data` |
 
 - **自更新与重启锁定**：Windows 托盘版与 Linux / macOS 执行管理后台一键自升级重启时，程序会自动锁定并透传当前进程已解析的 `--data-dir` 路径，确保重启后不会切换目录。
 - **Windows 迁出 C 盘方法**：老用户如需从 `%LOCALAPPDATA%\fake-komga-115\data` 迁出至 `<exeDir>\data`，先右键系统托盘退出全部运行实例，将旧数据目录（连同可能存在的 `-wal` / `-shm` 文件）整体复制到 `mangaalpha.exe` 同目录并命名为 `data`，重启后在 `/admin` 概览确认新的数据目录路径与数据无误即可。
@@ -66,21 +58,18 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 
 `<DataDir>` 包含全部运行期数据库、索引、缓存与配置状态，支持停止服务后整目录跨盘或跨容器无损搬家：
 
-```text
-<DataDir>/
-├── fake-komga-115.db          # SQLite 主库（含 -wal / -shm 边车文件）
-├── mangaalpha.log             # Windows 桌面托盘版运行日志
-├── cache/                     # 分块 Range 缓存与解压页图缓存根目录
-│   └── pdf-pages/             # PDFium WebAssembly 渲染页磁盘缓存
-├── thumbnails/
-│   └── extmeta/               # 外部元数据封面与 BLOB 懒加载缩略图缓存
-├── extmeta/
-│   └── tmp/                   # [v3.7.0+] Web 离线元数据流式上传暂存（启动自动清理残余）
-├── kobo-cache/                # [v3.7.0+] Kobo KePub 转换成品 LRU 缓存（默认上限 10 GiB）
-├── kobo-uploads/              # [v3.7.0+] /kobo-send 上传电子书存储（新记录存 POSIX 相对路径）
-├── diagnostics/               # 全平台脱敏诊断事件本地轮转目录
-└── ...                        # Bangumi 离线索引库、外部元数据 SQLite 与只读 Sidecar 索引
-```
+| 路径 | 用途说明 |
+| --- | --- |
+| `<DataDir>/fake-komga-115.db` | SQLite 主库（含运行期 `-wal` / `-shm` 边车文件） |
+| `<DataDir>/mangaalpha.log` | Windows 桌面托盘版运行日志 |
+| `<DataDir>/cache/` | 远程存储 `Range` 分块磁盘缓存与解压页图缓存根目录 |
+| `<DataDir>/cache/pdf-pages/` | PDFium WebAssembly 渲染页磁盘缓存（与归档页共享容量淘汰） |
+| `<DataDir>/thumbnails/extmeta/` | 外部元数据封面与 SQLite BLOB 懒加载缩略图缓存 |
+| `<DataDir>/extmeta/tmp/` | Web 离线元数据包流式上传暂存目录（发布后即清，启动自动兜底清扫残余） |
+| `<DataDir>/kobo-cache/` | Kobo KePub 转换成品 LRU 缓存目录（默认上限 `10 GiB`） |
+| `<DataDir>/kobo-uploads/` | `/kobo-send` 上传电子书存储目录（新记录保存 POSIX 相对路径） |
+| `<DataDir>/diagnostics/` | 全平台脱敏诊断事件本地轮转存储目录 |
+| `<DataDir>/*.db` / Sidecar | Bangumi 离线索引库、已导入扩展元数据 SQLite 及只读 FTS5 + SHA-1 Sidecar 索引 |
 
 ### 跨平台搬家与路径兼容加固（v3.7.0）
 

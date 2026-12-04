@@ -98,6 +98,11 @@ function parsePage(markdown, file, text) {
         if (element === 'a' && nameVal) anchors.add(nameVal)
         if (element === 'a' && hrefVal) links.push(hrefVal)
         if (element === 'img' && srcVal) links.push(srcVal)
+        if (element === 'themeddiagram' || element === 'themedshot') {
+          for (const key of ['light', 'dark', 'mono']) {
+            if (attrs.get(key)) links.push(attrs.get(key))
+          }
+        }
         if (element === 'themedshot' && idVal && !attrs.has('light') && !attrs.has('dark') && !attrs.has('mono')) {
           shotIds.push(idVal)
         }

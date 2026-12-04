@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 540" width="1140" height="540" role="img" aria-label="联合书库 OverlayFS 分层叠加与容灾回退原理图">
+  <title>联合书库 OverlayFS 分层叠加与容灾回退原理图</title>
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafd"/>
+      <stop offset="100%" stop-color="#f1f5fb"/>
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#f5f3ff"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#09111f" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowMuted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#8da2c0"/>
+    </marker>
+    <style>
+      text { font-family: 'LXGW WenKai Screen', 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, 'LXGW WenKai Screen', monospace; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1138" height="538" rx="18" fill="url(#canvasBg)" stroke="#d8e2f0" stroke-width="1.5"/>
+
+  <text x="32" y="42" font-size="19" font-weight="700" fill="#0f172a">OverlayFS 风格分层叠加联合书库（provider_type = union）</text>
+  <text x="32" y="66" font-size="12.5" fill="#64748b">物理子库对前台自动隐藏防重 · 任一子库扫库完成后串行静默合并 · 超过 1,000 项变更自动拆分为短事务分块写入</text>
+
+  <text x="247" y="92" font-size="12.5" font-weight="700" fill="#64748b" text-anchor="middle">底层物理子库（按优先级排序，前台自动隐藏）</text>
+  <text x="592" y="116" font-size="12.5" font-weight="700" fill="#64748b" text-anchor="middle">OverlayFS 叠合机制</text>
+  <text x="915" y="92" font-size="12.5" font-weight="700" fill="#64748b" text-anchor="middle">统一逻辑视图（对书架 / Komga / OPDS 开放）</text>
+
+  <!-- Connectors -->
+  <path d="M 462 158 L 496 158" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowAccent)"/>
+  <path d="M 462 282 L 496 282" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowAccent)"/>
+  <path d="M 462 406 C 482 406, 482 384, 496 384" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowAccent)"/>
+
+  <path d="M 684 162 L 720 198" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowAccent)"/>
+  <path d="M 684 238 L 720 250" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowAccent)"/>
+  <path d="M 684 314 L 720 302" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowAccent)"/>
+  <path d="M 684 390 L 720 356" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowAccent)"/>
+
+  
+  <g class="box-group">
+    <rect x="32" y="104" width="430" height="108" rx="12" fill="#ffffff" stroke="#d5e0ee" stroke-width="1.4" filter="url(#cardShadow)"/>
+    <rect x="32" y="104" width="6" height="108" rx="3" fill="#0d9488"/>
+    <rect x="50" y="118" width="108" height="22" rx="6" fill="#f0fdfa" stroke="#0d9488" stroke-width="1"/>
+    <text x="104" y="133" font-size="11.5" font-weight="700" fill="#0f766e" text-anchor="middle">#1 最高优先级</text>
+    <text x="168" y="134" font-size="15" font-weight="700" fill="#0f172a">本地 / SMB 高速层 (local)</text>
+    <text x="50" y="160" font-size="12.5" fill="#334155">同相对路径分卷优先直读 · 免分块缓存</text>
+    
+    <rect x="50" y="176" width="136" height="24" rx="6" fill="#f0fdfa" stroke="#0d9488" stroke-width="1"/>
+    <text x="118" y="192" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">Vol.01 高清版</text>
+    <rect x="196" y="176" width="136" height="24" rx="6" fill="#f0fdfa" stroke="#0d9488" stroke-width="1"/>
+    <text x="264" y="192" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">Vol.02 高清版</text>
+  </g>
+  <g class="box-group">
+    <rect x="32" y="228" width="430" height="108" rx="12" fill="#ffffff" stroke="#d5e0ee" stroke-width="1.4" filter="url(#cardShadow)"/>
+    <rect x="32" y="228" width="6" height="108" rx="3" fill="#3b82f6"/>
+    <rect x="50" y="242" width="108" height="22" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+    <text x="104" y="257" font-size="11.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">#2 中间互补层</text>
+    <text x="168" y="258" font-size="15" font-weight="700" fill="#0f172a">WebDAV 挂载层 (CloudDrive2 / NAS)</text>
+    <text x="50" y="284" font-size="12.5" fill="#334155">补齐 #1 缺失卷 · #1 读取异常时透明回退</text>
+    
+    <rect x="50" y="300" width="136" height="24" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+    <text x="118" y="316" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="middle">Vol.03 互补</text>
+    <rect x="196" y="300" width="136" height="24" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+    <text x="264" y="316" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="middle">Vol.04 互补</text>
+  </g>
+  <g class="box-group">
+    <rect x="32" y="352" width="430" height="108" rx="12" fill="#ffffff" stroke="#d5e0ee" stroke-width="1.4" filter="url(#cardShadow)"/>
+    <rect x="32" y="352" width="6" height="108" rx="3" fill="#7c3aed"/>
+    <rect x="50" y="366" width="108" height="22" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+    <text x="104" y="381" font-size="11.5" font-weight="700" fill="#5b21b6" text-anchor="middle">#3 兜底归档层</text>
+    <text x="168" y="382" font-size="15" font-weight="700" fill="#0f172a">115 网盘全量归档层 (115)</text>
+    <text x="50" y="408" font-size="12.5" fill="#334155">补全长尾连载与历史卷 · 充当最终容灾副本</text>
+    
+    <rect x="50" y="424" width="156" height="24" rx="6" fill="#f3f7fc" stroke="#d5e0ee" stroke-width="1"/>
+    <text x="128" y="440" font-size="11.5" font-weight="600" fill="#64748b" text-anchor="middle">Vol.01 备份(被覆盖)</text>
+    <rect x="216" y="424" width="156" height="24" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1"/>
+    <text x="294" y="440" font-size="11.5" font-weight="600" fill="#5b21b6" text-anchor="middle">Vol.05–06 补全</text>
+  </g>
+  
+  <g class="box-group">
+    <rect x="500" y="132" width="184" height="60" rx="10" fill="#f8fbff" stroke="#b6c8e0" stroke-width="1.2"/>
+    <text x="592" y="157" font-size="13" font-weight="700" fill="#0f766e" text-anchor="middle">同名上层覆盖</text>
+    <text x="592" y="177" font-size="11.5" fill="#334155" text-anchor="middle">按归一化相对路径对齐</text>
+  </g>
+  <g class="box-group">
+    <rect x="500" y="208" width="184" height="60" rx="10" fill="#f8fbff" stroke="#b6c8e0" stroke-width="1.2"/>
+    <text x="592" y="233" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">缺卷跨层互补</text>
+    <text x="592" y="253" font-size="11.5" fill="#334155" text-anchor="middle">多源分卷合并为完整系列</text>
+  </g>
+  <g class="box-group">
+    <rect x="500" y="284" width="184" height="60" rx="10" fill="#f8fbff" stroke="#b6c8e0" stroke-width="1.2"/>
+    <text x="592" y="309" font-size="13" font-weight="700" fill="#b45309" text-anchor="middle">故障透明回退</text>
+    <text x="592" y="329" font-size="11.5" fill="#334155" text-anchor="middle">优先层离线自动切下层副本</text>
+  </g>
+  <g class="box-group">
+    <rect x="500" y="360" width="184" height="60" rx="10" fill="#f8fbff" stroke="#b6c8e0" stroke-width="1.2"/>
+    <text x="592" y="385" font-size="13" font-weight="700" fill="#5b21b6" text-anchor="middle">进度双向回写</text>
+    <text x="592" y="405" font-size="11.5" fill="#334155" text-anchor="middle">解散联合库后进度无损保留</text>
+  </g>
+
+  <!-- Right Union View Card -->
+  <g class="box-group">
+    <rect x="724" y="104" width="382" height="360" rx="16" fill="url(#coreGrad)" stroke="#3b82f6" stroke-width="1.8" filter="url(#cardShadow)"/>
+    <rect x="742" y="120" width="346" height="56" rx="10" fill="#f8fbff" stroke="#b6c8e0" stroke-width="1.2"/>
+    <text x="915" y="144" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">全站漫画联合库（单一逻辑系列）</text>
+    <text x="915" y="165" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">《潮汐邮局的第七封信》 · 合并后共 6 册完整展示</text>
+    
+  <g class="box-group">
+    <rect x="742" y="192" width="346" height="42" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.2"/>
+    <rect x="752" y="201" width="92" height="24" rx="5" fill="#f0fdfa"/>
+    <text x="798" y="217" font-size="12" font-weight="700" fill="#0f766e" text-anchor="middle" class="mono">Vol.01</text>
+    <text x="856" y="218" font-size="12" fill="#334155">命中 #1 本地高速层（覆盖 #3 同名旧包）</text>
+  </g>
+  <g class="box-group">
+    <rect x="742" y="246" width="346" height="42" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.2"/>
+    <rect x="752" y="255" width="92" height="24" rx="5" fill="#f0fdfa"/>
+    <text x="798" y="271" font-size="12" font-weight="700" fill="#0f766e" text-anchor="middle" class="mono">Vol.02</text>
+    <text x="856" y="272" font-size="12" fill="#334155">命中 #1 本地高速层（原生随机直读）</text>
+  </g>
+  <g class="box-group">
+    <rect x="742" y="300" width="346" height="42" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.2"/>
+    <rect x="752" y="309" width="92" height="24" rx="5" fill="#eff6ff"/>
+    <text x="798" y="325" font-size="12" font-weight="700" fill="#1d4ed8" text-anchor="middle" class="mono">Vol.03 – 04</text>
+    <text x="856" y="326" font-size="12" fill="#334155">由 #2 WebDAV 挂载层自动互补齐备</text>
+  </g>
+  <g class="box-group">
+    <rect x="742" y="354" width="346" height="42" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.2"/>
+    <rect x="752" y="363" width="92" height="24" rx="5" fill="#f5f3ff"/>
+    <text x="798" y="379" font-size="12" font-weight="700" fill="#5b21b6" text-anchor="middle" class="mono">Vol.05 – 06</text>
+    <text x="856" y="380" font-size="12" fill="#334155">由 #3 115 网盘归档层补全连载分卷</text>
+  </g>
+    <text x="915" y="434" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">任一物理源标为 NSFW 时保守继承 is_nsfw = 1</text>
+    <text x="915" y="453" font-size="11.5" fill="#64748b" text-anchor="middle">单篇规则变更支持原地无损重分组</text>
+  </g>
+
+  <!-- Bottom note -->
+  <g class="box-group">
+    <rect x="32" y="482" width="1074" height="38" rx="9" fill="#f3f7fc" stroke="#d5e0ee" stroke-width="1.2"/>
+    <text x="569" y="506" font-size="12.5" font-weight="600" fill="#334155" text-anchor="middle">双向进度同步：在联合库阅读任意分卷自动同步回对应物理子库单册；移除图层或解散联合库不丢失任何历史进度</text>
+  </g>
+
+</svg>

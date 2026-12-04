@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 520" width="1180" height="520" role="img" aria-label="标准连载目录与单篇目录结构对比图">
+  <title>标准连载目录与单篇目录结构对比图</title>
+  <defs>
+    <linearGradient id="canvasBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafd"/>
+      <stop offset="100%" stop-color="#f1f5fb"/>
+    </linearGradient>
+    <linearGradient id="coreGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#f5f3ff"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#09111f" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrowAccent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrowMuted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#8da2c0"/>
+    </marker>
+    <style>
+      text { font-family: 'LXGW WenKai Screen', 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, 'LXGW WenKai Screen', monospace; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1178" height="518" rx="18" fill="url(#canvasBg)" stroke="#d8e2f0" stroke-width="1.5"/>
+
+  <text x="32" y="42" font-size="19" font-weight="700" fill="#0f172a">书库目录组织规范：标准多卷连载布局 vs 单篇（One-shot）布局</text>
+  <text x="32" y="66" font-size="12.5" fill="#64748b">保持清晰的目录层级可获得最佳 Bangumi / 离线图库自动匹配率，并可在同一书库内优雅共存长篇连载与短篇单本</text>
+
+  <!-- Left Panel -->
+  <g class="box-group">
+    <rect x="30" y="88" width="546" height="404" rx="15" fill="#ffffff" stroke="#b6c8e0" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="30" y="88" width="546" height="52" rx="15" fill="#eff6ff"/>
+    <text x="52" y="120" font-size="16" font-weight="700" fill="#1d4ed8">一、标准连载目录布局（一作品一文件夹）</text>
+    <text x="554" y="120" font-size="12" font-weight="600" fill="#64748b" text-anchor="end">推荐默认结构</text>
+    <text x="303" y="478" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">双序方括号清洗 · OpenCC 繁简异体字归一 · 分卷元数据自动聚合</text>
+  </g>
+  
+  
+  <g class="box-group">
+    <rect x="50" y="154" width="506" height="36" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.1"/>
+    <rect x="58" y="161" width="40" height="22" rx="5" fill="#ffffff" stroke="#3b82f6" stroke-width="1"/>
+    <text x="78" y="176" font-size="10.5" font-weight="700" fill="#1d4ed8" text-anchor="middle" class="mono">DIR</text>
+    <text x="106" y="177" font-size="12.5" font-weight="700" fill="#0f172a">/manga-main/</text>
+    <text x="546" y="177" font-size="11.5" fill="#334155" text-anchor="end">常规书库根目录（local / 115 / webdav）</text>
+  </g>
+  <path d="M 60 188 V 216 H 70" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="72" y="198" width="484" height="36" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.1"/>
+    <rect x="80" y="205" width="40" height="22" rx="5" fill="#ffffff" stroke="#0d9488" stroke-width="1"/>
+    <text x="100" y="220" font-size="10.5" font-weight="700" fill="#0f766e" text-anchor="middle" class="mono">DIR</text>
+    <text x="128" y="221" font-size="12.5" font-weight="700" fill="#0f172a">[海野晴] 潮汐邮局的第七封信/</text>
+    <text x="546" y="221" font-size="11.5" fill="#334155" text-anchor="end">→ 自动识别为「系列 1」（共 2 册）</text>
+  </g>
+  <path d="M 82 232 V 260 H 92" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="94" y="242" width="462" height="36" rx="8" fill="#f3f7fc" stroke="#d5e0ee" stroke-width="1.1"/>
+    <rect x="102" y="249" width="40" height="22" rx="5" fill="#ffffff" stroke="#d5e0ee" stroke-width="1"/>
+    <text x="122" y="264" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle" class="mono">ZIP</text>
+    <text x="150" y="265" font-size="12.5" font-weight="700" fill="#0f172a">潮汐邮局的第七封信 Vol.01.cbz</text>
+    <text x="546" y="265" font-size="11.5" fill="#334155" text-anchor="end">按卷号排序 · 零隐式拆包入库</text>
+  </g>
+  <path d="M 82 276 V 304 H 92" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="94" y="286" width="462" height="36" rx="8" fill="#f3f7fc" stroke="#d5e0ee" stroke-width="1.1"/>
+    <rect x="102" y="293" width="40" height="22" rx="5" fill="#ffffff" stroke="#d5e0ee" stroke-width="1"/>
+    <text x="122" y="308" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle" class="mono">ZIP</text>
+    <text x="150" y="309" font-size="12.5" font-weight="700" fill="#0f172a">潮汐邮局的第七封信 Vol.02.cbz</text>
+    <text x="546" y="309" font-size="11.5" fill="#334155" text-anchor="end">阅读时按需流式解压单页</text>
+  </g>
+  <path d="M 60 320 V 348 H 70" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="72" y="330" width="484" height="36" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.1"/>
+    <rect x="80" y="337" width="40" height="22" rx="5" fill="#ffffff" stroke="#0d9488" stroke-width="1"/>
+    <text x="100" y="352" font-size="10.5" font-weight="700" fill="#0f766e" text-anchor="middle" class="mono">DIR</text>
+    <text x="128" y="353" font-size="12.5" font-weight="700" fill="#0f172a">玻璃温室的观测日记/</text>
+    <text x="546" y="353" font-size="11.5" fill="#334155" text-anchor="end">→ 自动识别为「系列 2」（子目录回溯）</text>
+  </g>
+  <path d="M 82 364 V 392 H 92" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="94" y="374" width="462" height="36" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.1"/>
+    <rect x="102" y="381" width="40" height="22" rx="5" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+    <text x="122" y="396" font-size="10.5" font-weight="700" fill="#5b21b6" text-anchor="middle" class="mono">DIR</text>
+    <text x="150" y="397" font-size="12.5" font-weight="700" fill="#0f172a">单行本/  ·  番外篇/</text>
+    <text x="546" y="397" font-size="11.5" fill="#334155" text-anchor="end">台版 / 单行本 / 特别篇自动归入父系列</text>
+  </g>
+  <path d="M 82 408 V 436 H 92" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="94" y="418" width="462" height="36" rx="8" fill="#f3f7fc" stroke="#d5e0ee" stroke-width="1.1"/>
+    <rect x="102" y="425" width="40" height="22" rx="5" fill="#ffffff" stroke="#d5e0ee" stroke-width="1"/>
+    <text x="122" y="440" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle" class="mono">PDF</text>
+    <text x="150" y="441" font-size="12.5" font-weight="700" fill="#0f172a">Vol.01.zip  ·  灯塔设定集.pdf</text>
+    <text x="546" y="441" font-size="11.5" fill="#334155" text-anchor="end">同系列支持混放 ZIP / RAR / PDF</text>
+  </g>
+
+  <!-- Right Panel -->
+  <g class="box-group">
+    <rect x="604" y="88" width="546" height="404" rx="15" fill="#ffffff" stroke="#b6c8e0" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="604" y="88" width="546" height="52" rx="15" fill="#fffbeb"/>
+    <text x="626" y="120" font-size="16" font-weight="700" fill="#b45309">二、单篇（One-shot）布局（三种灵活识别）</text>
+    <text x="1128" y="120" font-size="12" font-weight="600" fill="#64748b" text-anchor="end">短篇 / 画集 / 同人</text>
+    <text x="877" y="478" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">单窗口原子编辑系列与单卷元数据 · 沿用原有 ID 与阅读权限</text>
+  </g>
+  
+  
+  <g class="box-group">
+    <rect x="624" y="154" width="506" height="36" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.1"/>
+    <rect x="632" y="161" width="40" height="22" rx="5" fill="#ffffff" stroke="#d97706" stroke-width="1"/>
+    <text x="652" y="176" font-size="10.5" font-weight="700" fill="#b45309" text-anchor="middle" class="mono">DIR</text>
+    <text x="680" y="177" font-size="12.5" font-weight="700" fill="#0f172a">/manga-main/_oneshots/</text>
+    <text x="1120" y="177" font-size="11.5" fill="#334155" text-anchor="end">模式 A：专用单篇子目录（推荐混放库）</text>
+  </g>
+  <path d="M 634 188 V 216 H 644" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="646" y="198" width="484" height="36" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.1"/>
+    <rect x="654" y="205" width="40" height="22" rx="5" fill="#ffffff" stroke="#0d9488" stroke-width="1"/>
+    <text x="674" y="220" font-size="10.5" font-weight="700" fill="#0f766e" text-anchor="middle" class="mono">ONE</text>
+    <text x="702" y="221" font-size="12.5" font-weight="700" fill="#0f172a">雪夜列车站台.cbz</text>
+    <text x="1120" y="221" font-size="11.5" fill="#334155" text-anchor="end">→ 独立单篇作品（显示「单篇」标识）</text>
+  </g>
+  <path d="M 634 232 V 260 H 644" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="646" y="242" width="484" height="36" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.1"/>
+    <rect x="654" y="249" width="40" height="22" rx="5" fill="#ffffff" stroke="#0d9488" stroke-width="1"/>
+    <text x="674" y="264" font-size="10.5" font-weight="700" fill="#0f766e" text-anchor="middle" class="mono">ONE</text>
+    <text x="702" y="265" font-size="12.5" font-weight="700" fill="#0f172a">红叶站台来信.pdf</text>
+    <text x="1120" y="265" font-size="11.5" fill="#334155" text-anchor="end">→ 独立单篇作品（/series/{id} 合一详情）</text>
+  </g>
+  
+  <g class="box-group">
+    <rect x="624" y="286" width="506" height="36" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.1"/>
+    <rect x="632" y="293" width="40" height="22" rx="5" fill="#ffffff" stroke="#3b82f6" stroke-width="1"/>
+    <text x="652" y="308" font-size="10.5" font-weight="700" fill="#1d4ed8" text-anchor="middle" class="mono">FILE</text>
+    <text x="680" y="309" font-size="12.5" font-weight="700" fill="#0f172a">/manga-main/夏日短篇集.cbz</text>
+    <text x="1120" y="309" font-size="11.5" fill="#334155" text-anchor="end">模式 B：根目录散落归档识别为单篇</text>
+  </g>
+  
+  <g class="box-group">
+    <rect x="624" y="330" width="506" height="36" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.1"/>
+    <rect x="632" y="337" width="40" height="22" rx="5" fill="#ffffff" stroke="#7c3aed" stroke-width="1"/>
+    <text x="652" y="352" font-size="10.5" font-weight="700" fill="#5b21b6" text-anchor="middle" class="mono">LIB</text>
+    <text x="680" y="353" font-size="12.5" font-weight="700" fill="#0f172a">/oneshot-lib/ (oneShot=true)</text>
+    <text x="1120" y="353" font-size="11.5" fill="#334155" text-anchor="end">模式 C：整库单篇模式（专用短篇库）</text>
+  </g>
+  <path d="M 634 364 V 392 H 644" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="646" y="374" width="484" height="36" rx="8" fill="#f3f7fc" stroke="#d5e0ee" stroke-width="1.1"/>
+    <rect x="654" y="381" width="40" height="22" rx="5" fill="#ffffff" stroke="#d5e0ee" stroke-width="1"/>
+    <text x="674" y="396" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle" class="mono">ONE</text>
+    <text x="702" y="397" font-size="12.5" font-weight="700" fill="#0f172a">[秋山枫] 雨夜猫巷.cbz</text>
+    <text x="1120" y="397" font-size="11.5" fill="#334155" text-anchor="end">→ 整库内每个归档均作为独立单篇展示</text>
+  </g>
+  <path d="M 634 408 V 436 H 644" fill="none" stroke="#8da2c0" stroke-width="1.3"/>
+  <g class="box-group">
+    <rect x="646" y="418" width="484" height="36" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.1"/>
+    <rect x="654" y="425" width="40" height="22" rx="5" fill="#ffffff" stroke="#e11d48" stroke-width="1"/>
+    <text x="674" y="440" font-size="10.5" font-weight="700" fill="#be123c" text-anchor="middle" class="mono">SYNC</text>
+    <text x="702" y="441" font-size="12.5" font-weight="700" fill="#0f172a">变更单篇规则或 _oneshots 目录</text>
+    <text x="1120" y="441" font-size="11.5" fill="#334155" text-anchor="end">支持原地无损重分组 · 保留进度与绑定</text>
+  </g>
+
+</svg>

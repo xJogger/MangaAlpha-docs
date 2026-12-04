@@ -13,7 +13,7 @@ description: "掌握 MangaAlpha 的三态全局省流策略（off / default_on /
 
 ## 一、三态全局策略与个人覆盖
 
-管理员可在 [系统设置](/manual/admin/settings)（`/admin`）配置全局策略 `low_bandwidth_policy`，同时每位用户可在 `/account`、内置网页阅读器或官方 Android 原生阅读器中设置个人偏好（持久化于 `users.low_bandwidth_mode` 并在网页与 Android 原生阅读器之间按账号同步）：
+管理员可在 [缓存与设置](/manual/admin/settings)（`/admin?tab=settings` 顶部「省流模式全服策略」卡片）配置全局策略 `low_bandwidth_policy`；同时每位用户可在 `/account`、内置网页阅读器或官方 Android 原生阅读器中设置个人偏好（持久化于 `users.low_bandwidth_mode` 并在网页与 Android 原生阅读器之间按账号同步）：
 
 | 全局策略 (`low_bandwidth_policy`) | `v3.7.0` 默认 | 用户个人覆盖能力 | 最终实际生效逻辑 |
 | --- | --- | --- | --- |
@@ -21,9 +21,9 @@ description: "掌握 MangaAlpha 的三态全局省流策略（off / default_on /
 | `default_on` | — | 允许手动关闭或保持开启 | 默认下发省流图；注重画质的用户可自行关闭 |
 | `force_on` | — | **锁定，不可关闭** | 全服强制下发省流图，个人端与阅读器省流开关呈锁定状态 |
 
-<ThemedShot id="web-account-preferences" caption="在账号设置（/account）查看当前省流策略状态，并按需开关个人省流模式。" />
+<ThemedShot id="web-account-preferences" caption="在账号设置（/account）查看当前「全服策略」徽章、开关个人省流模式，管理员还可一键直达后台全服省流设置。" />
 
-- **① 个人省流模式开关**：勾选「省流模式（页面缩放至 1280px / JPEG 75% 节省流量）」可按当前账号保存省流偏好；右侧标签实时反映全局策略（例如「跟随全服策略」，全局策略设为 `force_on` 时开关锁定）。
+- **① 个人省流模式开关**：勾选「省流模式（页面缩放至 1280px / JPEG 75% 节省流量）」可按当前账号保存省流偏好；下方固定显示 `全服策略：默认关闭 / 默认开启 / 强制开启` 徽章（管理员账号额外提供「全服省流设置 →」快捷跳转按钮，当个人覆盖后可随时点击「跟随全服策略」恢复默认）。
 
 ---
 
