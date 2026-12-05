@@ -53,7 +53,7 @@ description: MangaAlpha 管理后台（/admin）的版本与数据目录概览�
 3. **原子替换与参数透传**：Windows 与 Linux/macOS 自更新重启时，自动锁定并透传当前进程已解析的 `--data-dir` 参数，确保升级重启后仍挂载同一数据目录（Windows 老用户若沿用 `%LOCALAPPDATA%\fake-komga-115\data` 旧库亦不会切库）。
 
 ::: tip 容器与升级建议
-Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v3.8.2`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
+Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v3.8.3`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
 :::
 
 ## 脱敏诊断日志与导出

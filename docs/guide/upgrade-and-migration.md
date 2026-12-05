@@ -56,7 +56,7 @@ systemctl --user start fake-komga-115
 
 ### Docker 升级与新镜像 `xjogger/mangaalpha` 平滑切换
 
-保留 `/data` 持久化卷（以及映射进容器的漫画目录），拉取目标版本镜像标签（推荐官方品牌镜像 **`xjogger/mangaalpha:v3.8.2`**）重建容器即可。建议生产环境始终固定具体版本标签升级，避免无意跟随滚动镜像。
+保留 `/data` 持久化卷（以及映射进容器的漫画目录），拉取目标版本镜像标签（推荐官方品牌镜像 **`xjogger/mangaalpha:v3.8.3`**）重建容器即可。建议生产环境始终固定具体版本标签升级，避免无意跟随滚动镜像。
 
 - **旧镜像 `blacktal/fake-komga-115` 老用户无缝切换说明**：
   官方会继续向旧仓库 `blacktal/fake-komga-115` 同步推送完全相同的多架构镜像；当你准备切换至新镜像名 `xjogger/mangaalpha` 时，**只需保持原有的宿主机绑定目录或命名卷 `-v fake-komga-115-data:/data` 挂载不变**，即可零数据丢失无缝过渡：
@@ -70,12 +70,12 @@ docker run -d \
   -v fake-komga-115-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v3.8.2
+  xjogger/mangaalpha:v3.8.3
 ```
 
 ### 官方 Android 客户端覆盖安装
 
-使用同包名（`io.github.xjogger.mangaalpha`）、同签名证书且 `versionCode` 更高的正式 APK（`v3.8.2` 为 `3080299`）直接覆盖安装，即可完整保留运行模式、远端地址、原生阅读器设置与本机内嵌书库数据。也可直接在「手机端设置」内检查更新并在通过 `SHA256SUMS` 校验后由系统 `PackageInstaller` 确认覆盖安装。
+使用同包名（`io.github.xjogger.mangaalpha`）、同签名证书且 `versionCode` 更高的正式 APK（`v3.8.3` 为 `3080399`）直接覆盖安装，即可完整保留运行模式、远端地址、原生阅读器设置与本机内嵌书库数据。也可直接在「手机端设置」内检查更新并在通过 `SHA256SUMS` 校验后由系统 `PackageInstaller` 确认覆盖安装。
 
 ---
 

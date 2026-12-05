@@ -17,8 +17,8 @@ hero:
       text: 快速开始
       link: /guide/overview
     - theme: alt
-      text: 下载 v3.8.2
-      link: https://github.com/xJogger/MangaAlpha/releases/tag/v3.8.2
+      text: 下载 v3.8.3
+      link: https://github.com/xJogger/MangaAlpha/releases/tag/v3.8.3
     - theme: alt
       text: GitHub 仓库
       link: https://github.com/xJogger/MangaAlpha
@@ -74,12 +74,12 @@ docker run -d \
   -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v3.8.2
+  xjogger/mangaalpha:v3.8.3
 ```
 
 ### 二进制直接运行（Windows / Linux / macOS）
 
-从 [v3.8.2 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v3.8.2) 下载对应平台归档并解压：
+从 [v3.8.3 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v3.8.3) 下载对应平台归档并解压：
 
 ::: code-group
 
@@ -90,7 +90,7 @@ chmod +x mangaalpha
 ```
 
 ```powershell [Windows]
-# 解压 mangaalpha_v3.8.2_windows_amd64.zip 后双击运行 mangaalpha.exe
+# 解压 mangaalpha_v3.8.3_windows_amd64.zip 后双击运行 mangaalpha.exe
 # 默认优先使用同目录 <exeDir>\data 存放数据库与缓存，自动打开浏览器并常驻系统托盘
 # 若需无托盘命令行运行：
 .\mangaalpha.exe --no-tray
@@ -113,4 +113,4 @@ MangaAlpha 默认监听 HTTP `25600` 端口。若需从公网访问，请务必�
 | **个人中心与墨水屏** | 账号偏好与 NSFW 边界、三态省流、Bangumi 追踪、`/eink` 壳与 Kobo 无线同步 | [个人中心](/manual/account/profile-and-nsfw) · [电纸书模式](/manual/account/eink-mode) · [Kobo 同步](/manual/account/kobo-sync) |
 | **客户端与多端生态** | 官方 Android 三模式客户端、Kobo、KOReader OPDS-PSE 与第三方 Komga 客户端 | [官方 Android 客户端](/clients/android) · [Kobo 专题](/clients/kobo) · [电纸书与 OPDS](/clients/eink-and-opds) |
 | **后台管理与技术参考** | CLI 参数与环境变量、系统架构、安全模型、元数据市场规范与 AI Agent 接口 | [CLI 与环境变量](/reference/cli-and-env) · [系统架构](/reference/architecture) · [Agent API](/reference/agent-api) |
-| **版本说明与更新记录** | `v3.8.2` 完整变更与迁移说明、历史大版本演进与升级注意事项 | [v3.8.2 发布说明](/changelog/v3.8.2) · [版本更新历史](/changelog/history) |
+| **版本说明与更新记录** | `v3.8.3` 完整变更与迁移说明、历史大版本演进与升级注意事项 | [v3.8.3 发布说明](/changelog/v3.8.3) · [版本更新历史](/changelog/history) |
