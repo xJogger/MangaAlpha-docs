@@ -7,7 +7,7 @@ description: "在 MangaAlpha 个人中心（/account#kobo）配置 Kobo 设备�
 
 <PageMetaBar role="所有已登录用户" entry="/account#kobo · /kobo-send" since="v3.7.0" />
 
-MangaAlpha `v3.7.0` 内置纯 Go Kobo 无线书库同步与个人电子书推送能力：你可以直接用 Kobo 原生系统浏览并下载漫画（ZIP / RAR / PDF），或通过 `/kobo-send` 推送文字 `.epub` / `.kepub.epub`，并在 Kobo 与网页 / Android 客户端之间双向同步阅读进度与未读重置。
+MangaAlpha `v3.7.0+` 内置纯 Go Kobo 无线书库同步与个人电子书推送能力：你可以直接用 Kobo 原生系统浏览并下载书库漫画（ZIP / RAR / PDF 自动转 KePub，库内 `.epub` / `.kepub.epub` 默认原样流式直传），或通过 `/kobo-send` 推送个人电子书，并在 Kobo 与网页 / Android 客户端之间双向同步阅读进度与未读重置。
 
 ::: tip 常规 Kobo 同步只需修改一行配置
 大多数已经激活登录过 Kobo 官方账号的设备，**只需要在 `Kobo eReader.conf` 中修改 `api_endpoint` 即可正常同步**，完全无需折腾固件补丁。如确有离线屏蔽官方网络检查需求，请另行阅读带有风险提示的 [实验进阶：Kobo 离线兼容与 `kobopatch`](/manual/account/kobo-offline-patch)。

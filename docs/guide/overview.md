@@ -62,16 +62,16 @@ MangaAlpha 面向十万级大型远程网盘与 NAS 书库设计，从存储层�
 | **ZIP / CBZ**（普通及非固实加密） | 支持 | 支持自动转为 KePub | 加密支持 ZipCrypto 与 WinZip AES-128/192/256 |
 | **RAR4 / RAR5 / CBR**（非固实及加密） | 支持 | 支持自动转为 KePub | 支持 `-p` 与 `-hp` 加密；不支持固实或分卷 RAR |
 | **PDF**（普通及空用户密码加密） | 支持 | 支持批量渲染转为 KePub | 单图直抽 + PDFium WebAssembly 双层渲染（长边上限 `2200px`） |
-| **EPUB / `.kepub.epub`** | 不扫描入主书库 | 支持通过 `/kobo-send` 推送 | 上传后纯 Go 注入 `koboSpan` 转为 KePub 推送至 Kobo 设备 |
+| **EPUB / `.kepub.epub`**（无 DRM 漫画型与文字型） | 支持（漫画型按页流式阅读，文字型自动标记并提供原文件下载） | 库内默认原样流式直传；亦支持 `/kobo-send` 上传推送 | 首次打开低 Range 合并解析 OPF/`spine` 并放行嵌入字体混淆；文字型自动缓存封面并支持跨卷连读跳过 |
 
 ---
 
 ## 尚不支持清单
 
-在规划书库与工作流前，请确认当前 `v3.7.0` 明确不支持以下能力：
+在规划书库与工作流前，请确认当前版本明确不支持以下能力：
 
-- **归档格式限制**：不支持固实（Solid）RAR、分卷 RAR 以及 `7z` 压缩包；设置了非空打开密码的 PDF 会直接返回 `PDF_PASSWORD_NOT_SUPPORTED`。
-- **主书库流式电子书**：主书库目录扫库依然不支持 `epub`、`mobi` 等流式排版电子书格式（仅支持通过个人端 [Kobo 无线同步与推送](/manual/account/kobo-sync) 的 `/kobo-send` 独立上传 `.epub` / `.kepub.epub` 推送至 Kobo）。
+- **归档格式限制**：不支持固实（Solid）RAR、分卷 RAR、受 DRM（Adobe ADEPT / Readium LCP / FairPlay）保护的 EPUB，以及 `7z`、`.mobi`、`.azw3` 压缩包；设置了非空打开密码的 PDF 会直接返回 `PDF_PASSWORD_NOT_SUPPORTED`。
+- **重排文字电子书在线排版渲染**：混入主书库的重排文字型 `.epub` 会自动标记为 `EPUB · 文本` 并支持提取封面、下载原文件与 Kobo 原样同步，但内置漫画阅读器不作流式文字重排渲染。
 - **源文件写操作**：不支持在 MangaAlpha 内对远程网盘、WebDAV 或本地磁盘上的原始漫画文件执行上传、删除、移动或重命名操作。
 - **公开自助注册**：不支持开放式自助注册，所有普通用户账号必须由主管理员在后台统一创建并授予书库访问权限。
 - **无 Range 能力源的整包下载兜底**：当上游 115 `downurl` 或 WebDAV 服务端不支持 HTTP `Range` 请求时，系统不会静默触发整包下载，而是明确返回 `501 RANGE_NOT_SUPPORTED`。

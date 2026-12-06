@@ -7,7 +7,7 @@ description: MangaAlpha 自 v3.0.0「长夜」至 v3.6.3 的关键版本里程�
 
 <PageMetaBar role="所有用户" entry="历史版本" since="v3.0.0" />
 
-本页汇总 MangaAlpha 自 `v3.0.0`「长夜」至 `v3.6.3` 的核心演进里程碑（最新正式版请查阅 [v3.8.4 更新日志](/changelog/v3.8.4)，近期版本见 [v3.8.3 更新日志](/changelog/v3.8.3)、[v3.8.2 更新日志](/changelog/v3.8.2)、[v3.8.1 更新日志](/changelog/v3.8.1)、[v3.8.0 更新日志](/changelog/v3.8.0) 与 [v3.7.0 更新日志](/changelog/v3.7.0)）。完整发行包、`SHA256SUMS` 与逐版本细节可在 [GitHub Releases 列表](https://github.com/xJogger/MangaAlpha/releases) 查阅。
+本页汇总 MangaAlpha 自 `v3.0.0`「长夜」至 `v3.6.3` 的核心演进里程碑（最新正式版请查阅 [v3.9.0 更新日志](/changelog/v3.9.0)，近期版本见 [v3.8.4 更新日志](/changelog/v3.8.4)、[v3.8.3 更新日志](/changelog/v3.8.3)、[v3.8.2 更新日志](/changelog/v3.8.2)、[v3.8.1 更新日志](/changelog/v3.8.1)、[v3.8.0 更新日志](/changelog/v3.8.0) 与 [v3.7.0 更新日志](/changelog/v3.7.0)）。完整发行包、`SHA256SUMS` 与逐版本细节可在 [GitHub Releases 列表](https://github.com/xJogger/MangaAlpha/releases) 查阅。
 
 ## `v3.6.3` — 详情页加速与双层安全封面缓存
 
@@ -66,6 +66,7 @@ description: MangaAlpha 自 v3.0.0「长夜」至 v3.6.3 的关键版本里程�
 
 ## 相关页面
 
+- [v3.9.0 正式版更新日志](/changelog/v3.9.0)
 - [v3.8.4 正式版更新日志](/changelog/v3.8.4)
 - [v3.8.3 正式版更新日志](/changelog/v3.8.3)
 - [v3.8.2 正式版更新日志](/changelog/v3.8.2)

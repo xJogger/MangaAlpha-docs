@@ -178,7 +178,7 @@ export default defineConfig({
       { text: '功能手册', link: '/manual/bookshelf/home-and-browse', activeMatch: '^/manual/' },
       { text: '客户端生态', link: '/clients/android', activeMatch: '^/clients/' },
       { text: '技术参考', link: '/reference/cli-and-env', activeMatch: '^/reference/' },
-      { text: '更新日志', link: '/changelog/v3.8.4', activeMatch: '^/changelog/' }
+      { text: '更新日志', link: '/changelog/v3.9.0', activeMatch: '^/changelog/' }
     ],
     sidebar: {
       '/guide/': [
@@ -257,7 +257,8 @@ export default defineConfig({
         {
           text: '更新日志',
           items: [
-            { text: 'v3.8.4（最新稳定版）', link: '/changelog/v3.8.4' },
+            { text: 'v3.9.0（最新稳定版）', link: '/changelog/v3.9.0' },
+            { text: 'v3.8.4', link: '/changelog/v3.8.4' },
             { text: 'v3.8.3', link: '/changelog/v3.8.3' },
             { text: 'v3.8.2', link: '/changelog/v3.8.2' },
             { text: 'v3.8.1', link: '/changelog/v3.8.1' },
@@ -306,7 +307,7 @@ export default defineConfig({
       text: '在 GitHub 上改进此页'
     },
     footer: {
-      message: '基于 MIT 许可开源 · 当前稳定版 v3.8.4 · <span class="ma-codename">长夜</span>',
+      message: '基于 MIT 许可开源 · 当前稳定版 v3.9.0 · <span class="ma-codename">长夜</span>',
       copyright: 'MangaAlpha Documentation'
     }
   }
