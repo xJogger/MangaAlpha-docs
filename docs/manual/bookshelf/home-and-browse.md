@@ -97,5 +97,5 @@ description: "使用 MangaAlpha 网页书架（/）：首页模块、高级筛�
 
 ## 四、冷封面渐进预热与隐私缓存边界
 
-- **零隐式拆包与冷封面**：书架与详情列表在请求真实封面时携带用户作用域参数 `?u=<userId>&v=<coverVer>&defer=1`。若封面正在从远程/离线源按需预热且超过 `4s` 前台等待预算（后台最长 `20s` 继续落盘），接口返回 `503`（`Retry-After: 2`），网页前端自动最多重试 3 次破缓存刷新封面，避免慢封面拖垮整页加载。
-- **缓存控制**：非 NSFW 显示账号的真实封面使用 `Cache-Control: private, max-age=300, must-revalidate` + `ETag`（从书架点进详情零重复下载）；开启 NSFW 显示的账号返回 `private, no-cache` + `ETag`；占位图与受保护正文页固定 `private, no-store`。
+- **零隐式拆包与冷封面**：书架与详情列表在请求真实封面时统一经 `coverThumbURL` 携带用户作用域参数 `?u=<userId>&v=<coverVer>&defer=1`。若封面正在从远程/离线源按需预热且超过 `1.5s` 前台等待预算（`bgmSlotPool` 并发满载排队时约 `60ms` 快返，后台最长 `20s` 继续落盘），接口返回 `503`（`Retry-After: 2`、`X-FK115-Cover-Status: warming`），网页前端呈现双主题呼吸骨架屏并以最多 4 并发的有界 `fetch` 队列自动重试原 URL（不追加 `_r=` 污染缓存键，切换路由时自动中止），避免慢封面阻塞同源连接或拖垮整页加载。
+- **缓存控制**：非 NSFW 显示账号的真实封面使用 `Cache-Control: private, max-age=86400, must-revalidate` + `ETag`（24 小时内从书架进出详情零重复下载，登录/登出时下发 `Clear-Site-Data: "cache"` 即时隔离）；开启 NSFW 显示的账号返回 `private, no-cache` + `ETag`；带经核验 `?u=<userId>` 的非 `/raw` 正文页图使用 `private, max-age=3600` + `ETag`；占位图、`/raw` 原图与未带作用域正文页固定 `private, no-store`。

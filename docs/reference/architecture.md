@@ -48,8 +48,8 @@ MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自�
 
 ### WAL 并发弹性与防锁库策略
 
-- **WAL + `_txlock=immediate`**：主库启用 WAL 模式并在 DSN 中配置 `_txlock=immediate`，确保并发写事务在竞争时（如后台 FTS5 回填与联合库刷新并行）按 `busy_timeout` 排队等待而非立即抛出 `SQLITE_BUSY`。
-- **30 秒忙锁等待与 `RetryOnBusy`**：默认 `busy_timeout` 为 **`30000ms`（30 秒）**；扫描写入/收尾、进度写入事务、批量封面任务与 FTS5 后台补建循环均接入有界退避 `RetryOnBusy` 整事务重试；关键读页缓存落盘遇忙时降级记日志并正常返回已渲染图片。
+- **WAL + `_txlock=immediate` 与固定连接 `WithTx`**：主库启用 WAL 模式并在 DSN 中配置 `_txlock=immediate`，写事务统一经 `WithTx` / `beginTx` 在固定 `*sql.Conn` 上执行，当 `tx.Commit()` 失败时显式在同一连接 `ROLLBACK`（失败则丢弃坏连接），确保并发写事务按 `busy_timeout` 安全排队且不泄漏脏连接。
+- **30 秒忙锁等待、读路径解耦写锁与 `RetryOnBusy`**：默认 `busy_timeout` 为 **`30000ms`（30 秒）**；扫描写入/收尾、进度写入事务、批量封面任务与 FTS5 后台补建循环均接入有界退避 `RetryOnBusy` 整事务重试；漫画读页与 Range 读取包裹 `WithOptionalCacheWrites`，`cache.GetFresh` 的 `last_access_at` 采用内存节流异步批量落盘，避免后台写入阻塞前台翻页。
 - **修复 `SQLITE_BUSY_SNAPSHOT (517)`**：升级 `modernc.org/sqlite` 至 `v1.42.2` 修复客户端取消请求（`499`）泄漏未关闭 `SELECT` 语句导致连接池残留旧 WAL 读快照的问题。
 - **联合库超 1000 项分块让锁**：大增量联合库刷新（超过 `1000` 项目录变更）自动拆分为短事务分块批量写入，消除长时间写锁对前台翻页写入的阻塞。
 
@@ -63,10 +63,10 @@ MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自�
 
 - **ZIP 延迟 `DataOffset` 解析与 `singleflight`**：ZIP 建索引阶段仅记录中心目录元数据（`ArchiveIndex`），延迟解析局部文件头 `DataOffset` 直到实际读页时再按需定位并缓存近期目录；同一版本/逻辑库/密码上下文的并发 `ListPages` 经 `singleflight` 合并去重。
 - **Range 写盘宽限（`rangeWriteGrace`）**：Range 分块缓存落盘具备 **`1.5s`** 写盘宽限，慢速存储写盘超时时不阻塞当前活跃读流响应。
-- **并行预加载与 `waitForThumbnail` 预算控制**：网页阅读器入口并行预加载所需数据；网页、Komga 与 OPDS 缩略图接口受 `waitForThumbnail` 约束，前台 HTTP 最长等待 **`4s`**，后台以 **`20s`** 预算继续下载落盘：
-  - 网页 SPA 携带 `?defer=1` 时前台超时返回 `503`（`Retry-After: 2`、`X-FK115-Cover-Status: warming`），前端最多自动重试 `3` 次破缓存后回退占位图（`/eink` 携带 `?placeholder=0` 并在翻页时自动取消过期重试）；
-  - 非 `defer=1` 的第三方客户端在超时时直接返回占位图；
-  - Kobo 原生封面同步取图不受 `4s`/`20s` 预算限制；Bangumi 匿名封面可见性校验使用独立限速器，避免被刮削排队阻塞。
+- **并行预加载、出站连接池与冷封面 `bgmSlotPool` 预算控制**：网页阅读器入口并行预加载所需数据并经 `ImageSingleflight` 去重；115、WebDAV、Bangumi 与外部封面共享或池化复用 `http.Transport`（`MaxIdleConnsPerHost >= 16`）并启用 Happy Eyeballs；网页端 `?defer=1` 请求前台最长等待 **`1.5s`**（`bgmSlotPool` 10 并发槽满载排队时约 **`60ms`** 快返并按 LIFO 优先当前视口），非 `defer=1` 客户端维持 **`4s`** 前台预算，后台统一以 **`20s`** 预算继续下载落盘至 `<DataDir>/thumbnails/bangumi/`：
+  - 网页 SPA 携带 `?defer=1` 时前台超时返回 `503`（`Retry-After: 2`、`X-FK115-Cover-Status: warming`），前端以最多 `4` 并发的有界 `fetch` 队列重试原 URL（不追加 `_r=` 污染缓存键，`/eink` 携带 `?placeholder=0` 并在翻页或路由切换时自动中止过期重试）；
+  - 非 `defer=1` 的第三方客户端不触发 `60ms` 排队快退，仅在 `4s` 超时时返回占位图（客户端主动取消时直接终止，不返回 `200` 占位图）；
+  - Kobo 原生封面同步取图不受前台预算限制，且 `sync` 与 `HEAD /download` 严格不触发隐式拆包或后台转换；离线已核验非 NSFW 的 Bangumi 条目跳过冗余在线 JSON 预检，公开封面命中不再回写主库。
 
 ## 6. 大书库查询优化、LRU 缓存与启动预热（v3.7.0）
 
@@ -90,9 +90,10 @@ MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自�
 | 资源类别 | 缓存与传输头 | 说明 |
 | --- | --- | --- |
 | 带内容哈希内嵌静态资产<br>（`/ui/app.js?v=<hash>`、`/ui/app.css?v=<hash>`、`/ui/mangaalpha-icon*.png?v=<hash>`、`/ui/codename-subset.woff2?v=<hash>`、`/eink/assets/*?v=<hash>`、`/ui/eink-login.*?v=<hash>`、`/reader/assets/*`） | `Cache-Control: public, max-age=31536000, immutable` + `ETag` / `HEAD` / `304` | 服务端启动期执行内存 **Level-9 `gzip` 预压缩**（`app.js + app.css` 传输体积降至约 `177 KiB`），运行期零压缩 CPU 开销 |
-| 受保护真实封面（带经核验 `?u=<userId>&v=<coverVer>` 且账号未开启 NSFW 显示） | `Cache-Control: private, max-age=300, must-revalidate` + `ETag` | 书架进入详情与官方 Android OkHttp 4.12 零重复下载，切号/登出即时隔离 |
+| 受保护真实封面（带经核验 `?u=<userId>&v=<coverVer>` 且账号未开启 NSFW 显示） | `Cache-Control: private, max-age=86400, must-revalidate` + `ETag` | 24 小时内书架进出详情与官方 Android OkHttp 4.12 零重复下载，登录/登出下发 `Clear-Site-Data: "cache"` 即时隔离 |
 | 未带作用域或开启 NSFW 显示的真实封面 | `Cache-Control: private, no-cache` + `ETag` | 命中 `304` 零字节且管理员收回权限后立即失效 |
-| 正文页图、占位回退图、`u` 不匹配请求、`/kobo/{token}/...` | `Cache-Control: private, no-store` | 严防共享缓存或浏览器磁盘越权残留 |
+| 带经核验 `?u=<userId>` 的非 `/raw` 正文页图 | `Cache-Control: private, max-age=3600` + `ETag`（区分省流态） | 同用户翻页回看命中浏览器与客户端缓存，用户不匹配自动降级 `no-store` |
+| 未带作用域正文页图、`/raw` 原图、占位回退图、`/kobo/{token}/...` | `Cache-Control: private, no-store` | 严防共享缓存或浏览器磁盘越权残留 |
 
 ## 相关页面
 
