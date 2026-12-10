@@ -9,7 +9,7 @@ description: MangaAlpha 官方 Android 客户端（io.github.xjogger.mangaalpha�
 
 MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64 手机、平板与开放式 Android 墨水屏设备**，应用包名为 `io.github.xjogger.mangaalpha`。
 
-- **获取安装包**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 下载官方签名包 `mangaalpha-arm64.apk`（`v4.1.0` 正式版 `versionCode=4010099`）；开发分支的签名预览包可从 **Android APK preview** 工作流的 `mangaalpha-android-signed` 工件解压取得（预览包末两位为 `99`、`versionCode` 低于同版本正式包，使用同一签名证书）。
+- **获取安装包**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 下载官方签名包 `mangaalpha-arm64.apk`（`v4.2.0` 正式版 `versionCode=4020099`）；开发分支的签名预览包可从 **Android APK preview** 工作流的 `mangaalpha-android-signed` 工件解压取得（预览包末两位为 `99`、`versionCode` 低于同版本正式包，使用同一签名证书）。
 - **覆盖升级与数据保留**：使用相同包名、相同签名证书且 `versionCode` 更高的 APK 可直接覆盖安装并保留已选模式、远端地址与本机书库数据（卸载会清除应用内部数据库、缓存与设置；旧版 Fake Komga 115 调试版使用不同包名与独立数据目录）。正式包仅包含 `arm64-v8a` 原生库并校验 `16 KB` ELF 页对齐；调试版含 `fk115-debug.aar` 时支持 `arm64-v8a` 与 `x86_64` 双架构与 Roborazzi 截图对比度单测。
 
 ## 运行架构与首次三选一引导（v3.7.0）
@@ -32,7 +32,7 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - **OkHttp 4.12 与白名单磁盘缓存**：`OriginWebRequests` 由 `HttpURLConnection` 升级至 OkHttp 4.12，启用 HTTP/2 多路复用、进程级共享连接池、自动透明 Gzip 与 **`48 MiB`** 严格路径白名单磁盘缓存。
 - **带作用域缩略图安全缓存**：对携带 `?u=<userId>&v=<coverVer>` 的缩略图请求遵从服务端 `private, max-age=86400, must-revalidate` 与 `Vary: Cookie` 安全缓存（本机及非版本化静态资源支持内存条件请求将 `304` 透明还原为 `200`）；在用户**登出、切换账号或切换服务器时立即清空磁盘缓存**，HTML 文档与私有 JSON / SSE 接口强制绕过缓存。
 - **启动鉴权与偏好去重**：`ReaderPreferences` 缓存 `session.key -> userId` 映射，并对 `MainActivity` 启动期 `onResume` / `onPageFinished` 触发的偏好同步执行去重，消除重复请求阻塞。
-- **全屏视口与缺失 WebView 原生兜底页**：移除原有 `44dp` 原生顶栏，网页铺满视口并适配系统状态栏与安全区；注入桥接脚本全面收口为严格 ES5 以兼容旧版 WebView。若设备缺少或损坏 Android System WebView，壳层前置检测并展示原生兜底页，提供重试、进入「手机端设置」以及远端模式下直接用系统浏览器打开 `/eink` 或书架的操作。
+- **全屏视口、老旧 WebView（Chromium 80+）加固与原生兜底页（v4.2.0+）**：移除原有 `44dp` 原生顶栏，网页铺满视口并适配系统状态栏与安全区；注入桥接脚本 `reader-return.js` 保持严格 ES5 并自动跳过 `/eink`。`v4.2.0` 全面消除书架 SPA 与样式中的 Chromium 80 不兼容语法；`WebViewCompat` 优先从 User-Agent 解析真实 `Chrome/<major>` 主版本（对华为 ArkWeb 等非标准内核 fail-open 不误报），仅在真正缺失/损坏 WebView、内核 `< 80` 或 SPA 挂载失败时展示友好降级页（提供重试、进入「手机端设置」与远端浏览器打开 `/eink`），内核 `< 95` 时在网页阅读器设置入口提示优先使用内置原生阅读器或升级系统 WebView。
 
 ## 1:1 Mihon `v0.21.3` 原生阅读器
 
@@ -96,6 +96,7 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - [电纸书模式账号设置](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [存储源管理](/manual/admin/sources)
+- [v4.2.0 更新日志](/changelog/v4.2.0)
 - [v4.1.0 更新日志](/changelog/v4.1.0)
 - [v4.0.0 更新日志](/changelog/v4.0.0)
 - [v3.9.0 更新日志](/changelog/v3.9.0)

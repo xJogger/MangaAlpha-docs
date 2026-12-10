@@ -53,10 +53,17 @@ description: MangaAlpha 管理后台（/admin）的版本与数据目录概览�
 3. **原子替换与参数透传**：Windows 与 Linux/macOS 自更新重启时，自动锁定并透传当前进程已解析的 `--data-dir` 参数，确保升级重启后仍挂载同一数据目录（Windows 老用户若沿用 `%LOCALAPPDATA%\fake-komga-115\data` 旧库亦不会切库）。
 
 ::: tip 容器与升级建议
-Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.1.0`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
+Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.2.0`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
 :::
 
-## 脱敏诊断日志与导出
+## 官方反馈中心与脱敏诊断日志
+
+自 `v4.2.0` 起，管理后台在「缓存与设置」（`/admin?tab=settings#diagnostics`）紧邻「脱敏诊断日志」上方集成了**官方反馈中心**卡片：
+
+- **一键附日志与截图上报 Bug**：前往 [官方反馈中心](/feedback) 使用 GitHub 账号领取专属反馈码并粘贴绑定后，遇到 Bug、墨水屏适配或刮削异常可直接填写描述并一键附带当前脱敏诊断日志与最多 3 张 PNG / JPEG / WebP 截图提交，自动剥离图片 EXIF / GPS 等隐私元数据；
+- **强隐私与零阻塞边界**：反馈码在全链路日志与响应中强制脱敏不回显、官方提交终点固定不可被环境变量篡改；反馈卡片采用后台异步加载配合 5 秒短超时与 60 秒离线负缓存，断网或弱网时绝不阻塞设置页其余功能。
+
+### 脱敏诊断日志与导出
 
 MangaAlpha 内置全平台脱敏诊断系统（`internal/diagnostics`），用于在故障排查时提供干净、可分享的运行上下文。
 

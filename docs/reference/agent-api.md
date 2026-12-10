@@ -69,6 +69,9 @@ curl -fsS -H "Authorization: Bearer $FK115_API_KEY" \
 - `PATCH /api/agent/v1/libraries/{libraryID}`：修改书库名称、单本模式或隐藏状态（设为 `{"hidden": true}` 等价于 `enabled: false`，保留全量数据并立即取消该书库排队/运行中的任务）。
 - `POST /api/agent/v1/libraries/{libraryID}/scan`：触发指定书库扫描（隐藏书库拒绝启动）。
 - `POST /api/agent/v1/scans`：传入 `{"libraryId": ""}` 触发全部未隐藏书库扫描。
+- `POST /api/agent/v1/ingest/notify`（`v4.2.0+`）：外部文件/目录落盘或删除增量刷新通知，按最长根路径前缀自动匹配启用的物理书库（支持本地 / SMB、WebDAV 与 115 路径/CID，支持 `delaySec`、`recursive`、`expectFiles`、`triggerScrape`），无需全库重扫即可局部刷新并异步触发联合库主键增量同步与离线微刮削。
+- `POST /api/agent/v1/libraries/{libraryID}/ingest`（`v4.2.0+`）：向指定物理书库提交局部路径刷新/删除（隐藏库返回 `409 LIBRARY_HIDDEN`，联合库返回 `400 UNION_NOT_DIRECTLY_INGESTIBLE`，队列满返回 `429 QUEUE_FULL`）。
+- `GET /api/agent/v1/ingest/{ingestID}`（`v4.2.0+`）：查询外部增量入库任务状态（`queued` / `running` / `retrying` / `waiting_scan` / `success` / `partial` / `failed` / `canceled`）与增删统计。
 - `DELETE /api/agent/v1/libraries/{libraryID}`：仅删除书库索引记录，绝不删除源盘或网盘文件。
 
 ## 4. 系列检索、候选与多源/单卷绑定
@@ -150,12 +153,14 @@ curl -fsS -X POST \
 3. 拉取剩余未命中条目：`GET /api/agent/v1/series?scrape_status=unmatched&size=50&page=0`（需排除 NSFW 时附 `&nsfw=exclude`）。
 4. 通过 `bangumi/candidates` 或 `metadata/candidates` 核实匹配 ID 后，调 `PUT .../metadata/binding` 或 `POST /api/agent/v1/series/batch` 批量提交。
 
-## 9. AI Agent GitHub Issue 反馈契约与脱敏禁忌（v3.7.0）
+## 9. AI Agent 反馈契约与脱敏禁忌（v4.2.0 优先官方反馈中心）
 
 `GET /api/agent/v1/manifest`、`GET /api/agent/v1/guide?format=json` 与 `GET /api/agent/v1/playbooks/bangumi-match?format=json` 统一返回标准 `feedback` 对象：
 
 ```json
 {
+  "feedbackCenterUrl": "https://malpha.cc/feedback",
+  "inAppFeedbackPath": "/admin?tab=settings#diagnostics",
   "newIssueUrl": "https://github.com/xJogger/MangaAlpha/issues/new",
   "bugUrl": "https://github.com/xJogger/MangaAlpha/issues/new?template=bug_report.yml",
   "featureUrl": "https://github.com/xJogger/MangaAlpha/issues/new?template=feature_request.yml",
@@ -167,14 +172,14 @@ curl -fsS -X POST \
 
 ### 处理规则与强制脱敏禁忌清单
 
-1. **能力缺口走功能模板（`featureUrl`）**：若 `manifest` 无对应端点或参数，应如实告知用户，**严禁探测未文档化内部接口或谎称完成**，整理脱敏功能需求草稿。
-2. **调用异常走 Bug 模板（`bugUrl`）**：遇 `5xx`、数据不一致或契约异常时先**停止危险重试**，用只读接口核对状态后再输出脱敏 Bug 草稿。
+1. **Bug 报错优先走官方反馈中心（`feedbackCenterUrl` / `inAppFeedbackPath`）**：遇 `5xx`、数据不一致或契约异常时先**停止危险重试**，用只读接口核对状态后输出脱敏 Bug 草稿，优先引导用户在 [官方反馈中心](/feedback) 领取反馈码并在软件后台「缓存与设置 → 官方反馈中心」一键附脱敏日志与截图提交；若无法访问官网，再退回 GitHub `bugUrl` 模板。
+2. **能力缺口走功能模板（`featureUrl`）**：若 `manifest` 无对应端点或参数，应如实告知用户，**严禁探测未文档化内部接口或谎称完成**，整理脱敏功能需求草稿。
 3. **安全隐患走私下通道（`securityUrl`）**：涉及鉴权绕过或隐私泄露风险时，引导走仓库私下安全报告通道（见 [安全模型](/reference/security)），严禁在公开 Issue 披露。
-4. **仅出草稿，严禁代发（`draftOnly: true`）**：向用户输出对应模板链接与可复制的脱敏 Markdown 代码块（避免使用超长 URL 参数预填），由用户人工核对后自行提交。仓库内置配套表单 `bug_report.yml`（含 `AI Agent API` 组件项与隐私脱敏确认）与 `feature_request.yml`。
+4. **仅出草稿，严禁代发或索取反馈码（`draftOnly: true`）**：向用户输出模板链接与可复制的脱敏 Markdown 代码块，由用户人工核对后自行提交；**严禁 Agent 代为提交，也严禁索取或读取用户的 `MAFB-` 专属反馈码**。
 5. **脱敏红线（严禁写入草稿）**：
    - `status.dir` 与任何本地绝对路径；
    - 真实域名、内网 IP 与端口映射；
-   - Token、API Key、Session Cookie、账号密码与真实 `downurl`；
+   - Token、API Key、Session Cookie、账号密码、用户 `MAFB-` 反馈码与真实 `downurl`；
    - 115 账号信息、私人漫画书名或目录名；
    - 未经脱敏处理的原始错误堆栈。
    - **诊断上下文白名单**：如需附上诊断信息，**仅可从 `GET /api/agent/v1/diagnostics` 摘取事件的 `component`、`stage`、`status`、`code` 四个字段**并再次复核脱敏。

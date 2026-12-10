@@ -8,7 +8,7 @@ description: "面向具备救砖能力用户的实验性说明：对比常规 Ko
 <PageMetaBar role="进阶用户 / 管理员" entry="/account#kobo · Kobo eReader.conf" since="v3.7.0 (实验性)" />
 
 ::: danger 高风险免责声明（未经真机实测）
-1. `/account#kobo` 中的 **`kobopatch` 固件补丁向导**、后台 **`kobo_offline_compat_enabled` 离线兼容桩**以及 **`malpha.cc` 公共兼容域名**均属于**实验性进阶功能**，**尚未经过全系列 Kobo 固件与硬件真机实测**。
+1. 本页说明的 **`kobopatch` 固件补丁**与 **`malpha.cc` 等长兼容域名**均属于**可选进阶功能**，**尚未经过全系列 Kobo 固件与硬件真机实测**（自 `v4.2.0` 起，`/account#kobo` 已移除旧版在线 YAML 表单，统一引导至本教程页面阅读风险说明与操作步骤）。
 2. 对 Kobo 固件核心二进制（`libnickel.so.1.0.0`）执行原地补丁存在**无法开机、无限重启、变砖及设备数据丢失风险**；不同固件版本（`4.x.xxxxx`）的字符串布局与解析逻辑均可能变化，**切勿将某一固件的补丁用于其他版本**。
 3. **常规 Kobo 无线书库同步只需修改 `Kobo eReader.conf` 中的 `api_endpoint`，完全无需开启离线兼容桩或刷写固件补丁**。
 4. 以下进阶内容**仅限已完整备份设备数据、下载对应原厂固件且具备真机救砖 / 重刷原厂固件能力的用户自担风险尝试**！
@@ -31,7 +31,7 @@ description: "面向具备救砖能力用户的实验性说明：对比常规 Ko
 
 1. 让 Kobo 连接可访问官方服务的网络，完成**首次开机激活与官方账号登录**；
 2. 通过 USB 连接电脑，先完整备份 `.kobo/KoboReader.sqlite` 与 `.kobo/Kobo/Kobo eReader.conf`；
-3. 保持后台 `kobo_offline_compat_enabled` 为默认关闭（`false`）；
+3. 保持后台 `kobo_offline_compat_enabled` 为默认开启（`v4.1.0+` 起默认开启，由 MangaAlpha 本机自给自足处理初始化模板与辅助接口，无需额外补丁；如希望所有辅助请求直连 Kobo 官方，可在系统设置随时切回 `false`）；
 4. 仅在 `.kobo/Kobo/Kobo eReader.conf` 的 `[OneStoreServices]` 段写入 [Kobo 无线同步](/manual/account/kobo-sync) 生成的 `api_endpoint`：
 
 ```ini
@@ -90,11 +90,23 @@ api_endpoint=https://manga.example.com/kobo/<你的设备令牌>
 
 ---
 
-## 三、`libnickel.so.1.0.0.yaml` 示例（默认全部 `Enabled: no`）
+## 三、完整 `kobopatch` 打补丁与刷包步骤（可选进阶）
+
+以下步骤仅适用于确有屏蔽官方固件硬编码域名需求的进阶用户；开始前请务必先完成上方全部备份：
+
+1. **核对设备精确固件版本**：在 Kobo 设备进入「设置 → 设备信息」记录完整 3 段固件版本号（例如 `4.38.23171`），同时确认机器型号代号（如 Clara BW / Libra Colour / Forma 等）。
+2. **下载同版本原厂固件与对应 `kobopatch` 工具包**：
+   - 从 Kobo 固件归档下载与本机**完全一致版本号**的原厂固件压缩包（`kobo-update-4.x.xxxxx.zip`，内含 `KoboRoot.tgz`）；
+   - 下载对应固件版本的 `kobopatch` 发行包（版本不匹配绝不可强刷）。
+3. **编辑 `src/libnickel.so.1.0.0.yaml` 并启用所需条目**：将下方模板加入 `kobopatch` 的 `src/libnickel.so.1.0.0.yaml`，按需将确认要替换的条目改为 `Enabled: yes`（`Find` 与 `Replace` 必须保持**一字节不差**）。
+4. **本地构建生成补丁 `KoboRoot.tgz`**：运行 `kobopatch` 构建脚本（如 `./kobopatch.sh` 或 `kobopatch.bat`），仔细检查构建日志中每一条启用补丁均为 `applied`、无报错无警告，取得 `out/KoboRoot.tgz`。
+5. **刷入设备并安全重启**：通过 USB 连接 Kobo，将 `out/KoboRoot.tgz` 复制到设备根目录的 `.kobo/` 文件夹内（切勿自行解压），在电脑端**安全弹出设备**后拔线，等待 Kobo 自动重启应用补丁完成即可。
+
+### `libnickel.so.1.0.0.yaml` 示例（默认全部 `Enabled: no`）
 
 下例将所有补丁条目默认置为 `Enabled: no` 防止误刷。实际使用前必须在**完全一致的原厂固件版本**对应的 `kobopatch` 环境中逐项核对构建日志，确认每条字符串在当前 `libnickel.so.1.0.0` 中的唯一性与字节等长后再按需启用：
 
-<ThemedShot id="web-kobo-patch-wizard" caption="展开 /account#kobo 中的「离线/屏蔽官方服务器（高级实验功能）」折叠区，可按设备固件版本与 api_endpoint 生成下方 YAML 示例。" />
+<ThemedShot id="web-kobo-patch-wizard" caption="管理后台 Kobo 设备配置与离线补丁参考示例（v4.2.0 起 /account#kobo 已精简为本教程引导入口，避免直接在界面误操作生成过时配置）。" />
 
 ```yaml
 # 实验性示例模板：默认全部禁用（Enabled: no）
@@ -142,7 +154,7 @@ Replace Kobo UpgradeCheck URL:
 ## 四、关键核对边界与回退方式
 
 1. **绝不把真实书库同步转到兼容服务**：`/kobo/<token>/v1/library/sync`、`thumbnail` 与 `download` 必须始终由你的 MangaAlpha 实例处理，兼容端点仅负责官方辅助接口的空操作/最小合法响应。
-2. **后台开关默认关闭**：`kobo_offline_compat_enabled` 默认为 `false`，只有管理员在明确理解实验性质后才可在 [系统设置](/manual/admin/settings) 手动开启。
+2. **后台开关默认状态（v4.1.0+）**：`kobo_offline_compat_enabled` 自 `v4.1.0` 起默认开启（`true`），负责在 `/v1/initialization` 阶段下发完整兼容模板并由本机处理辅助端点；若希望完全交由 Kobo 官方辅助服务，可在 [系统设置](/manual/admin/settings) 随时关闭。
 3. **固件升级后必须重审**：每次 Kobo 升级系统固件后，官方写死字符串、返回格式与二进制偏移都可能变化，升级前应撤销补丁或准备重新匹配新固件重制补丁。
 4. **异常回退步骤**：若打完补丁出现无法同步、反复弹登录或界面异常，请**重刷相同版本的原厂 `KoboRoot.tgz` 固件**覆盖恢复原始 `libnickel.so.1.0.0`，并将之前备份的 `.kobo/KoboReader.sqlite` 与 `.kobo/Kobo/Kobo eReader.conf` 还原回设备。
 5. **参考资料**：完整 Nginx 配置样例与端点故障排查笔记见 [`xJogger/kobo-komga-selfhosted-sync`](https://github.com/xJogger/kobo-komga-selfhosted-sync)。
