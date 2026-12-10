@@ -6,7 +6,7 @@ import path from 'node:path'
 import { defineConfig } from 'vitepress'
 
 const SITE_ORIGIN = 'https://malpha.cc'
-const OG_IMAGE_URL = `${SITE_ORIGIN}/og-cover.png`
+const OG_IMAGE_URL = `${SITE_ORIGIN}/og-cover-v2.png`
 
 function prepareLxgwScreenAssets() {
   const require = createRequire(import.meta.url)
@@ -150,15 +150,24 @@ export default defineConfig({
       ['meta', { property: 'og:description', content: pageDesc }],
       ['meta', { property: 'og:url', content: canonicalUrl }],
       ['meta', { property: 'og:image', content: OG_IMAGE_URL }],
+      ['meta', { property: 'og:image:secure_url', content: OG_IMAGE_URL }],
       ['meta', { property: 'og:image:type', content: 'image/png' }],
       ['meta', { property: 'og:image:width', content: '1200' }],
       ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { property: 'og:image:alt', content: pageTitle }],
       ['meta', { property: 'og:locale', content: 'zh_CN' }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['meta', { name: 'twitter:title', content: pageTitle }],
       ['meta', { name: 'twitter:description', content: pageDesc }],
       ['meta', { name: 'twitter:image', content: OG_IMAGE_URL }]
     ]
+  },
+  transformHtml(code) {
+    // Prevent Cloudflare Pages from auto-harvesting <link rel="preload..."> into HTTP Link headers on /
+    return code.replace(
+      /<link\s+(?=[^>]*\brel="(?:preload stylesheet|modulepreload|preload)")(?![^>]*\bdata-cf-no-link\b)/gi,
+      '<link data-cf-no-link="" '
+    )
   },
   async buildEnd(siteConfig) {
     const assetsDir = path.join(siteConfig.outDir, 'assets')
