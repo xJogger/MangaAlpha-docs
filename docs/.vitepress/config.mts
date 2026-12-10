@@ -187,7 +187,8 @@ export default defineConfig({
       { text: '功能手册', link: '/manual/bookshelf/home-and-browse', activeMatch: '^/manual/' },
       { text: '客户端生态', link: '/clients/android', activeMatch: '^/clients/' },
       { text: '技术参考', link: '/reference/cli-and-env', activeMatch: '^/reference/' },
-      { text: '更新日志', link: '/changelog/v4.1.0', activeMatch: '^/changelog/' }
+      { text: '更新日志', link: '/changelog/v4.1.0', activeMatch: '^/changelog/' },
+      { text: '反馈中心', link: '/feedback', activeMatch: '^/feedback' }
     ],
     sidebar: {
       '/guide/': [

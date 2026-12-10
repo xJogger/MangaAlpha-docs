@@ -1,0 +1,1105 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+
+interface TierLimits {
+  tier: 'probation' | 'regular'
+  maxPending: number
+  maxPerDay: number
+  maxPerHour: number
+  maxImages: number
+  maxImageBytes: number
+  minDescChars: number
+  maxDescChars: number
+}
+
+interface UserProfile {
+  githubId: number
+  githubLogin: string
+  githubAvatarUrl: string
+  githubCreatedAt: string
+  accountAgeDays: number
+  status: 'active' | 'banned'
+  banReason: string | null
+  tier: 'probation' | 'regular'
+  submittedCount: number
+  adoptedCount: number
+  rejectedCount: number
+  activePending: number
+  limits: TierLimits
+}
+
+interface ActiveCodeInfo {
+  id: string
+  codeTail: string
+  maskedCode: string
+  boundClientHint: string | null
+  lastVerifiedAt: string | null
+  lastSubmittedAt: string | null
+  createdAt: string
+}
+
+interface BadgeItem {
+  slug: string
+  nameZh: string
+  nameEn: string
+  descriptionZh: string
+  tier: number
+  iconKey: string
+  awardedAt?: string
+}
+
+interface AttachmentItem {
+  id: string
+  seq: number
+  mimeType: string
+  sizeBytes: number
+  width: number | null
+  height: number | null
+  purged: boolean
+}
+
+interface SubmissionItem {
+  id: string
+  category: string
+  title: string
+  description: string
+  appVersion: string
+  os: string
+  arch: string
+  hasEinkProbe: boolean
+  hasDiagnostics: boolean
+  diagRawBytes: number
+  diagGzBytes: number
+  artifactsPurged: boolean
+  status: string
+  isAdopted: boolean
+  maintainerReply: string
+  githubIssueUrl: string
+  createdAt: string
+  updatedAt: string
+  reviewedAt: string | null
+  attachments: AttachmentItem[]
+}
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        el: HTMLElement,
+        opts: {
+          sitekey: string
+          theme?: 'auto' | 'light' | 'dark'
+          callback: (token: string) => void
+          'expired-callback'?: () => void
+          'error-callback'?: () => void
+        }
+      ) => string
+      reset: (widgetId?: string) => void
+      remove: (widgetId?: string) => void
+    }
+  }
+}
+
+const API_BASE = '/api/feedback/v1'
+
+const loading = ref(true)
+const authenticated = ref(false)
+const turnstileSiteKey = ref('')
+const user = ref<UserProfile | null>(null)
+const activeCode = ref<ActiveCodeInfo | null>(null)
+const badges = ref<BadgeItem[]>([])
+const submissions = ref<SubmissionItem[]>([])
+const errorMsg = ref('')
+const infoMsg = ref('')
+const authError = ref('')
+
+const showCodePanel = ref(false)
+const codeActionMode = ref<'issue' | 'rotate'>('issue')
+const turnstileToken = ref('')
+const turnstileEl = ref<HTMLElement | null>(null)
+const turnstileWidgetId = ref<string | null>(null)
+const turnstileLoading = ref(false)
+const busy = ref(false)
+const freshlyIssuedCode = ref('')
+const copied = ref(false)
+const highlightedId = ref('')
+
+const statusLabelMap: Record<string, { text: string; cls: string }> = {
+  pending: { text: '待处理', cls: 'st-pending' },
+  triaging: { text: '排查中', cls: 'st-triaging' },
+  adopted: { text: '已采纳', cls: 'st-adopted' },
+  resolved: { text: '已解决', cls: 'st-resolved' },
+  rejected: { text: '未采纳', cls: 'st-rejected' },
+  spam: { text: '已拦截', cls: 'st-spam' },
+}
+
+const categoryLabelMap: Record<string, string> = {
+  bug: 'Bug 报错',
+  eink: '墨水屏适配',
+  metadata: '元数据刮削',
+  perf: '性能与卡顿',
+  feature: '功能建议',
+  other: '其他问题',
+}
+
+const authErrorText = computed(() => {
+  const map: Record<string, string> = {
+    denied: '你取消了 GitHub 授权登录，可随时重新点击登录。',
+    invalid_state: '登录态校验已过期或无效，请重新发起 GitHub 登录。',
+    token_exchange: '与 GitHub 交换授权令牌失败，请稍后重试。',
+    token_missing: 'GitHub 未返回有效授权令牌，请稍后重试。',
+    profile_fetch: '读取 GitHub 账号信息失败，请稍后重试。',
+    profile_invalid: 'GitHub 返回的账号资料不完整，请稍后重试。',
+  }
+  return authError.value ? map[authError.value] || 'GitHub 登录未完成，请重试。' : ''
+})
+
+function fmtTime(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('zh-CN', { hour12: false })
+}
+
+function fmtBytes(n: number): string {
+  if (!n || n <= 0) return '0 B'
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KiB`
+  return `${(n / (1024 * 1024)).toFixed(2)} MiB`
+}
+
+function badgeIcon(key: string): string {
+  const m: Record<string, string> = {
+    sparkles: '✨',
+    bug: '🐞',
+    shield: '🛡️',
+    tablet: '📱',
+    'git-pr': '🔀',
+  }
+  return m[key] || '🏅'
+}
+
+async function fetchMe() {
+  loading.value = true
+  errorMsg.value = ''
+  try {
+    const resp = await fetch(`${API_BASE}/me`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+    const data = await resp.json()
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.message || '加载反馈中心状态失败')
+    }
+    authenticated.value = Boolean(data.authenticated)
+    turnstileSiteKey.value = data.turnstileSiteKey || ''
+    if (data.authenticated) {
+      user.value = data.user
+      activeCode.value = data.activeCode || null
+      badges.value = Array.isArray(data.badges) ? data.badges : []
+      submissions.value = Array.isArray(data.submissions) ? data.submissions : []
+    } else {
+      user.value = null
+      activeCode.value = null
+      badges.value = []
+      submissions.value = []
+    }
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '网络异常，无法连接反馈中心接口'
+  } finally {
+    loading.value = false
+  }
+}
+
+function ensureTurnstileScript(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve()
+  if (window.turnstile) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[data-ma-turnstile]')
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true })
+      existing.addEventListener('error', () => reject(new Error('无法加载 Cloudflare Turnstile 验证脚本')), { once: true })
+      return
+    }
+    const script = document.createElement('script')
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    script.async = true
+    script.defer = true
+    script.dataset.maTurnstile = '1'
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error('无法加载 Cloudflare Turnstile 验证脚本，请检查网络或广告拦截插件'))
+    document.head.appendChild(script)
+  })
+}
+
+function cleanupTurnstile() {
+  if (typeof window !== 'undefined' && window.turnstile && turnstileWidgetId.value) {
+    try {
+      window.turnstile.remove(turnstileWidgetId.value)
+    } catch {
+      // ignore
+    }
+  }
+  turnstileWidgetId.value = null
+  turnstileToken.value = ''
+}
+
+async function openCodeAction(mode: 'issue' | 'rotate') {
+  errorMsg.value = ''
+  infoMsg.value = ''
+  codeActionMode.value = mode
+  showCodePanel.value = true
+  cleanupTurnstile()
+  if (!turnstileSiteKey.value) {
+    errorMsg.value = '人机验证配置缺失，请刷新页面重试'
+    return
+  }
+  turnstileLoading.value = true
+  try {
+    await ensureTurnstileScript()
+    await nextTick()
+    if (!turnstileEl.value || !window.turnstile) return
+    const isDark = document.documentElement.classList.contains('dark')
+    turnstileWidgetId.value = window.turnstile.render(turnstileEl.value, {
+      sitekey: turnstileSiteKey.value,
+      theme: isDark ? 'dark' : 'light',
+      callback: (token: string) => {
+        turnstileToken.value = token
+      },
+      'expired-callback': () => {
+        turnstileToken.value = ''
+      },
+      'error-callback': () => {
+        turnstileToken.value = ''
+        errorMsg.value = '人机验证加载失败，请点击重试或刷新页面'
+      },
+    })
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '人机验证加载失败'
+  } finally {
+    turnstileLoading.value = false
+  }
+}
+
+async function submitCodeAction() {
+  if (!turnstileToken.value) {
+    errorMsg.value = '请先完成上方人机安全验证'
+    return
+  }
+  busy.value = true
+  errorMsg.value = ''
+  infoMsg.value = ''
+  try {
+    const endpoint = codeActionMode.value === 'rotate' ? `${API_BASE}/code/rotate` : `${API_BASE}/code/issue`
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ turnstileToken: turnstileToken.value }),
+    })
+    const data = await resp.json()
+    if (!resp.ok || !data.ok) {
+      if (window.turnstile && turnstileWidgetId.value) {
+        window.turnstile.reset(turnstileWidgetId.value)
+      }
+      turnstileToken.value = ''
+      throw new Error(data.message || '签发反馈码失败')
+    }
+    freshlyIssuedCode.value = data.code
+    copied.value = false
+    showCodePanel.value = false
+    cleanupTurnstile()
+    infoMsg.value = data.rotated
+      ? '新反馈码已生成，旧反馈码已立即失效。请立即复制并保存。'
+      : '专属反馈码已生成！请立即复制并粘贴到 MangaAlpha 管理后台绑定。'
+    await fetchMe()
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '签发反馈码失败'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function revokeCode() {
+  if (!window.confirm('确认吊销当前反馈码？吊销后已绑定的 MangaAlpha 实例将无法继续提交，需重新生成并绑定。')) {
+    return
+  }
+  busy.value = true
+  errorMsg.value = ''
+  infoMsg.value = ''
+  try {
+    const resp = await fetch(`${API_BASE}/code/revoke`, {
+      method: 'POST',
+      credentials: 'same-origin',
+    })
+    const data = await resp.json()
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.message || '吊销失败')
+    }
+    freshlyIssuedCode.value = ''
+    showCodePanel.value = false
+    cleanupTurnstile()
+    infoMsg.value = '当前反馈码已吊销。'
+    await fetchMe()
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '吊销失败'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function copyFreshCode() {
+  if (!freshlyIssuedCode.value) return
+  try {
+    await navigator.clipboard.writeText(freshlyIssuedCode.value)
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 2500)
+  } catch {
+    errorMsg.value = '浏览器拦截了自动复制，请手动选中上方反馈码复制。'
+  }
+}
+
+async function logout() {
+  busy.value = true
+  try {
+    await fetch(`${API_BASE}/logout`, {
+      method: 'POST',
+      credentials: 'same-origin',
+    })
+  } finally {
+    busy.value = false
+    freshlyIssuedCode.value = ''
+    showCodePanel.value = false
+    cleanupTurnstile()
+    await fetchMe()
+  }
+}
+
+onMounted(async () => {
+  if (typeof window !== 'undefined') {
+    const params = new URLSearchParams(window.location.search)
+    if (params.has('auth_error')) {
+      authError.value = params.get('auth_error') || 'unknown'
+      window.history.replaceState({}, '', window.location.pathname + window.location.hash)
+    }
+    if (window.location.hash && window.location.hash.startsWith('#fb_')) {
+      highlightedId.value = window.location.hash.slice(1)
+    }
+  }
+  await fetchMe()
+  if (highlightedId.value && typeof document !== 'undefined') {
+    await nextTick()
+    const target = document.getElementById(highlightedId.value)
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }
+})
+
+onBeforeUnmount(() => {
+  cleanupTurnstile()
+})
+</script>
+
+<template>
+  <div class="ma-fb-root">
+    <div v-if="authErrorText" class="ma-fb-alert ma-fb-alert-warn" role="alert">
+      {{ authErrorText }}
+    </div>
+    <div v-if="errorMsg" class="ma-fb-alert ma-fb-alert-err" role="alert">
+      {{ errorMsg }}
+    </div>
+    <div v-if="infoMsg" class="ma-fb-alert ma-fb-alert-ok" role="status">
+      {{ infoMsg }}
+    </div>
+
+    <div v-if="loading" class="ma-fb-card ma-fb-loading">
+      正在连接官方反馈中心…
+    </div>
+
+    <!-- 未登录引导 -->
+    <template v-else-if="!authenticated">
+      <section class="ma-fb-card ma-fb-hero">
+        <div class="ma-fb-hero-head">
+          <h2>使用 GitHub 账号领取专属反馈码</h2>
+          <p>
+            在 MangaAlpha 管理后台绑定反馈码后，遇到 Bug 或适配问题时可直接<strong>一键附带脱敏诊断日志与截图</strong>上报，无需手动复制导出，也不会泄露私人书库路径或凭据。
+          </p>
+        </div>
+        <div class="ma-fb-hero-actions">
+          <a class="ma-fb-btn ma-fb-btn-primary" href="/api/feedback/v1/oauth/start">
+            使用 GitHub 登录
+          </a>
+          <a
+            class="ma-fb-btn"
+            href="https://github.com/xJogger/MangaAlpha/issues/new?template=feature_request.yml"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            提交公开功能建议（GitHub Issues）↗
+          </a>
+        </div>
+        <div class="ma-fb-rules-grid">
+          <div class="ma-fb-rule-box">
+            <strong>🔒 最小权限授权</strong>
+            <p>仅读取 GitHub 公开身份与注册时间，<strong>绝不申请任何代码仓库读写权限</strong>；反馈截图与诊断日志保存在私有桶中，仅你本人登录此页与维护者可见。</p>
+          </div>
+          <div class="ma-fb-rule-box">
+            <strong>🛡️ 双轨防刷与即刻转正</strong>
+            <p>注册满 30 天自动享受正式额度（每小时 3 条 / 每日 5 条 / 每次最多 3 张 3 MiB 截图）；新注册账号先享 1 条待处理体验额度，首条反馈获采纳或满 30 天立即转正。</p>
+          </div>
+          <div class="ma-fb-rule-box">
+            <strong>🏅 贡献统计与社区勋章</strong>
+            <p>永久记录你的有效反馈与采纳次数，维护者采纳或修复你的问题时自动颁发「初露锋芒」「Bug 捕手」「墨水屏探测先锋」等社区勋章。</p>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <!-- 已登录控制台 -->
+    <template v-else-if="user">
+      <section class="ma-fb-card ma-fb-profile">
+        <div class="ma-fb-profile-top">
+          <div class="ma-fb-user-meta">
+            <img
+              v-if="user.githubAvatarUrl"
+              :src="user.githubAvatarUrl"
+              :alt="user.githubLogin"
+              class="ma-fb-avatar"
+              width="48"
+              height="48"
+            />
+            <div>
+              <div class="ma-fb-user-name">
+                <strong>@{{ user.githubLogin }}</strong>
+                <span :class="['ma-fb-pill', user.tier === 'regular' ? 'pill-ok' : 'pill-warn']">
+                  {{ user.tier === 'regular' ? '正式用户' : '新手观察期' }}
+                </span>
+                <span v-if="user.status === 'banned'" class="ma-fb-pill pill-err">已受限</span>
+              </div>
+              <div class="ma-fb-user-sub">
+                GitHub 账龄 {{ user.accountAgeDays }} 天 · 当前额度：待处理上限 {{ user.limits.maxPending }} 条 · 每日 {{ user.limits.maxPerDay }} 条 · 每次最多 {{ user.limits.maxImages }} 张截图（单张 ≤ {{ Math.round(user.limits.maxImageBytes / 1048576) }} MiB）
+              </div>
+            </div>
+          </div>
+          <button type="button" class="ma-fb-btn" :disabled="busy" @click="logout">退出登录</button>
+        </div>
+
+        <div v-if="user.tier === 'probation' && user.status === 'active'" class="ma-fb-tip">
+          你的 GitHub 账号注册未满 30 天，当前处于<strong>新手观察期</strong>：可立即提交 1 条待处理反馈（含脱敏日志与 1 张 ≤ 1 MiB 截图）；一旦首条反馈被维护者采纳/解决，或账龄满 30 天，将自动升级为正式额度。
+        </div>
+        <div v-if="user.status === 'banned'" class="ma-fb-alert ma-fb-alert-err" style="margin-top: 12px">
+          你的账号当前已被限制使用反馈中心{{ user.banReason ? `（原因：${user.banReason}）` : '' }}。
+        </div>
+
+        <div class="ma-fb-kpi-grid">
+          <div class="ma-fb-kpi">
+            <span class="k">累计提交</span>
+            <strong class="v">{{ user.submittedCount }}</strong>
+          </div>
+          <div class="ma-fb-kpi">
+            <span class="k">已采纳贡献</span>
+            <strong class="v accent">{{ user.adoptedCount }}</strong>
+          </div>
+          <div class="ma-fb-kpi">
+            <span class="k">排队 / 排查中</span>
+            <strong class="v">{{ user.activePending }} / {{ user.limits.maxPending }}</strong>
+          </div>
+          <div class="ma-fb-kpi">
+            <span class="k">已获勋章</span>
+            <strong class="v">{{ badges.length }}</strong>
+          </div>
+        </div>
+
+        <div v-if="badges.length" class="ma-fb-badges">
+          <span
+            v-for="b in badges"
+            :key="b.slug"
+            class="ma-fb-badge-chip"
+            :title="b.descriptionZh"
+          >
+            <span>{{ badgeIcon(b.iconKey) }}</span>
+            <span>{{ b.nameZh }}</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- 专属反馈码卡片 -->
+      <section class="ma-fb-card">
+        <div class="ma-fb-sec-head">
+          <h3>专属反馈码管理</h3>
+          <div v-if="user.status === 'active'" class="ma-fb-actions-row">
+            <button
+              v-if="!activeCode"
+              type="button"
+              class="ma-fb-btn ma-fb-btn-primary"
+              :disabled="busy"
+              @click="openCodeAction('issue')"
+            >
+              生成专属反馈码
+            </button>
+            <template v-else>
+              <button
+                type="button"
+                class="ma-fb-btn ma-fb-btn-primary"
+                :disabled="busy"
+                @click="openCodeAction('rotate')"
+              >
+                换发新反馈码
+              </button>
+              <button type="button" class="ma-fb-btn ma-fb-btn-danger" :disabled="busy" @click="revokeCode">
+                吊销反馈码
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- 一次性明文展示 -->
+        <div v-if="freshlyIssuedCode" class="ma-fb-fresh-box">
+          <div class="ma-fb-fresh-label">⚠️ 反馈码仅在此刻完整显示一次，服务端只保存不可逆哈希：</div>
+          <div class="ma-fb-fresh-row">
+            <code class="ma-fb-code-plain">{{ freshlyIssuedCode }}</code>
+            <button type="button" class="ma-fb-btn ma-fb-btn-primary" @click="copyFreshCode">
+              {{ copied ? '已复制 ✓' : '一键复制' }}
+            </button>
+          </div>
+          <div class="ma-fb-fresh-hint">
+            打开你的 MangaAlpha 管理后台 →「缓存与设置」→「脱敏诊断日志」上方的<strong>官方反馈中心</strong>卡片，粘贴此码即可完成绑定。
+          </div>
+        </div>
+
+        <!-- 现有反馈码掩码状态 -->
+        <div v-if="activeCode" class="ma-fb-code-status">
+          <div>
+            当前活跃反馈码：<code class="ma-fb-code-mask">{{ activeCode.maskedCode }}</code>
+          </div>
+          <div class="ma-fb-code-meta">
+            <span>创建于 {{ fmtTime(activeCode.createdAt) }}</span>
+            <span v-if="activeCode.boundClientHint"> · 最近客户端：{{ activeCode.boundClientHint }}</span>
+            <span v-if="activeCode.lastSubmittedAt"> · 最近提交：{{ fmtTime(activeCode.lastSubmittedAt) }}</span>
+          </div>
+        </div>
+        <div v-else class="ma-fb-empty">
+          你还没有生成专属反馈码。点击右上角「生成专属反馈码」，通过无感人机验证即可立即领取。
+        </div>
+
+        <!-- Turnstile 人机验证面板 -->
+        <div v-if="showCodePanel" class="ma-fb-turnstile-panel">
+          <div class="ma-fb-turnstile-title">
+            {{ codeActionMode === 'rotate' ? '换发新反馈码（旧码将立即失效）' : '生成你的专属反馈码' }} · 请先完成人机安全验证：
+          </div>
+          <div v-if="turnstileLoading" class="ma-fb-user-sub">正在加载安全验证组件…</div>
+          <div ref="turnstileEl" class="ma-fb-turnstile-box"></div>
+          <div class="ma-fb-actions-row" style="margin-top: 10px">
+            <button
+              type="button"
+              class="ma-fb-btn ma-fb-btn-primary"
+              :disabled="busy || !turnstileToken"
+              @click="submitCodeAction"
+            >
+              {{ busy ? '正在生成…' : '确认生成反馈码' }}
+            </button>
+            <button
+              type="button"
+              class="ma-fb-btn"
+              :disabled="busy"
+              @click="showCodePanel = false; cleanupTurnstile()"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 我的反馈历史 -->
+      <section class="ma-fb-card">
+        <div class="ma-fb-sec-head">
+          <h3>我的反馈记录（{{ submissions.length }}）</h3>
+          <span class="ma-fb-user-sub">完整描述、私有截图与日志仅你本人登录此页可见</span>
+        </div>
+
+        <div v-if="submissions.length === 0" class="ma-fb-empty">
+          暂无提交记录。绑定反馈码后，在 MangaAlpha 后台提交的问题都会在这里实时同步处理进度与维护者回复。
+        </div>
+
+        <div v-else class="ma-fb-sub-list">
+          <article
+            v-for="item in submissions"
+            :id="item.id"
+            :key="item.id"
+            :class="['ma-fb-sub-item', { 'is-highlight': highlightedId === item.id }]"
+          >
+            <div class="ma-fb-sub-head">
+              <div class="ma-fb-sub-badges">
+                <span :class="['ma-fb-pill', statusLabelMap[item.status]?.cls || '']">
+                  {{ statusLabelMap[item.status]?.text || item.status }}
+                </span>
+                <span v-if="item.isAdopted" class="ma-fb-pill pill-ok">✓ 计入采纳</span>
+                <span class="ma-fb-tag">{{ categoryLabelMap[item.category] || item.category }}</span>
+                <span class="ma-fb-tag">{{ item.appVersion }} · {{ item.os }}/{{ item.arch }}</span>
+                <span v-if="item.hasEinkProbe" class="ma-fb-tag">含 E-Ink 探测</span>
+              </div>
+              <span class="ma-fb-sub-id">{{ item.id }} · {{ fmtTime(item.createdAt) }}</span>
+            </div>
+
+            <h4 v-if="item.title" class="ma-fb-sub-title">{{ item.title }}</h4>
+            <p class="ma-fb-sub-desc">{{ item.description }}</p>
+
+            <div v-if="item.maintainerReply || item.githubIssueUrl" class="ma-fb-reply">
+              <strong>维护者回复：</strong>
+              <span>{{ item.maintainerReply || '已关联追踪条目' }}</span>
+              <a
+                v-if="item.githubIssueUrl"
+                :href="item.githubIssueUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ma-fb-issue-link"
+              >
+                查看关联 GitHub 追踪 ↗
+              </a>
+            </div>
+
+            <div v-if="item.attachments.length || item.hasDiagnostics || item.artifactsPurged" class="ma-fb-artifacts">
+              <div v-if="item.attachments.length" class="ma-fb-thumbs">
+                <template v-for="att in item.attachments" :key="att.id">
+                  <a
+                    v-if="!att.purged"
+                    :href="`${API_BASE}/me/submissions/${item.id}/attachments/${att.id}`"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="ma-fb-thumb-link"
+                    :title="`查看原图 (${fmtBytes(att.sizeBytes)})`"
+                  >
+                    <img
+                      :src="`${API_BASE}/me/submissions/${item.id}/attachments/${att.id}`"
+                      alt="反馈截图"
+                      loading="lazy"
+                    />
+                  </a>
+                  <span v-else class="ma-fb-tag">截图已满 180 天过期清理</span>
+                </template>
+              </div>
+              <div class="ma-fb-diag-row">
+                <a
+                  v-if="item.hasDiagnostics"
+                  :href="`${API_BASE}/me/submissions/${item.id}/diagnostics`"
+                  class="ma-fb-btn ma-fb-btn-sm"
+                >
+                  下载当时附带的脱敏诊断包（{{ fmtBytes(item.diagGzBytes) }}）
+                </a>
+                <span v-else-if="item.artifactsPurged" class="ma-fb-user-sub">
+                  该条反馈的云端日志与截图附件已随 180 天生命周期自动清理（文本记录与贡献统计永久保留）。
+                </span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.ma-fb-root {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+.ma-fb-card {
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 14px;
+  padding: 20px;
+}
+.ma-fb-loading,
+.ma-fb-empty {
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  padding: 16px;
+  text-align: center;
+  border: 1px dashed var(--vp-c-divider);
+  border-radius: 10px;
+}
+.ma-fb-alert {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  border: 1px solid var(--vp-c-divider);
+}
+.ma-fb-alert-err {
+  background: var(--vp-c-danger-soft);
+  border-color: var(--vp-c-danger-2);
+  color: var(--vp-c-danger-1);
+}
+.ma-fb-alert-warn {
+  background: var(--vp-c-warning-soft);
+  border-color: var(--vp-c-warning-2);
+  color: var(--vp-c-warning-1);
+}
+.ma-fb-alert-ok {
+  background: var(--vp-c-tip-soft);
+  border-color: var(--vp-c-tip-2);
+  color: var(--vp-c-tip-1);
+}
+.ma-fb-hero-head h2 {
+  margin: 0 0 8px;
+  border: none;
+  padding: 0;
+  font-size: 20px;
+}
+.ma-fb-hero-head p {
+  margin: 0;
+  color: var(--vp-c-text-2);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+.ma-fb-hero-actions,
+.ma-fb-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+}
+.ma-fb-sec-head .ma-fb-actions-row {
+  margin-top: 0;
+}
+.ma-fb-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.ma-fb-rule-box {
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 13.5px;
+}
+.ma-fb-rule-box p {
+  margin: 6px 0 0;
+  color: var(--vp-c-text-2);
+  line-height: 1.6;
+}
+.ma-fb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.ma-fb-btn:hover:not(:disabled) {
+  border-color: var(--vp-c-brand-1);
+}
+.ma-fb-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ma-fb-btn-primary {
+  background: var(--vp-c-brand-1);
+  border-color: var(--vp-c-brand-1);
+  color: #fff !important;
+}
+.ma-fb-btn-primary:hover:not(:disabled) {
+  background: var(--vp-c-brand-2);
+  border-color: var(--vp-c-brand-2);
+}
+.ma-fb-btn-danger {
+  color: var(--vp-c-danger-1);
+  border-color: var(--vp-c-danger-2);
+}
+.ma-fb-btn-sm {
+  padding: 5px 11px;
+  font-size: 12.5px;
+}
+.ma-fb-profile-top,
+.ma-fb-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.ma-fb-sec-head {
+  margin-bottom: 14px;
+}
+.ma-fb-sec-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.ma-fb-user-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ma-fb-avatar {
+  border-radius: 50%;
+  border: 1px solid var(--vp-c-divider);
+}
+.ma-fb-user-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.ma-fb-user-sub {
+  font-size: 12.5px;
+  color: var(--vp-c-text-2);
+  margin-top: 3px;
+}
+.ma-fb-tip {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--vp-c-warning-soft);
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ma-fb-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.ma-fb-kpi {
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ma-fb-kpi .k {
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
+.ma-fb-kpi .v {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.ma-fb-kpi .v.accent {
+  color: var(--vp-c-brand-1);
+}
+.ma-fb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ma-fb-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-brand-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.ma-fb-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-2);
+}
+.pill-ok,
+.st-adopted,
+.st-resolved {
+  background: var(--vp-c-tip-soft);
+  color: var(--vp-c-tip-1);
+}
+.pill-warn,
+.st-pending,
+.st-triaging {
+  background: var(--vp-c-warning-soft);
+  color: var(--vp-c-warning-1);
+}
+.pill-err,
+.st-rejected,
+.st-spam {
+  background: var(--vp-c-danger-soft);
+  color: var(--vp-c-danger-1);
+}
+.ma-fb-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+}
+.ma-fb-fresh-box {
+  background: var(--vp-c-warning-soft);
+  border: 1px solid var(--vp-c-warning-2);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.ma-fb-fresh-label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.ma-fb-fresh-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ma-fb-code-plain {
+  font-family: var(--vp-font-family-mono);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  word-break: break-all;
+}
+.ma-fb-fresh-hint {
+  font-size: 12.5px;
+  color: var(--vp-c-text-2);
+  margin-top: 8px;
+  line-height: 1.55;
+}
+.ma-fb-code-status {
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.ma-fb-code-mask {
+  font-family: var(--vp-font-family-mono);
+  font-weight: 600;
+}
+.ma-fb-code-meta {
+  font-size: 12.5px;
+  color: var(--vp-c-text-2);
+  margin-top: 6px;
+}
+.ma-fb-turnstile-panel {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-brand-2);
+}
+.ma-fb-turnstile-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.ma-fb-turnstile-box {
+  min-height: 66px;
+}
+.ma-fb-sub-list {
+  display: grid;
+  gap: 12px;
+}
+.ma-fb-sub-item {
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  padding: 14px;
+}
+.ma-fb-sub-item.is-highlight {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 2px var(--vp-c-brand-soft);
+}
+.ma-fb-sub-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ma-fb-sub-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ma-fb-sub-id {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+}
+.ma-fb-sub-title {
+  margin: 10px 0 4px;
+  font-size: 15px;
+}
+.ma-fb-sub-desc {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ma-fb-reply {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--vp-c-tip-soft);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.ma-fb-issue-link {
+  margin-left: 8px;
+  font-weight: 600;
+}
+.ma-fb-artifacts {
+  margin-top: 10px;
+  display: grid;
+  gap: 10px;
+}
+.ma-fb-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ma-fb-thumb-link {
+  display: block;
+  width: 112px;
+  height: 112px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+}
+.ma-fb-thumb-link img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ma-fb-diag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+</style>
