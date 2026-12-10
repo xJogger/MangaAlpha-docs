@@ -168,6 +168,12 @@ function fmtBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(2)} MiB`
 }
 
+function badgeMonogram(b: BadgeItem): string {
+  if (b.slug === 'maintainer' || b.iconKey === 'maintainer') return 'M'
+  if (b.slug === 'code_contributor' || b.iconKey === 'contributor') return 'C'
+  return ''
+}
+
 function badgeIcon(key: string): string {
   const m: Record<string, string> = {
     sparkles: '✨',
@@ -177,6 +183,14 @@ function badgeIcon(key: string): string {
     'git-pr': '🔀',
   }
   return m[key] || '🏅'
+}
+
+function badgeTierClass(b: BadgeItem): string {
+  if (b.slug === 'maintainer' || b.tier >= 4) return 'is-maintainer'
+  if (b.slug === 'code_contributor') return 'is-contributor'
+  if (b.tier === 3) return 'is-gold'
+  if (b.tier === 2) return 'is-silver'
+  return 'is-bronze'
 }
 
 async function fetchMe() {
@@ -523,10 +537,11 @@ onBeforeUnmount(() => {
           <span
             v-for="b in badges"
             :key="b.slug"
-            class="ma-fb-badge-chip"
+            :class="['ma-fb-badge-chip', badgeTierClass(b)]"
             :title="b.descriptionZh"
           >
-            <span>{{ badgeIcon(b.iconKey) }}</span>
+            <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
+            <span v-else>{{ badgeIcon(b.iconKey) }}</span>
             <span>{{ b.nameZh }}</span>
           </span>
         </div>
@@ -914,13 +929,48 @@ onBeforeUnmount(() => {
 .ma-fb-badge-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 6px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: var(--vp-c-bg);
   border: 1px solid var(--vp-c-brand-2);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.ma-fb-badge-mono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: var(--vp-font-family-mono);
+  line-height: 1;
+}
+.ma-fb-badge-chip.is-maintainer {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(245, 158, 11, 0.16));
+  border-color: rgba(139, 92, 246, 0.65);
+  color: var(--vp-c-text-1);
+}
+.ma-fb-badge-chip.is-maintainer .ma-fb-badge-mono {
+  background: linear-gradient(135deg, #7c3aed, #d97706);
+  color: #ffffff;
+}
+.ma-fb-badge-chip.is-contributor {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(59, 130, 246, 0.15));
+  border-color: rgba(16, 185, 129, 0.65);
+  color: var(--vp-c-text-1);
+}
+.ma-fb-badge-chip.is-contributor .ma-fb-badge-mono {
+  background: linear-gradient(135deg, #059669, #2563eb);
+  color: #ffffff;
+}
+.ma-fb-badge-chip.is-gold {
+  border-color: rgba(245, 158, 11, 0.65);
+  background: rgba(245, 158, 11, 0.1);
 }
 .ma-fb-pill {
   display: inline-flex;
