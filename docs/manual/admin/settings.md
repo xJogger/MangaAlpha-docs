@@ -28,8 +28,9 @@ description: MangaAlpha v3.7.0 缓存与系统设置全量参数字典，包含�
 | `kobo_cache_max_gib` | `10` | `GiB` | `<DataDir>/kobo-cache/` Kobo KePub 转换成品 LRU 缓存上限 |
 | `kobo_upload_max_book_mib` | `200` | `MiB` | `/kobo-send` 上传单本 `.epub` / `.kepub.epub` 体积上限（含 `1 MiB` multipart 开销提示反代放宽） |
 | `kobo_upload_user_quota_gib` | `5` | `GiB` | `/kobo-send` 单个用户上传文件累计占用配额上限 |
-| `kobo_offline_compat_enabled` | `false` | 布尔值（`true` \| `false`） | 是否开放实验性 Kobo 离线兼容桩端点（辅助未登录 Kobo 账号的离线设备） |
-| `kobo_base_url` | `""` | 字符串（URL 或空） | 显式指定 Kobo 同步响应中生成的外部基础 URL；留空时自动按请求 `Host` 与可信代理 `X-Forwarded-Proto` 推导 |
+| `kobo_offline_compat_enabled` | `true` | 布尔值（`true` \| `false`） | 是否启用 Kobo 离线兼容模式（`v4.1.0` 起默认开启，提供本机自给自足桩或改写至外部兼容主机，老库首次升级自动切为开启并支持随时手动关闭） |
+| `kobo_compat_host` | `""` | 字符串（URL 或空） | 开启 Kobo 离线兼容时的可选外部兼容主机（如 `https://kb.malpha.cc`）；留空则由本机 `/kobo/{token}` 自给自足桩承接辅助端点 |
+| `kobo_base_url` | `""` | 字符串（URL 或空） | 显式指定 Kobo 同步响应中生成的外部基础 URL；留空时自动按请求 `Host` 与可信代理头推导（局域网直连被 Kobo 吞掉非标端口时自动补回） |
 
 ### 表单兜底对齐与显式 `0` 值语义（v3.7.0）
 

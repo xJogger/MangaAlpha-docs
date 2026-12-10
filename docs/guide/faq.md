@@ -68,7 +68,7 @@ description: "集中解答 MangaAlpha 部署与日常使用中的高频问题：
 **完全不会丢数据，可零成本无缝切换。**
 
 - **双仓库同源同步发布**：官方现推荐新部署统一使用品牌同名镜像 **`xjogger/mangaalpha`**；与此同时，历史镜像名 **`blacktal/fake-komga-115`** 会继续同步推送**字节级完全一致**的 `linux/amd64` 与 `linux/arm64` 多架构镜像，容器内部二进制入口、`FK115_*` 环境变量、UID `10001` 运行权限以及容器内默认数据路径 `/data` 没有任何变化。
-- **老用户平滑切换要点**：修改 `docker run` 命令或 `docker-compose.yml` 将 `image:` 替换为 `xjogger/mangaalpha:v4.0.0` 时，**务必保持原有的宿主机目录或命名数据卷挂载不变**（例如原先挂载的是 `-v fake-komga-115-data:/data`，切镜像时继续保留 `fake-komga-115-data:/data` 挂载到 `/data`，切勿新建空白卷覆盖），并保持原有的本地漫画挂载路径一致。重建容器后即可 100% 保留账号、书库 ID、阅读进度、Bangumi 绑定与缓存。
+- **老用户平滑切换要点**：修改 `docker run` 命令或 `docker-compose.yml` 将 `image:` 替换为 `xjogger/mangaalpha:v4.1.0` 时，**务必保持原有的宿主机目录或命名数据卷挂载不变**（例如原先挂载的是 `-v fake-komga-115-data:/data`，切镜像时继续保留 `fake-komga-115-data:/data` 挂载到 `/data`，切勿新建空白卷覆盖），并保持原有的本地漫画挂载路径一致。重建容器后即可 100% 保留账号、书库 ID、阅读进度、Bangumi 绑定与缓存。
 
 详见 [安装与首次启动](/guide/installation) 与 [升级与数据目录迁移](/guide/upgrade-and-migration)。
 

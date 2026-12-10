@@ -9,7 +9,7 @@ description: MangaAlpha 官方 Android 客户端（io.github.xjogger.mangaalpha�
 
 MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64 手机、平板与开放式 Android 墨水屏设备**，应用包名为 `io.github.xjogger.mangaalpha`。
 
-- **获取安装包**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 下载官方签名包 `mangaalpha-arm64.apk`（`v4.0.0` 正式版 `versionCode=4000099`）；开发分支的签名预览包可从 **Android APK preview** 工作流的 `mangaalpha-android-signed` 工件解压取得（预览包末两位为 `99`、`versionCode` 低于同版本正式包，使用同一签名证书）。
+- **获取安装包**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 下载官方签名包 `mangaalpha-arm64.apk`（`v4.1.0` 正式版 `versionCode=4010099`）；开发分支的签名预览包可从 **Android APK preview** 工作流的 `mangaalpha-android-signed` 工件解压取得（预览包末两位为 `99`、`versionCode` 低于同版本正式包，使用同一签名证书）。
 - **覆盖升级与数据保留**：使用相同包名、相同签名证书且 `versionCode` 更高的 APK 可直接覆盖安装并保留已选模式、远端地址与本机书库数据（卸载会清除应用内部数据库、缓存与设置；旧版 Fake Komga 115 调试版使用不同包名与独立数据目录）。正式包仅包含 `arm64-v8a` 原生库并校验 `16 KB` ELF 页对齐；调试版含 `fk115-debug.aar` 时支持 `arm64-v8a` 与 `x86_64` 双架构与 Roborazzi 截图对比度单测。
 
 ## 运行架构与首次三选一引导（v3.7.0）
@@ -72,7 +72,7 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - **独立设置隔离（`android.reader.eink.*`）**：电纸书模式拥有独立的默认配置，所有设置保存在服务端 `android.reader.eink.global` 与 `android.reader.eink.series.<seriesID>` 命名空间，**绝不与普通手机/平板模式互写污染**；全屏阅读弹出控制栏时保持系统栏稳定，不触发系统动画。
 - **纯黑白无动画与零滚动分页设置叠层**：自动切换纯黑白无动画主题（`ReaderEinkColors`）；阅读设置、快捷设置与页面操作面板统一采用**同 Activity 无动画零滚动自适应分页叠层**（按实测块高分页，底部提供静态 `上一页 / 第 X / Y 页 / 下一页`，支持返回键/背景点击/关闭按钮退出，在极短视口与大字号下无裁剪）；所有数值滑块均替换为静态步进按钮并执行 `250ms` 合并写回。
 - **纯点击页码栏与数字跳页弹窗**：底部与侧边页码导航替换为纯点击步进控件（`-1 / 第 X / Y 页 / +1`，遵循 RTL 阅读方向），点击页码区域弹出同窗口数字跳页弹窗。
-- **硬件反射 EPD 全刷、掌阅水波纹与 `250ms` 白黑双闪回退**：`EinkRefreshHelper` 在运行时通过反射探测并调用设备硬件全刷接口（覆盖 Onyx `EpdController` / `ViewUpdateHelper`、Rockchip `requestEpdMode`、NTX 及通用 `EinkManager` 等）；若硬件接口不可用或调用失败，自动回退为 **`250ms` 白黑双闪**（`125ms` 纯白 + `125ms` 纯黑）软件消残影；默认每 `5` 次翻页全刷一次（可在设置中自定义 `1–10` 页；非电纸书模式也可按需开启纯黑/纯白/白黑双闪，时长 `100–1500 ms`）。具备 `EPDCDevice` 的掌阅 iReader SmartOS 4+ 设备额外支持全局 `水波纹翻页`（`关闭 / 慢 / 标准 / 快`，各运行模式下默认启用 `标准` 档位，切换漫画自动沿用）。
+- **硬件反射 EPD 全刷、掌阅水波纹与免 ADB 硬件探测（v4.1.0+）**：`EinkRefreshHelper` 在运行时通过反射探测并调用设备硬件全刷接口（覆盖 Onyx `EpdController` / `ViewUpdateHelper`、Rockchip `requestEpdMode`、NTX 及通用 `EinkManager` 等）；若硬件接口不可用或调用失败，自动回退为 **`250ms` 白黑双闪**（`125ms` 纯白 + `125ms` 纯黑）软件消残影；默认每 `5` 次翻页全刷一次（可在设置中自定义 `1–10` 页）。具备 `EPDCDevice` 的掌阅 iReader SmartOS 4+ 设备支持全局 `水波纹翻页`（`关闭 / 慢 / 标准 / 快`，默认 `标准` 档位，`v4.1.0` 补发刷新提级指令修复关闭全刷后约 15 页退化问题）。电纸书模式同时内置一键只读「记录基线 / 探测并上报墨水屏硬件信息」（零隐私白名单采集），上报后随服务端诊断日志一并导出，便于无真机场景下适配更多墨水屏机型。
 - **实体键翻页与条漫 `85%` 步进**：支持 `PageUp` / `PageDown`、方向键与音量键翻页（电纸书模式下默认启用音量键翻页并支持上下反转，同时支持 `/eink` 书架页实体键翻页）；条漫模式下禁用平滑滚动与滑动惯性，上滑/下滑手势与点击翻页热区统一按 **`85%` 视口高度**步进（接近切卷过渡页时精确补齐剩余距离），消除拖动残影。
 
 ## 手机端设置、应用内更新与脱敏诊断
@@ -80,7 +80,7 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - **多入口直达「手机端设置」**：应用内的 `/account`、`/admin`、`/login`、`/setup` 顶栏、`/eink` 书架右上角、断连状态页以及桌面长按应用图标快捷方式均可打开「手机端设置」；本机模式下还可通过常驻通知进入（MIUI / HyperOS 等系统下拉或长按折叠通知即可展开设置与停止按钮）。
 - **应用内更新与蜂窝流量二次确认**：
   - 两种运行架构均可在「手机端设置」检查 GitHub Releases、查看更新说明与下载进度（远端模式由原生层请求，本机模式可复用内嵌服务的更新检测与元数据代理）。
-  - 移动蜂窝计量网络下自动跳过非手动后台更新检查；用户手动点击下载更新 APK 前弹出流量确认框；下载完成后强制校验 **`SHA256SUMS`** 再交由系统 `PackageInstaller` 确认覆盖安装（首次从应用内更新需授权系统「允许安装未知应用」权限）。
+  - 移动蜂窝计量网络下自动跳过非手动后台更新检查；用户手动点击下载更新 APK 前弹出流量确认框；下载完成后强制校验 **`SHA256SUMS`**，自 `v4.1.0` 起优先经标准 `ACTION_VIEW` + `FileProvider` 兼容系统已设定的 **Shizuku / 第三方安装器**（如 InstallerX；未设默认时提供应用内选择框绕过国产 ROM 截胡，异常静默回退内置系统 `PackageInstaller`）。
   - 本机内嵌服务模式同时通过 `mobile.SetNetworkMetered` 将计量网络状态实时桥接至 Go 服务（`internal/netguard`），使 Bangumi 与扩展元数据远程离线包同步在蜂窝网络下要求二次确认（`409 CELLULAR_CONFIRM_REQUIRED`）并在定时自动同步时跳过。
 - **脱敏诊断日志与导出**：在「手机端设置 → 脱敏诊断日志与导出」可导出或分享排障报告（本机模式支持开启详细模式）。日志按白名单在本地限量轮转，不自动上传，导出时自动过滤凭据、下载链接、原始地址与私人文件路径。
 
@@ -96,6 +96,7 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - [电纸书模式账号设置](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [存储源管理](/manual/admin/sources)
+- [v4.1.0 更新日志](/changelog/v4.1.0)
 - [v4.0.0 更新日志](/changelog/v4.0.0)
 - [v3.9.0 更新日志](/changelog/v3.9.0)
 - [v3.8.4 更新日志](/changelog/v3.8.4)

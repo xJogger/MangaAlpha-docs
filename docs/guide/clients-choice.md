@@ -22,7 +22,7 @@ MangaAlpha 同时提供内置网页端、电纸书专用壳、官方 Android 客
 | **官方 Android · 本机服务** | Android 8.0+ ARM64 手机与平板 | `gomobile bind` 内嵌纯 Go 服务端 | 完整书架与原生阅读器（兼支持网页访问与可选局域网共享） | **支持离线**（SAF / 115 / WebDAV） | 自带独立后台与存储管理；移动蜂窝网络下对远程离线元数据包实施下载保护 |
 | **Kobo 无线同步 + `/kobo-send`** | Kobo 原生墨水屏（黑白 / 彩墨） | Kobo 原生系统直连 | 直接使用 Kobo 原生书架与阅读器；内置 19 款 KCC 预设与彩墨优化 | **支持**（同步后离线读） | 仅改 `Kobo eReader.conf` `api_endpoint`；纯 Go 转 KePub + 拆页进度双向映射、收藏同步与 EPUB 推送 |
 | **KOReader（OPDS-PSE）** | 已装 KOReader 的 Kindle / Kobo 等 | 插件直连 | 沿用 KOReader 原生排版与墨水屏刷新 | 插件逐章缓存 | 接入 `/api/opds/v1.2`（配 `opdsforcomic.koplugin`），支持 `0`-based `pse:lastRead` 直读与双向同步 |
-| **第三方 Komga 客户端**<br>（Koharia / Mihon 等） | Android / 跨平台第三方客户端 | Basic Auth / API Key | 沿用第三方客户端原生书架与阅读器 | 视客户端支持 | 完整兼容 Komga `/api/v1`、`/api/v2`、Komga SSE、90 天进度重置墓碑与标准 OPDS（`/opds/v1.2/catalog`） |
+| **第三方 Komga 客户端**<br>（Koharia（Android） / Mihon（Android） / KMReader（iOS / macOS）等） | Android / iOS / macOS 等第三方客户端 | Basic Auth / API Key | 沿用第三方客户端原生书架与阅读器 | 视客户端支持 | 完整兼容 Komga `/api/v1`、`/api/v2`、Komga SSE（含根路径 `/sse/v1/events`）、On Deck、90 天进度重置墓碑与标准 OPDS（`/opds/v1.2/catalog`） |
 
 ---
 

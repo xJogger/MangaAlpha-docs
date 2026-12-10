@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: xJogger/MangaAlpha
-          ref: ${{ inputs.source_ref || 'v4.0.0' }}
+          ref: ${{ inputs.source_ref || 'v4.1.0' }}
           path: _mangaalpha-src
           persist-credentials: false
       - uses: actions/setup-python@v5

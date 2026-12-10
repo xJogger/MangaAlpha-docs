@@ -77,7 +77,7 @@ MangaAlpha 继续严守「零隐式拆包」承诺：在浏览收藏夹、计算
 
 ## 6. 进阶：`kobopatch` 与未登录设备离线兼容
 
-如果 Kobo 设备尚未完成或无法维持官方线上账号会话，需要配合 `kobo_offline_compat_enabled`（默认 `false`）与固件补丁向导进行进阶离线配置。由于修改原厂固件二进制存在较高风险且需严格核对固件版本号，请务必先阅读专项文档：
+如果 Kobo 设备尚未完成或无法维持官方线上账号会话，自 `v4.1.0` 起系统已默认开启 `kobo_offline_compat_enabled`（默认 `true`，并支持选填 `kobo_compat_host` 外部兼容主机，未匹配辅助接口自动返回 `200 OK`；同时书籍 ID 升级为 FAT32 安全的 32 位无冒号短 ID，封面全分支统一输出 JPEG）。如需配合固件补丁向导进行进阶离线配置，请先阅读专项文档：
 
 - **[Kobo 离线兼容与 kobopatch 进阶指南](/manual/account/kobo-offline-patch)**
 

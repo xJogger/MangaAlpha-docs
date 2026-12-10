@@ -1,13 +1,13 @@
 ---
 title: 第三方 Komga 客户端接入指南
-description: Mihon、Koharia 以及兼容 Komga REST v1/v2 的第三方客户端（Komikku、Panels、Aidoku、Paperback 等）接入 MangaAlpha 的地址、认证、方向联动与兼容性说明。
+description: Koharia（Android）、Mihon（Android）、KMReader（iOS / macOS）以及兼容 Komga REST v1/v2 的第三方客户端（Komikku、Panels、Aidoku、Paperback 等）接入 MangaAlpha 的地址、认证、方向联动与兼容性说明。
 ---
 
 # 第三方 Komga 客户端接入指南
 
 <PageMetaBar role="所有用户" entry="/api/v1 · /api/v2" since="v2.0.0" />
 
-MangaAlpha 原生兼容 Komga REST API（`/api/v1/*` 与 `/api/v2/*`）及 Komga SSE 事件流，可作为服务端直接接入经过验证的 **Mihon（Komga 扩展）**、**Koharia**，以及支持标准 Komga REST v1/v2 协议的第三方客户端（如 Komikku、Panels、Aidoku、Paperback 等）。
+MangaAlpha 原生兼容 Komga REST API（`/api/v1/*` 与 `/api/v2/*`）及 Komga SSE 事件流，可作为服务端直接接入经过验证的 **Koharia（Android）**、**Mihon（Android，Komga 扩展）**、**KMReader（iOS / macOS）**，以及支持标准 Komga REST v1/v2 协议的第三方客户端（如 Komikku、Panels、Aidoku、Paperback 等）。
 
 ::: tip 客户端选型建议
 在 Android 手机、平板与开放式 Android 墨水屏设备上，优先推荐使用内置 1:1 Mihon 原生阅读器与完整 Bangumi 多版本书架的 [官方 Android 客户端](/clients/android)；Kobo 与 KOReader 用户请分别参考 [Kobo 同步专题](/clients/kobo) 与 [OPDS 接入指南](/clients/eink-and-opds)。
@@ -38,23 +38,31 @@ MangaAlpha 针对第三方客户端的使用习惯实现了以下 Komga 兼容�
   - Bangumi 离线刮削与回填会依据已落库强信号（如日漫/港台单行本、国漫/条漫/欧美等）自动写入对应方向，兼容 **Koharia** 等客户端的自动阅读方向识别，并附带 `X-FK115-Reading-Direction-Explicit: 1` 响应头。
 - **系列分卷元数据聚合（`booksMetadata`，v3.6.0+）**：系列响应自动汇总旗下各分卷作者、标签、最早有效发行日及按卷序首个非空简介；系列标签检索同时支持匹配分卷标签。
 - **检索与排序**：内置递归下降查询解析器，支持 `(<q>) OR tag:(<q>)`、`AND` / `OR` / `NOT` 布尔表达式、`sort=relevance` 相关度排序、分页作者接口以及 OpenCC `4,543` 组繁简/日文异体字折叠检索。
-- **增量同步与实时事件流**：支持 90 天阅读进度重置墓碑（`book_read_progress_tombstones`）、HTTP `gzip` 传输压缩，以及 Komga SSE 实时事件流（`/api/v1/sse/v1/events`，每 `25` 秒发送 `: keepalive` 心跳）。
+- **增量同步与实时事件流**：支持 90 天阅读进度重置墓碑（`book_read_progress_tombstones`）、HTTP `gzip` 传输压缩，以及 Komga SSE 实时事件流（同时挂载 `/sse/v1/events` 与 `/api/v1/sse/v1/events`，每 `25` 秒发送 `: keepalive` 心跳）。
 - **单篇（One-shot）兼容**：单册单篇继续保留独立的系列 ID、单卷 ID 与既有的 Komga REST 访问语义和权限校验。
 
 ## 常见客户端接入要点
 
-### Mihon（及同源扩展架构客户端）
+### Mihon（Android，及同源扩展架构客户端）
 
 1. 在 Mihon 中安装 **Komga** 扩展；
 2. 填入 MangaAlpha 服务地址与个人账号密码（HTTP Basic Auth）；
 3. 如使用公网 HTTPS 反向代理，建议在反代层配置正确透传 `Host` 与 `X-Forwarded-Proto`，且勿对 `/api/*` 启用 CDN/反代边缘缓存；
 4. 若管理员调整了你的书库白名单或个人开启/关闭了 NSFW 显示，可在 Mihon 中手动刷新目录或清空客户端图片缓存使其重新拉取。
 
-### Koharia
+### Koharia（Android）
 
 1. 在 [Koharia](https://github.com/Mister-album/Koharia) 新增 Komga 服务器，填入地址（如 `http://<服务器IP>:25600`）与账号密码或个人 API Key；
 2. 充分利用 `readingDirection` 联动自动匹配日漫右翻与条漫方向；若在墨水屏设备上运行 Koharia，可配合启用其无动画模式；
 3. 若公网经 Nginx / Caddy / NPM 反向代理接入，请按 [反向代理配置](/guide/reverse-proxy) 对 `/api/v1/sse/` 关闭缓冲并设置长读超时（如 `3600s`），避免 SSE 长连接频繁断线。
+
+### KMReader（iOS / macOS，v4.1.0+）
+
+1. 在 Apple 设备安装 **KMReader** 后新增 Komga 服务器，直接填入 MangaAlpha 根地址（如 `https://<你的域名>` 或 `http://<服务器IP>:25600`）与账号密码；
+2. `v4.1.0` 已完整打通 KMReader 的免登录前置检查、默认「自动创建 API Key」与会话握手、`On Deck` / 新入库 / 最近更新看板、根路径 `/sse/v1/events`、以及 `isNot` 与 `releaseDate` 筛选条件；
+3. ::: tip 同域名切换后端提醒
+   若之前在同一域名或地址下连接过其他 Komga 实例（例如从原版 Komga 切换至 MangaAlpha），建议在 KMReader 中**先删除旧服务器连接再重新添加**，以免客户端残留的旧本地缓存与书目 ID 串库或导致增量同步异常。
+   :::
 
 ### 其他标准 Komga REST v1/v2 客户端
 
