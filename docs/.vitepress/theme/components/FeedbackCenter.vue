@@ -46,6 +46,20 @@ interface BadgeItem {
   tier: number
   iconKey: string
   awardedAt?: string
+  isFeatured?: boolean
+}
+
+interface BadgeCatalogItem {
+  slug: string
+  nameZh: string
+  nameEn: string
+  descriptionZh: string
+  category: 'feedback' | 'hardware' | 'contribution' | 'special'
+  tier: number
+  iconKey: string
+  ruleType: 'auto_threshold' | 'auto_condition' | 'manual_grant'
+  targetMetric?: string
+  targetCount?: number
 }
 
 interface AttachmentItem {
@@ -108,6 +122,10 @@ const turnstileSiteKey = ref('')
 const user = ref<UserProfile | null>(null)
 const activeCode = ref<ActiveCodeInfo | null>(null)
 const badges = ref<BadgeItem[]>([])
+const featuredBadgeSlug = ref<string | null>(null)
+const badgeCatalog = ref<BadgeCatalogItem[]>([])
+const showBadgeCatalog = ref(false)
+const badgeSwitching = ref('')
 const submissions = ref<SubmissionItem[]>([])
 const errorMsg = ref('')
 const infoMsg = ref('')
@@ -168,7 +186,7 @@ function fmtBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(2)} MiB`
 }
 
-function badgeMonogram(b: BadgeItem): string {
+function badgeMonogram(b: { slug: string; iconKey: string }): string {
   if (b.slug === 'maintainer' || b.iconKey === 'maintainer') return 'M'
   if (b.slug === 'code_contributor' || b.iconKey === 'contributor') return 'C'
   return ''
@@ -185,12 +203,75 @@ function badgeIcon(key: string): string {
   return m[key] || '🏅'
 }
 
-function badgeTierClass(b: BadgeItem): string {
+function badgeTierClass(b: { slug: string; tier: number }): string {
   if (b.slug === 'maintainer' || b.tier >= 4) return 'is-maintainer'
   if (b.slug === 'code_contributor') return 'is-contributor'
   if (b.tier === 3) return 'is-gold'
   if (b.tier === 2) return 'is-silver'
   return 'is-bronze'
+}
+
+const ownedBadgeMap = computed(() => {
+  const map = new Map<string, BadgeItem>()
+  for (const b of badges.value) {
+    map.set(b.slug, b)
+  }
+  return map
+})
+
+const featuredBadge = computed<BadgeItem | null>(() => {
+  if (badges.value.length === 0) return null
+  if (featuredBadgeSlug.value) {
+    const matched = badges.value.find((b) => b.slug === featuredBadgeSlug.value)
+    if (matched) return matched
+  }
+  const flagged = badges.value.find((b) => b.isFeatured)
+  return flagged || badges.value[0] || null
+})
+
+function badgeProgress(item: BadgeCatalogItem): { text: string; pct: number | null } {
+  if (item.targetMetric === 'adopted_count' && item.targetCount && item.targetCount > 0) {
+    const cur = user.value?.adoptedCount ?? 0
+    const clamped = Math.min(cur, item.targetCount)
+    return {
+      text: `当前进度：${clamped} / ${item.targetCount} 条已采纳反馈`,
+      pct: Math.round((clamped / item.targetCount) * 100),
+    }
+  }
+  if (item.ruleType === 'auto_condition') {
+    return { text: '达成方式：提交含墨水屏硬件探测快照的反馈并获采纳', pct: null }
+  }
+  return { text: '达成方式：贡献代码 PR 或官方文档改进后由维护者授予', pct: null }
+}
+
+async function selectFeaturedBadge(slug: string) {
+  if (badgeSwitching.value || !ownedBadgeMap.value.has(slug)) return
+  if (featuredBadge.value?.slug === slug) return
+  badgeSwitching.value = slug
+  errorMsg.value = ''
+  infoMsg.value = ''
+  try {
+    const resp = await fetch(`${API_BASE}/me/featured-badge`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ badgeSlug: slug }),
+    })
+    const data = await resp.json()
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.message || '切换展示徽章失败')
+    }
+    if (Array.isArray(data.badges)) {
+      badges.value = data.badges
+    }
+    featuredBadgeSlug.value = data.featuredBadgeSlug || slug
+    const picked = ownedBadgeMap.value.get(slug)
+    infoMsg.value = picked ? `已将「${picked.nameZh}」设为展示徽章。` : '展示徽章已更新。'
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '切换展示徽章失败'
+  } finally {
+    badgeSwitching.value = ''
+  }
 }
 
 async function fetchMe() {
@@ -211,11 +292,16 @@ async function fetchMe() {
       user.value = data.user
       activeCode.value = data.activeCode || null
       badges.value = Array.isArray(data.badges) ? data.badges : []
+      featuredBadgeSlug.value = data.featuredBadgeSlug || badges.value[0]?.slug || null
+      badgeCatalog.value = Array.isArray(data.badgeCatalog) ? data.badgeCatalog : []
       submissions.value = Array.isArray(data.submissions) ? data.submissions : []
     } else {
       user.value = null
       activeCode.value = null
       badges.value = []
+      featuredBadgeSlug.value = null
+      badgeCatalog.value = []
+      showBadgeCatalog.value = false
       submissions.value = []
     }
   } catch (err) {
@@ -494,7 +580,18 @@ onBeforeUnmount(() => {
             <div>
               <div class="ma-fb-user-name">
                 <strong>@{{ user.githubLogin }}</strong>
-                <span :class="['ma-fb-pill', user.tier === 'regular' ? 'pill-ok' : 'pill-warn']">
+                <button
+                  v-if="featuredBadge"
+                  type="button"
+                  :class="['ma-fb-badge-chip', 'ma-fb-badge-inline', badgeTierClass(featuredBadge)]"
+                  :title="`${featuredBadge.descriptionZh}（点击查看全部成就）`"
+                  @click="showBadgeCatalog = !showBadgeCatalog"
+                >
+                  <span v-if="badgeMonogram(featuredBadge)" class="ma-fb-badge-mono">{{ badgeMonogram(featuredBadge) }}</span>
+                  <span v-else>{{ badgeIcon(featuredBadge.iconKey) }}</span>
+                  <span>{{ featuredBadge.nameZh }}</span>
+                </button>
+                <span v-else :class="['ma-fb-pill', user.tier === 'regular' ? 'pill-ok' : 'pill-warn']">
                   {{ user.tier === 'regular' ? '正式用户' : '新手观察期' }}
                 </span>
                 <span v-if="user.status === 'banned'" class="ma-fb-pill pill-err">已受限</span>
@@ -527,23 +624,104 @@ onBeforeUnmount(() => {
             <span class="k">排队 / 排查中</span>
             <strong class="v">{{ user.activePending }} / {{ user.limits.maxPending }}</strong>
           </div>
-          <div class="ma-fb-kpi">
-            <span class="k">已获勋章</span>
-            <strong class="v">{{ badges.length }}</strong>
-          </div>
+          <button
+            type="button"
+            class="ma-fb-kpi ma-fb-kpi-btn"
+            :aria-expanded="showBadgeCatalog"
+            @click="showBadgeCatalog = !showBadgeCatalog"
+          >
+            <span class="ma-fb-kpi-head">
+              <span class="k">已获勋章</span>
+              <span class="ma-fb-kpi-toggle">{{ showBadgeCatalog ? '收起 ▴' : '全部成就 ▾' }}</span>
+            </span>
+            <strong class="v">
+              {{ badges.length }}<span v-if="badgeCatalog.length" class="ma-fb-kpi-total"> / {{ badgeCatalog.length }}</span>
+            </strong>
+          </button>
         </div>
 
-        <div v-if="badges.length" class="ma-fb-badges">
-          <span
+        <div v-if="badges.length >= 2 && !showBadgeCatalog" class="ma-fb-badges">
+          <span class="ma-fb-badges-label">切换展示徽章：</span>
+          <button
             v-for="b in badges"
             :key="b.slug"
-            :class="['ma-fb-badge-chip', badgeTierClass(b)]"
-            :title="b.descriptionZh"
+            type="button"
+            :class="[
+              'ma-fb-badge-chip',
+              'ma-fb-badge-pick',
+              badgeTierClass(b),
+              { 'is-selected': featuredBadge?.slug === b.slug },
+            ]"
+            :disabled="Boolean(badgeSwitching)"
+            :title="featuredBadge?.slug === b.slug ? `${b.descriptionZh}（当前展示中）` : `${b.descriptionZh}（点击设为展示徽章）`"
+            @click="selectFeaturedBadge(b.slug)"
           >
             <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
             <span v-else>{{ badgeIcon(b.iconKey) }}</span>
             <span>{{ b.nameZh }}</span>
-          </span>
+            <span v-if="featuredBadge?.slug === b.slug" class="ma-fb-badge-check" aria-label="当前展示">✓</span>
+          </button>
+        </div>
+
+        <div v-if="showBadgeCatalog && badgeCatalog.length" class="ma-fb-catalog">
+          <div class="ma-fb-catalog-head">
+            <div>
+              <strong>社区成就图鉴</strong>
+              <span class="ma-fb-catalog-sub">点击已解锁的成就即可设为用户名旁边的展示徽章</span>
+            </div>
+            <button type="button" class="ma-fb-btn ma-fb-btn-sm" @click="showBadgeCatalog = false">
+              收起
+            </button>
+          </div>
+          <div class="ma-fb-catalog-grid">
+            <div
+              v-for="item in badgeCatalog"
+              :key="item.slug"
+              :class="[
+                'ma-fb-cat-card',
+                badgeTierClass(item),
+                {
+                  'is-unlocked': ownedBadgeMap.has(item.slug),
+                  'is-locked': !ownedBadgeMap.has(item.slug),
+                  'is-selected': featuredBadge?.slug === item.slug,
+                },
+              ]"
+            >
+              <div class="ma-fb-cat-top">
+                <span :class="['ma-fb-badge-chip', badgeTierClass(item), { 'is-muted': !ownedBadgeMap.has(item.slug) }]">
+                  <span v-if="badgeMonogram(item)" class="ma-fb-badge-mono">{{ badgeMonogram(item) }}</span>
+                  <span v-else>{{ badgeIcon(item.iconKey) }}</span>
+                  <span>{{ item.nameZh }}</span>
+                </span>
+                <button
+                  v-if="ownedBadgeMap.has(item.slug)"
+                  type="button"
+                  :class="['ma-fb-cat-pick', { 'is-active': featuredBadge?.slug === item.slug }]"
+                  :disabled="Boolean(badgeSwitching) || featuredBadge?.slug === item.slug"
+                  @click="selectFeaturedBadge(item.slug)"
+                >
+                  {{
+                    badgeSwitching === item.slug
+                      ? '保存中…'
+                      : featuredBadge?.slug === item.slug
+                        ? '✓ 展示中'
+                        : '设为展示'
+                  }}
+                </button>
+                <span v-else class="ma-fb-cat-lock">未解锁</span>
+              </div>
+              <p class="ma-fb-cat-desc">{{ item.descriptionZh }}</p>
+              <div v-if="ownedBadgeMap.has(item.slug)" class="ma-fb-cat-meta">
+                解锁于 {{ fmtTime(ownedBadgeMap.get(item.slug)?.awardedAt) }}
+              </div>
+              <div v-else class="ma-fb-cat-progress">
+                <span>{{ badgeProgress(item).text }}</span>
+                <div v-if="badgeProgress(item).pct !== null" class="ma-fb-cat-bar">
+                  <div class="ma-fb-cat-bar-fill" :style="{ width: `${badgeProgress(item).pct}%` }"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -920,11 +1098,40 @@ onBeforeUnmount(() => {
 .ma-fb-kpi .v.accent {
   color: var(--vp-c-brand-1);
 }
+.ma-fb-kpi-btn {
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.ma-fb-kpi-btn:hover {
+  border-color: var(--vp-c-brand-1);
+}
+.ma-fb-kpi-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.ma-fb-kpi-toggle {
+  font-size: 11.5px;
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+}
+.ma-fb-kpi-total {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+}
 .ma-fb-badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 12px;
+}
+.ma-fb-badges-label {
+  font-size: 12px;
+  color: var(--vp-c-text-2);
 }
 .ma-fb-badge-chip {
   display: inline-flex;
@@ -937,6 +1144,134 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
+}
+.ma-fb-badge-inline {
+  padding: 2px 10px 2px 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.15s;
+}
+.ma-fb-badge-inline:hover {
+  box-shadow: 0 0 0 2px var(--vp-c-brand-soft);
+}
+.ma-fb-badge-pick {
+  cursor: pointer;
+  transition: box-shadow 0.15s, opacity 0.15s;
+}
+.ma-fb-badge-pick:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--vp-c-brand-soft);
+}
+.ma-fb-badge-pick.is-selected {
+  box-shadow: 0 0 0 2px var(--vp-c-brand-1);
+}
+.ma-fb-badge-check {
+  font-size: 11px;
+  color: var(--vp-c-brand-1);
+}
+.ma-fb-badge-chip.is-muted {
+  filter: grayscale(0.75);
+  opacity: 0.72;
+}
+.ma-fb-catalog {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+.ma-fb-catalog-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ma-fb-catalog-sub {
+  margin-left: 8px;
+  font-size: 12.5px;
+  color: var(--vp-c-text-2);
+}
+.ma-fb-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  gap: 10px;
+}
+.ma-fb-cat-card {
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ma-fb-cat-card.is-selected {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 1px var(--vp-c-brand-1);
+}
+.ma-fb-cat-card.is-locked {
+  opacity: 0.78;
+  border-style: dashed;
+}
+.ma-fb-cat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ma-fb-cat-pick {
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ma-fb-cat-pick:hover:not(:disabled) {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+.ma-fb-cat-pick.is-active {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+  cursor: default;
+}
+.ma-fb-cat-lock {
+  font-size: 11.5px;
+  color: var(--vp-c-text-3);
+  white-space: nowrap;
+}
+.ma-fb-cat-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--vp-c-text-2);
+  line-height: 1.5;
+}
+.ma-fb-cat-meta {
+  font-size: 11.5px;
+  color: var(--vp-c-text-3);
+}
+.ma-fb-cat-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--vp-c-text-2);
+}
+.ma-fb-cat-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--vp-c-default-soft);
+  overflow: hidden;
+}
+.ma-fb-cat-bar-fill {
+  height: 100%;
+  background: var(--vp-c-brand-1);
+  border-radius: 999px;
+  transition: width 0.2s;
 }
 .ma-fb-badge-mono {
   display: inline-flex;
