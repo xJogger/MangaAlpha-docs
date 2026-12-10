@@ -361,6 +361,12 @@ async function copyFreshCode() {
   }
 }
 
+function startGithubLogin() {
+  if (typeof window !== 'undefined') {
+    window.location.assign(`${API_BASE}/oauth/start`)
+  }
+}
+
 async function logout() {
   busy.value = true
   try {
@@ -429,9 +435,9 @@ onBeforeUnmount(() => {
           </p>
         </div>
         <div class="ma-fb-hero-actions">
-          <a class="ma-fb-btn ma-fb-btn-primary" href="/api/feedback/v1/oauth/start">
+          <button type="button" class="ma-fb-btn ma-fb-btn-primary" @click="startGithubLogin">
             使用 GitHub 登录
-          </a>
+          </button>
           <a
             class="ma-fb-btn"
             href="https://github.com/xJogger/MangaAlpha/issues/new?template=feature_request.yml"
@@ -685,6 +691,9 @@ onBeforeUnmount(() => {
                 <a
                   v-if="item.hasDiagnostics"
                   :href="`${API_BASE}/me/submissions/${item.id}/diagnostics`"
+                  download
+                  target="_blank"
+                  rel="noopener noreferrer external"
                   class="ma-fb-btn ma-fb-btn-sm"
                 >
                   下载当时附带的脱敏诊断包（{{ fmtBytes(item.diagGzBytes) }}）
