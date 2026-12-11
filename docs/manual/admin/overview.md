@@ -53,7 +53,7 @@ description: MangaAlpha 管理后台（/admin）的版本与数据目录概览�
 3. **原子替换与参数透传**：Windows 与 Linux/macOS 自更新重启时，自动锁定并透传当前进程已解析的 `--data-dir` 参数，确保升级重启后仍挂载同一数据目录（Windows 老用户若沿用 `%LOCALAPPDATA%\fake-komga-115\data` 旧库亦不会切库）。
 
 ::: tip 容器与升级建议
-Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.2.0`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
+Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.3.0`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
 :::
 
 ## 官方反馈中心与脱敏诊断日志
@@ -67,7 +67,7 @@ Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.2.0`，旧镜
 
 MangaAlpha 内置全平台脱敏诊断系统（`internal/diagnostics`），用于在故障排查时提供干净、可分享的运行上下文。
 
-- **存储与轮转**：按白名单记录关键运行事件，以结构化格式在本地 `<DataDir>/diagnostics/` 目录限量轮转保存，**不会自动上传至任何外部服务器**。
+- **存储与轮转**：按白名单记录关键运行事件，以结构化格式在本地 `<DataDir>/diagnostics/` 目录限量轮转保存，**不会自动上传至任何外部服务器**。自 `v4.3.0` 起额外维护独立轮转的高优先级告警舱 `alerts.jsonl` / `alerts.jsonl.1`（`2×256 KiB`），专门保底记录 `504` 数据库超时与 `500` 数据库错误，即便开启详细调试模式产生高频日志也不会冲刷丢失关键报错。
 - **覆盖组件与阶段**：涵盖存储源扫描、归档解码与解密、WebDAV 请求、Bangumi 刮削与同步、扩展元数据中心（`extmeta_repo`、`extmeta_sync`、`extmeta_cover`）、版本更新检测与启动失败诊断。
 - **详细排障模式**：可在后台开关详细诊断模式，故障复现后导出脱敏诊断报告或一键清空历史事件。
 - **强制隐私脱敏**：输出与落盘前自动过滤完整 URL、账号凭据、Access/Refresh Token、Session Cookie、API Key、短期 `downurl`、原始 IP 与私人文件路径。错误分类器 `ClassifyError` 在分类前会先剥离 URL，避免文件名误触发分类误判。

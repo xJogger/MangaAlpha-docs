@@ -7,14 +7,15 @@ description: MangaAlpha 官方 Android 客户端（io.github.xjogger.mangaalpha�
 
 <PageMetaBar role="所有用户" entry="Android 客户端 (io.github.xjogger.mangaalpha)" since="v3.6.0" />
 
-MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64 手机、平板与开放式 Android 墨水屏设备**，应用包名为 `io.github.xjogger.mangaalpha`。
+MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个独立共存的签名版本（同签名证书、不同包名，可同机并存）：
 
-- **获取安装包**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 下载官方签名包 `mangaalpha-arm64.apk`（`v4.2.0` 正式版 `versionCode=4020099`）；开发分支的签名预览包可从 **Android APK preview** 工作流的 `mangaalpha-android-signed` 工件解压取得（预览包末两位为 `99`、`versionCode` 低于同版本正式包，使用同一签名证书）。
-- **覆盖升级与数据保留**：使用相同包名、相同签名证书且 `versionCode` 更高的 APK 可直接覆盖安装并保留已选模式、远端地址与本机书库数据（卸载会清除应用内部数据库、缓存与设置；旧版 Fake Komga 115 调试版使用不同包名与独立数据目录）。正式包仅包含 `arm64-v8a` 原生库并校验 `16 KB` ELF 页对齐；调试版含 `fk115-debug.aar` 时支持 `arm64-v8a` 与 `x86_64` 双架构与 Roborazzi 截图对比度单测。
+- **标准版（`mangaalpha-arm64.apk`，`io.github.xjogger.mangaalpha`）**：面向 **Android 8.0+（`minSdk 26`）ARM64** 手机与平板（`v4.3.0` 正式版 `versionCode=4030099`）。全新安装默认直入远端连接网页书架 + 原生阅读器，可在「手机端设置」随时切换至**本机内嵌服务模式**或**电纸书模式**；旧版服务器模式原地覆盖升级自动保留原运行模式。
+- **独立墨水屏专版（`mangaalpha-eink.apk`，`io.github.xjogger.mangaalpha.eink`）**：面向开放式 Android 墨水屏设备，向下兼容 **Android 6.0+（`minSdk 23`）** 及 **`arm64-v8a` + `armeabi-v7a` 双架构**（`v4.3.0` 正式版 `versionCode=4030099`）。**物理级零 WebView、零内嵌 Go 服务**，全套书架、详情与设置采用纯黑白（`#000000`/`#FFFFFF`）无动画分页原生界面与高对比纯黑白图标，内置 Let's Encrypt `ISRG Root X1/X2` 根证书与按源 TOFU 自签证书钉扎、VeraDroid 硬件全刷、免 ADB 硬件水波纹探测及专版独立自更新。
+- **获取安装包与覆盖升级**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 按需下载对应正式签名包；同风味、同签名且 `versionCode` 更高的 APK 可直接覆盖升级并保留全部数据与设置（卸载会清除应用内部数据）。正式包均校验 `16 KB` ELF 页对齐。
 
-## 运行架构与首次三选一引导（v3.7.0）
+## 运行架构与模式切换（v4.3.0 精简）
 
-客户端明确区分 **远端连接** 与 **本机内嵌服务** 两种运行架构。首次启动提供三选一引导，之后可随时在「手机端设置」切换模式或修改服务端地址：
+标准版客户端区分 **远端连接** 与 **本机内嵌服务** 两种运行架构。`v4.3.0` 起新装默认直入远端连接阅读器模式，以下全部模式均可随时在「手机端设置」切换（独立墨水屏专版固定采用纯黑白原生远端连接，无 WebView 与本机服务负担）：
 
 | 启动模式 | 所属架构 | 适用设备与场景 | 核心行为 |
 | --- | --- | --- | --- |
@@ -42,7 +43,7 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - **6 种阅读模式与 6 种缩放方式**：
   - 阅读模式：默认、从左向右、从右向左、纵向分页、无缝条漫、连续纵向（严格按「单系列手动覆盖 > 服务端显式方向 > 全局默认/自动条漫」优先级生效）。
   - 缩放方式：适应屏幕、拉伸填满、适应宽度、适应高度、原始大小、智能适应；起始位置支持自动、靠左、靠右或居中；支持横屏缩放、点击优先平移、自动裁切白边、宽幅双页拆分与旋转适配、平板/横屏双页并排（含首页单页切换）。
-- **`stb_image_resize2` 4 档抗摩尔纹重采样（v3.6.2+）**：通过 NDK 引入官方 MIT `stb_image_resize2.h` v2.51（`libmangaresample.so`，满足 16 KB ELF 页对齐与 `zipalign -P 16`），在分页 1x 适配与条漫分片渲染路径提供高质量 1:1 显示像素降采样（双指放大平滑无缝交接 SSIV 原图区域解码），支持 4 档采样：**Mitchell（默认）**、**区域平均**、**Catmull-Rom** 与 **Lanczos3**。
+- **双端统一抗撞网、NeeView 全套滤镜与气泡点选放大镜（v4.3.0+）**：在原有 `stb_image_resize2` 降采样基础上升级为与网页端黄金向量对拍的**三层正交漫画滤镜引擎**（空间层 5 档抗摩尔纹 + 去网纹 + USM 锐化 → 颜色层色阶/亮对比/饱和度/色相/反色/单色，Android 13+ 走 AGSL 硬件加速、全版本兜底纯 C++17 零 STL 1D/33³ 四面体 3D LUT → 视口层），颜色调整零二次拉流；并同步内置零隐式拉流的**漫画气泡点选放大镜**（纯 C++17 经典 CV 检测，复用当前已解码显示位图，点击/长按气泡即可就地弹出清晰放大卡片并支持翻页切步）。
 - **`/load-status` 实时进度与通道优化**：开书与慢加载单页接入 `/api/v1/books/{id}/load-status[?page=N]` 轮询与 OkHttp 真实字节进度回调，实时展示数据来源、当前阶段与已下载字节/百分比；拆分为高优可见页与低优后台预取通道，翻页或拖动进度条立即取消过时预取；前台可见页遇到瞬态 `502`/`503` 时后台静默自动重试 1 次。
 - **色彩滤镜、亮度与解码支持**：支持 `-75% ~ 100%` 自定义亮度（负值使用暗色遮罩）、RGBA 四通道滤镜（6 种混合模式）、灰度与反色（打开「色彩滤镜」页签时自动取消背景遮罩以便实时预览）。原生解码支持 JPEG、PNG、GIF、WebP、AVIF、HEIF 与 JXL 并支持分块渲染，加密归档可弹窗输入解锁密码。
 - **长按 `/raw` 无损操作与省流联动**：长按页面弹出操作表（保存到相册、分享图片、复制到剪贴板、管理员设为本卷封面），保存、分享与复制**始终请求 `/api/v1/books/{id}/pages/{page}/raw` 获取无损原图**。阅读器设置联动账号省流开关（`1280px` / JPEG 75%；全服强制省流时锁定）；在远端连接模式下，当单页加载耗时超过 `3.5s` 且大小不小于 `1.5 MiB` 时，提示为当前卷临时开启省流模式。非电纸书模式下可随时切回内置网页阅读器；常规模式原生设置保存在账号级 `android.reader.*`（`android.reader.global` / `android.reader.series.<seriesID>`）命名空间。
@@ -96,6 +97,7 @@ MangaAlpha 官方 Android 客户端支持 **Android 8.0 及以上版本的 ARM64
 - [电纸书模式账号设置](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [存储源管理](/manual/admin/sources)
+- [v4.3.0 更新日志](/changelog/v4.3.0)
 - [v4.2.0 更新日志](/changelog/v4.2.0)
 - [v4.1.0 更新日志](/changelog/v4.1.0)
 - [v4.0.0 更新日志](/changelog/v4.0.0)

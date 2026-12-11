@@ -17,8 +17,8 @@ hero:
       text: 快速开始
       link: /guide/overview
     - theme: alt
-      text: 下载 v4.2.0
-      link: https://github.com/xJogger/MangaAlpha/releases/tag/v4.2.0
+      text: 下载 v4.3.0
+      link: https://github.com/xJogger/MangaAlpha/releases/tag/v4.3.0
     - theme: alt
       text: GitHub 仓库
       link: https://github.com/xJogger/MangaAlpha
@@ -40,8 +40,8 @@ features:
     details: 内置零滚动纯黑白 /eink 分页壳与按账号设备登记；支持 Kobo 原生无线书库同步（19 款 KCC 预设与纯 Go KePub 转换）及 /kobo-send EPUB 推送，亦兼容 KOReader OPDS-PSE。
     link: /manual/account/kobo-sync
     linkText: 配置 Kobo 与电纸书
-  - title: 官方 Android 与 Mihon 原生阅读器
-    details: 同一官方 APK 提供电纸书（远程）、阅读器（远程）与服务器 + 阅读器（本机 SAF / 115 / WebDAV）三选一模式，内置 Mihon v0.21.3 原生阅读器与硬件 EPD 全刷，并兼容 Koharia（Android）、Mihon（Android）与 KMReader（iOS / macOS）。
+  - title: 官方 Android 双版与原生阅读器
+    details: 提供标准版（Android 8.0+，新装直入网页壳 + 原生阅读器，可在设置切换本机服务/电纸书模式）与独立纯黑白墨水屏专版（Android 6.0+ 零 WebView），双端同步配备抗撞网、NeeView 全套滤镜、气泡放大镜与硬件 EPD 全刷。
     link: /clients/android
     linkText: 查看客户端指南
   - title: 多用户分权与 AI Agent 接口
@@ -74,12 +74,12 @@ docker run -d \
   -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.2.0
+  xjogger/mangaalpha:v4.3.0
 ```
 
 ### 二进制直接运行（Windows / Linux / macOS）
 
-从 [v4.2.0 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.2.0) 下载对应平台归档并解压：
+从 [v4.3.0 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.3.0) 下载对应平台归档并解压：
 
 ::: code-group
 
@@ -90,7 +90,7 @@ chmod +x mangaalpha
 ```
 
 ```powershell [Windows]
-# 解压 mangaalpha_v4.2.0_windows_amd64.zip 后双击运行 mangaalpha.exe
+# 解压 mangaalpha_v4.3.0_windows_amd64.zip 后双击运行 mangaalpha.exe
 # 默认优先使用同目录 <exeDir>\data 存放数据库与缓存，自动打开浏览器并常驻系统托盘
 # 若需无托盘命令行运行：
 .\mangaalpha.exe --no-tray
@@ -113,4 +113,4 @@ MangaAlpha 默认监听 HTTP `25600` 端口。若需从公网访问，请务必�
 | **个人中心与墨水屏** | 账号偏好与 NSFW 边界、三态省流、Bangumi 追踪、`/eink` 壳与 Kobo 无线同步 | [个人中心](/manual/account/profile-and-nsfw) · [电纸书模式](/manual/account/eink-mode) · [Kobo 同步](/manual/account/kobo-sync) |
 | **客户端与多端生态** | 官方 Android 三模式客户端、Kobo、KOReader OPDS-PSE 与第三方 Komga 客户端 | [官方 Android 客户端](/clients/android) · [Kobo 专题](/clients/kobo) · [电纸书与 OPDS](/clients/eink-and-opds) |
 | **后台管理与技术参考** | CLI 参数与环境变量、系统架构、安全模型、元数据市场规范与 AI Agent 接口 | [CLI 与环境变量](/reference/cli-and-env) · [系统架构](/reference/architecture) · [Agent API](/reference/agent-api) |
-| **版本说明与社区反馈** | `v4.2.0` 完整变更与迁移说明、历史大版本演进与官方反馈中心 | [v4.2.0 发布说明](/changelog/v4.2.0) · [版本更新历史](/changelog/history) · [官方反馈中心](/feedback) |
+| **版本说明与社区反馈** | `v4.3.0` 完整变更与迁移说明、历史大版本演进与官方反馈中心 | [v4.3.0 发布说明](/changelog/v4.3.0) · [版本更新历史](/changelog/history) · [官方反馈中心](/feedback) |
