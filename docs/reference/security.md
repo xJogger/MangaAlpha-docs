@@ -14,7 +14,7 @@ MangaAlpha 默认服务于局域网与家庭/个人场景；如需暴露至公�
 - **首次初始化强制设密**：新安装或从 `v1.x` 升级后首次启动，若数据库尚未完成主管理员初始化（`HasAdmin = false`），所有业务页面重定向至 `/setup`，接口返回 `401 SETUP_REQUIRED`（仅放行 `GET /health`、`/setup`、公开静态资源与 `POST /api/v1/claim`）。初始化完成后 `/setup` 与 `/api/v1/claim` **永久锁定**。公网无人值守部署可在首次启动前设置 `FK115_ADMIN_USERNAME` + `FK115_ADMIN_PASSWORD` 直接完成预设并锁定，消除抢注窗口。
 - **1 主管理员 + N 普通用户**：禁止公开自助注册与普通用户自行改名。所有后台管理接口、存储源/元数据写操作、任务/诊断接口、明文加密密码本查看、Kobo 转换队列（`/admin/api/kobo/queue`）、系统参数配置及 `/api/agent/v1/*` 均由 `requireAdmin` 强制拦截返回 `403`。
 - **严格隔离（`UserScope`）**：按用户分配书库白名单（空白名单 strict fail-closed 返回空结果），隔离每名用户的阅读进度、90 天进度重置墓碑、历史时间线、收藏夹、阅读列表、电纸书设备登记、Kobo 设备与上传配额、阅读器配置、API Key 及 Bangumi 追踪状态。
-- **防切号错写与同源架构**：SPA 与内置网页阅读器写请求附带 `X-FK115-User-Id` 校验防同一浏览器切号后错写数据；内置书架与网页阅读器同源托管于同一端口，**已移除 `v1.x` 外部跨域 CORS 白名单**。
+- **防切号错写、Beacon 三重锁与同源架构**：SPA 与内置网页阅读器写请求附带 `X-FK115-User-Id` 校验防同一浏览器切号后错写数据；`v4.4.0` 新增的关页进度同步端点 `POST /api/v1/books/{bookID}/read-progress/beacon?u=<uid>` 叠加**三重安全与一致性锁**（同源 CSRF 校验、强制 `?u` 与当前登录用户一致否则返回 `409` 防多号串写、`16 KiB` 载荷上限与 `book_progress_write_order` 单调写序防迟到旧请求倒灌）；内置书架与网页阅读器同源托管于同一端口，**已移除 `v1.x` 外部跨域 CORS 白名单**。
 
 ## 2. 密码、凭据哈希与传输防护
 
@@ -58,7 +58,7 @@ MangaAlpha 默认服务于局域网与家庭/个人场景；如需暴露至公�
 
 - **本地凭据边界**：115 Access/Refresh Token、短期 `downurl`、WebDAV 密码、Bangumi OAuth/PAT 与加密归档密码保存在本地 SQLite 中（权限 `0600`）。普通 GET 管理接口（如 `/admin/api/settings`）与诊断导出绝不返回凭据原文；加密归档明文密码本仅主管理员可查看与清空；服务端日志不记录 Token、密码、Cookie、API Key 或完整 `downurl`。
 - **严禁提交或泄露的文件**：`data/` 目录（含 SQLite、Bangumi/扩展索引、Sidecar、`kobo-cache/`、`kobo-uploads/`、缓存、封面与日志）、`user_info*`、`.env*`、各类 Token/密钥/Kobo 同步链接、包含私人漫画目录名的调试输出以及 Android 签名私钥与密码。
-- **全链路脱敏输出**：全平台诊断日志（`<DataDir>/diagnostics/`）、Agent 只读扩展源/候选 DTO、社区映射包导出（剥离控制字符、URL Scheme、本地盘符/UNC/Unix 路径、IPv4/IPv6、JWT 与凭据关键字，默认排除 NSFW 与隐藏书库）及 Agent Issue 草稿均强制执行脱敏规范。
+- **全链路脱敏输出**：全平台诊断日志（`<DataDir>/diagnostics/`，含 `v4.4.0` 加固的双斜杠 `/kobo/` 令牌路径与公网 IPv6 地址掩码）、Agent 只读扩展源/候选 DTO、社区映射包导出（剥离控制字符、URL Scheme、本地盘符/UNC/Unix 路径、IPv4/IPv6、JWT 与凭据关键字，默认排除 NSFW 与隐藏书库）及 Agent Issue 草稿均强制执行脱敏规范。
 
 ## 7. 安全漏洞私下反馈渠道
 

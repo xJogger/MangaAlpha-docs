@@ -23,10 +23,14 @@ func NormalizeLowBandwidthPolicy(policy string) string {
     }
 }
 """,
+    "source/internal/kobo/service.go": """
+const SettingAutoPreconvertEnabled = "kobo_auto_preconvert_enabled"
+""",
     "source/internal/httpserver/kobo_admin.go": """
 var koboSettingDefaults = map[string]string{
     "kobo_convert_qps": "1",
     "kobo_base_url": "",
+    kobo.SettingAutoPreconvertEnabled: "true",
 }
 """,
     "source/internal/httpserver/low_bandwidth.go": """
@@ -75,6 +79,7 @@ var defaultTrustedProxyCIDRs = []string{"127.0.0.0/8"}
 | `max_page_size` | `104857600` | 字节 | Page |
 | `kobo_convert_qps` | `1` | QPS | Kobo |
 | `kobo_base_url` | `""` | URL | Kobo |
+| `kobo_auto_preconvert_enabled` | `true` | 布尔 | Kobo |
 | `low_bandwidth_policy` | `"off"` | `off` \\| `default_on` \\| `force_on` | Policy |
 
 | 策略 | 用户端 | 服务端 |

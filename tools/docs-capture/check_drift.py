@@ -65,10 +65,34 @@ def keyed_table(markdown, prefix, columns):
     return values
 
 
-def go_map(text, name):
+def go_string_constants(repo, package_dir, qualifier):
+    constants = {}
+    root = repo / package_dir
+    if not root.is_dir():
+        return constants
+    for path in sorted(root.glob("*.go")):
+        if path.name.endswith("_test.go"):
+            continue
+        text = GO_COMMENT_OR_STRING.sub(lambda match: match[1] or " ", path.read_text(encoding="utf-8"))
+        for name, value in re.findall(rf"\b([A-Z]\w*)\s*=\s*({GO_STRING})", text):
+            constants[f"{qualifier}.{name}"] = literal(value)
+    return constants
+
+
+def go_map(text, name, constants=None):
     body = find(rf"\b{name}\s*(?::=|=)\s*map\[string\]string\s*\{{([^}}]*)\}}", text, name)
-    return {literal(key): literal(value)
-            for key, value in re.findall(rf"({GO_STRING})\s*:\s*({GO_STRING})", body)}
+    constants = constants or {}
+    entries = {}
+    key_pat = rf"(?:{GO_STRING}|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)"
+    for raw_key, raw_value in re.findall(rf"({key_pat})\s*:\s*({GO_STRING})", body):
+        if re.fullmatch(GO_STRING, raw_key):
+            key = literal(raw_key)
+        elif raw_key in constants:
+            key = constants[raw_key]
+        else:
+            raise ValueError(f"could not resolve constant key {raw_key} in {name}")
+        entries[key] = literal(raw_value)
+    return entries
 
 
 def go_arguments(text, start):
@@ -140,7 +164,9 @@ def check_settings(repo, markdown, report):
     if not defaults:
         raise ValueError("no user-facing database defaults found in ensureDefaults")
 
-    kobo = go_map(source(repo, "internal/httpserver/kobo_admin.go"), "koboSettingDefaults")
+    kobo_constants = go_string_constants(repo, "internal/kobo", "kobo")
+    kobo = go_map(source(repo, "internal/httpserver/kobo_admin.go"), "koboSettingDefaults",
+                  constants=kobo_constants)
     if not kobo:
         raise ValueError("no Kobo settings found in koboSettingDefaults")
     bandwidth = source(repo, "internal/database/low_bandwidth.go")

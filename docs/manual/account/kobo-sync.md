@@ -62,7 +62,7 @@ MangaAlpha `v3.7.0+` 内置纯 Go Kobo 无线书库同步与个人电子书推�
 
 ### 5. 纯 Go KePub 转换引擎与拆页进度双向映射
 
-- **零隐式拆包与按需转换**：计算同步清单时绝不拆包；仅当用户点击列表上的 **「预先转换」** 或 Kobo 实际下载某本漫画时，后台 `internal/kobo` 才会以纯 Go 将 ZIP / RAR 或 PDF（调用 `RenderPDFPages` 批量渲染）按设备参数处理并打包为定版 KePub。
+- **零隐式拆包与滑窗预转换（v4.4.0 升级）**：浏览列表与只读同步时绝不拆包；当用户往 Kobo 关联收藏夹/阅读列表加书、Kobo 上报读完当前卷（默认启用 `kobo_auto_preconvert_enabled`，按未读优先自动预转前 `10` 卷，严格控制在缓存上限 `50%` 以内且为首卷保底），或用户手动点击「预先转换」/ Kobo 实际下载某本漫画时，后台 `internal/kobo` 以纯 Go 将 ZIP / RAR 或 PDF（调用 `RenderPDFPages` 批量渲染）按设备参数处理并封装为 **EPUB3 固定版式（EPUB3FL / `pre-paginated`）** KePub，实现满屏无白边阅读，并向 Kobo 书架同步完整系列（Series）与卷号元数据。
 - **队列与缓存**：后台默认按 **`1 QPS`**（`kobo_convert_qps=1`）队列处理预转换；设备在线下载触发转换时可**即时提权抢占**；成品缓存于 `<DataDir>/kobo-cache/`，按 **`10 GiB`**（`kobo_cache_max_gib=10`）LRU 自动淘汰。
 - **拆页进度双向映射（`kobo_comic_page_maps`）**：若宽幅双页在转 KePub 时被切分为左右两页，转换引擎会将原始页码与 KePub 切分页的映射关系持久化至 `kobo_comic_page_maps`，在 Kobo、网页阅读器与 Android 客户端之间精确双向换算阅读百分比、章节位置以及 `book_read_progress_tombstones` 未读重置状态。
 
@@ -83,13 +83,15 @@ MangaAlpha `v3.7.0+` 内置纯 Go Kobo 无线书库同步与个人电子书推�
 
 ## 三、相关系统配置参数（管理员后台）
 
-| 配置键 | `v3.7.0` 默认值 | 作用范围与说明 |
+| 配置键 | 当前默认值 | 作用范围与说明 |
 | --- | --- | --- |
 | `kobo_convert_qps` | `1` | 后台预转换队列每秒处理速率（实时下载可抢占） |
 | `kobo_cache_max_gib` | `10`（`GiB`） | `<DataDir>/kobo-cache/` 定版 KePub LRU 缓存容量上限 |
+| `kobo_auto_preconvert_enabled` | `true` | `v4.4.0` 起默认开启：加书或设备完读时后台自动预转未读前 `10` 卷（限缓存 `50%` 以内且首卷保底，可随时关闭） |
 | `kobo_upload_max_book_mib` | `200`（`MiB`） | `/kobo-send` 单本 EPUB 上传大小上限 |
 | `kobo_upload_user_quota_gib` | `5`（`GiB`） | `/kobo-send` 每位用户累计上传空间配额 |
 | `kobo_base_url` | 空（自动由请求头推断） | 显式覆盖生成 Kobo 同步链接、封面与下载 URL 的外部 HTTPS 根地址 |
-| `kobo_offline_compat_enabled` | `false` | 实验性 Kobo 离线兼容桩开关（默认关闭，仅进阶离线补丁场景使用） |
+| `kobo_offline_compat_enabled` | `true` | Kobo 离线兼容模式开关（`v4.1.0` 起默认开启，可随时在后台关闭） |
+| `kobo_compat_host` | 空（本机自给自足桩） | 开启离线兼容时的可选外部兼容主机（如 `https://kb.malpha.cc`） |
 
 更多 Kobo 设备使用技巧与排障请参考 [Kobo 同步专题](/clients/kobo)。

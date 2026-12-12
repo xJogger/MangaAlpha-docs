@@ -199,6 +199,15 @@
     "light": "/shots/showcase-bookshelf-light.webp",
     "width": 1200
   },
+  "showcase-bubble-sticker": {
+    "alt": "经典卡片与 v4.4.0 原位异形自然气泡贴纸对比实景",
+    "caption": "左：经典卡片（矩形浮窗）；右：v4.4.0 默认自然贴纸（内置 215 KB 轻量微模型 + 导向滤波沿真实气泡轮廓原位透明浮起，并带柔和立体阴影）。",
+    "dark": "/shots/showcase-bubble-sticker-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 690,
+    "light": "/shots/showcase-bubble-sticker-light.webp",
+    "width": 1200
+  },
   "showcase-reader": {
     "alt": "桌面端日漫双页对开阅读器与手机端自动裁切白边对比实景",
     "caption": "左：桌面端默认日漫右翻双页对开，保留实体单行本留白比例；右：手机端默认单页自适应并由纯前端 OffscreenCanvas 自动裁切四周白边。",
@@ -476,6 +485,15 @@
     "docPage": "/manual/bookshelf/web-reader",
     "height": 900,
     "light": "/shots/web-reader-light.webp",
+    "width": 1440
+  },
+  "web-reader-bubble-settings": {
+    "alt": "网页阅读器漫画气泡放大设置面板",
+    "caption": "在阅读器设置「气泡」页签中可开启气泡放大、在「自然贴纸（默认）」与「经典卡片」之间切换，并按需调整放大倍数与桌面端悬停放大（默认关闭）。",
+    "dark": "/shots/web-reader-bubble-settings-dark.webp",
+    "docPage": "/manual/bookshelf/web-reader",
+    "height": 900,
+    "light": "/shots/web-reader-bubble-settings-light.webp",
     "width": 1440
   },
   "web-reader-mobile": {

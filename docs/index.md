@@ -17,15 +17,15 @@ hero:
       text: 快速开始
       link: /guide/overview
     - theme: alt
-      text: 下载 v4.3.0
-      link: https://github.com/xJogger/MangaAlpha/releases/tag/v4.3.0
+      text: 下载 v4.4.0
+      link: https://github.com/xJogger/MangaAlpha/releases/tag/v4.4.0
     - theme: alt
       text: GitHub 仓库
       link: https://github.com/xJogger/MangaAlpha
 
 features:
   - title: 多源存储与联合书库
-    details: 将本地磁盘 / SMB 挂载、115 网盘与 WebDAV（CloudDrive2 / OpenList / NAS）汇入同一书库，支持 OverlayFS 风格分层叠加联合库、同名上层覆盖、容灾回退与底层单册进度双向回写。
+    details: 将本地磁盘 / SMB 挂载、115 网盘与 WebDAV（CloudDrive2 / OpenList / NAS）汇入同一书库，支持 OverlayFS 风格分层叠加联合库、同名上层覆盖、容灾回退，以及进度与收藏/锁定元数据全量无损回写底层源库。
     link: /guide/storage-and-libraries
     linkText: 了解存储与联合库
   - title: 零隐式拆包与冷开书加速
@@ -37,11 +37,11 @@ features:
     link: /guide/metadata-scraping
     linkText: 配置元数据刮削
   - title: 全形态电纸书与 Kobo 同步
-    details: 内置零滚动纯黑白 /eink 分页壳与按账号设备登记；支持 Kobo 原生无线书库同步（19 款 KCC 预设与纯 Go KePub 转换）及 /kobo-send EPUB 推送，亦兼容 KOReader OPDS-PSE。
+    details: 内置零滚动纯黑白 /eink 分页壳与按账号设备登记；支持 Kobo 原生无线书库同步（19 款 KCC 预设、EPUB3FL 满屏无白边、未读前 10 卷滑窗预转与 Series 聚合）及 /kobo-send EPUB 推送，亦兼容 KOReader OPDS-PSE。
     link: /manual/account/kobo-sync
     linkText: 配置 Kobo 与电纸书
   - title: 官方 Android 双版与原生阅读器
-    details: 提供标准版（Android 8.0+，新装直入网页壳 + 原生阅读器，可在设置切换本机服务/电纸书模式）与独立纯黑白墨水屏专版（Android 6.0+ 零 WebView），双端同步配备抗撞网、NeeView 全套滤镜、气泡放大镜与硬件 EPD 全刷。
+    details: 提供标准版（Android 8.0+，新装直入网页壳 + 原生阅读器，可在设置切换本机服务/电纸书模式）与独立纯黑白墨水屏专版（Android 6.0+ 零 WebView），双端同步配备抗撞网、NeeView 全套滤镜、AI 原位异形气泡贴纸与硬件 EPD 全刷。
     link: /clients/android
     linkText: 查看客户端指南
   - title: 多用户分权与 AI Agent 接口
@@ -74,12 +74,12 @@ docker run -d \
   -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.3.0
+  xjogger/mangaalpha:v4.4.0
 ```
 
 ### 二进制直接运行（Windows / Linux / macOS）
 
-从 [v4.3.0 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.3.0) 下载对应平台归档并解压：
+从 [v4.4.0 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.4.0) 下载对应平台归档并解压：
 
 ::: code-group
 
@@ -90,7 +90,7 @@ chmod +x mangaalpha
 ```
 
 ```powershell [Windows]
-# 解压 mangaalpha_v4.3.0_windows_amd64.zip 后双击运行 mangaalpha.exe
+# 解压 mangaalpha_v4.4.0_windows_amd64.zip 后双击运行 mangaalpha.exe
 # 默认优先使用同目录 <exeDir>\data 存放数据库与缓存，自动打开浏览器并常驻系统托盘
 # 若需无托盘命令行运行：
 .\mangaalpha.exe --no-tray
@@ -113,4 +113,4 @@ MangaAlpha 默认监听 HTTP `25600` 端口。若需从公网访问，请务必�
 | **个人中心与墨水屏** | 账号偏好与 NSFW 边界、三态省流、Bangumi 追踪、`/eink` 壳与 Kobo 无线同步 | [个人中心](/manual/account/profile-and-nsfw) · [电纸书模式](/manual/account/eink-mode) · [Kobo 同步](/manual/account/kobo-sync) |
 | **客户端与多端生态** | 官方 Android 三模式客户端、Kobo、KOReader OPDS-PSE 与第三方 Komga 客户端 | [官方 Android 客户端](/clients/android) · [Kobo 专题](/clients/kobo) · [电纸书与 OPDS](/clients/eink-and-opds) |
 | **后台管理与技术参考** | CLI 参数与环境变量、系统架构、安全模型、元数据市场规范与 AI Agent 接口 | [CLI 与环境变量](/reference/cli-and-env) · [系统架构](/reference/architecture) · [Agent API](/reference/agent-api) |
-| **版本说明与社区反馈** | `v4.3.0` 完整变更与迁移说明、历史大版本演进与官方反馈中心 | [v4.3.0 发布说明](/changelog/v4.3.0) · [版本更新历史](/changelog/history) · [官方反馈中心](/feedback) |
+| **版本说明与社区反馈** | `v4.4.0` 完整变更与迁移说明、历史大版本演进与官方反馈中心 | [v4.4.0 发布说明](/changelog/v4.4.0) · [版本更新历史](/changelog/history) · [官方反馈中心](/feedback) |
