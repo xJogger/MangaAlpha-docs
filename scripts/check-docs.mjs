@@ -75,12 +75,16 @@ function parsePage(markdown, file, text) {
   const anchors = new Set()
   const links = []
   const shotIds = []
+  const leakedEmphasis = []
   const tokens = markdown.parse(text, { path: path.join(docs, file), relativePath: file })
 
   for (const token of markdownTokens(tokens)) {
     if (token.type === 'heading_open' && token.attrGet('id')) anchors.add(token.attrGet('id'))
     if (token.type === 'link_open') links.push(token.attrGet('href'))
     if (token.type === 'image') links.push(token.attrGet('src'))
+    if (token.type === 'text' && /(\*\*|__|~~)/.test(token.content)) {
+      leakedEmphasis.push(token.content.trim().slice(0, 80))
+    }
 
     if (token.type === 'html_inline' || token.type === 'html_block') {
       const html = token.content.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
@@ -110,7 +114,7 @@ function parsePage(markdown, file, text) {
     }
   }
 
-  return { anchors, links: links.filter(Boolean), shotIds }
+  return { anchors, links: links.filter(Boolean), shotIds, leakedEmphasis }
 }
 
 const sourcePages = new Set(config.pages)
@@ -201,12 +205,15 @@ if (files.has('.vitepress/shots-manifest.json')) {
 
 let linkCount = 0
 let shotRefCount = 0
-for (const [file, { links, shotIds }] of pages) {
+for (const [file, { links, shotIds, leakedEmphasis }] of pages) {
   linkCount += links.length
   for (const link of links) checkLink(link, file)
   for (const id of shotIds) {
     shotRefCount += 1
     if (!Object.hasOwn(shotsManifest, id)) errors.push(`${file}: unknown ThemedShot id "${id}"`)
+  }
+  for (const snippet of leakedEmphasis) {
+    errors.push(`docs/${file}: unparsed emphasis marker in rendered text: ${JSON.stringify(snippet)}`)
   }
 }
 

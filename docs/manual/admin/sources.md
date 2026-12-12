@@ -27,7 +27,7 @@ MangaAlpha 通过统一存储抽象层将 **115 网盘**、**服务器本地 / S
 ### 1. 获取 115 开放平台令牌
 
 1. 打开 [OpenList 授权工具](https://api.oplist.org/)，选择 115 网盘 OAuth2 授权方式扫码或登录授权。
-2. 勾选**「使用 OpenList 提供的参数」**生成 `Refresh Token` 与 `Access Token`。
+2. 勾选「**使用 OpenList 提供的参数**」生成 `Refresh Token` 与 `Access Token`。
 3. 登录 MangaAlpha 管理后台，进入「存储源 → 115 开放平台令牌」，粘贴 `Refresh Token`（`Access Token` 可选）并保存验证。
 4. 详细授权步骤与参数说明可参考 [OpenList 115 授权文档](https://doc.oplist.org/guide/drivers/115_open)。
 
