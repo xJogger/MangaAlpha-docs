@@ -99,6 +99,7 @@ MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个�
 - [电纸书模式账号设置](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [存储源管理](/manual/admin/sources)
+- [v4.4.1 更新日志](/changelog/v4.4.1)
 - [v4.4.0 更新日志](/changelog/v4.4.0)
 - [v4.3.0 更新日志](/changelog/v4.3.0)
 - [v4.2.0 更新日志](/changelog/v4.2.0)
