@@ -5,7 +5,7 @@ description: "深入了解 MangaAlpha 内置网页阅读器（/reader，基于 S
 
 # 内置网页阅读器
 
-<PageMetaBar role="所有已登录用户" entry="/reader/*" since="v2.0+ (v4.4.3 增强)" />
+<PageMetaBar role="所有已登录用户" entry="/reader/*" since="v2.0+ (v4.5.0 增强)" />
 
 MangaAlpha 内置简体中文网页阅读器（`/reader/*`），基于上游 [Suwayomi-WebUI](https://github.com/Suwayomi/Suwayomi-WebUI)（`MPL-2.0`，锁定 `r3592`）进行纯 REST（无 GraphQL / WebSocket）宿主适配并同源构建，启动时并行预加载入口数据以缩短冷开书耗时。
 
@@ -83,15 +83,15 @@ MangaAlpha 内置简体中文网页阅读器（`/reader/*`），基于上游 [Su
 
 ---
 
-## 五、抗撞网、NeeView 全套滤镜与 AI 原位异形气泡贴纸（v4.3.0 / v4.4.3）
+## 五、抗撞网、NeeView 全套滤镜与 AI 原位异形气泡贴纸（v4.3.0 / v4.5.0）
 
 - **三层正交漫画滤镜**：内置与 Android 原生端黄金向量对齐的漫画画质增强管线——支持 5 档抗摩尔纹降采样、去网纹、USM 锐化以及色阶黑白场/灰场、亮度、对比度、饱和度、色相、反色、单色调节，支持按系列独立覆盖并在 WebGL2 / 离线画布中复用同页单飞加载结果（绝不触发二次下载）。
-- **零隐式拉流「原位异形漫画气泡贴纸」（`v4.4.3` 升级同源 `bubble_core.wasm` + `1.03 MiB` `BubbleMicroUNet v3` 双头模型）**：
-  - 开启气泡放大后，点击漫画对白气泡即可在 **后台 Web Worker** 中通过与 Android 原生端 100% 同源的 `bubble_core.wasm`（标准 WebAssembly SIMD128，`139.5 KiB`）运行 `1.03 MiB` 双头模型（`BubbleMicroUNet v3`：`probSticker` + `probOwnRim`）与快速导向滤波，沿真实气泡墨线透明抠图并叠加三通道盒滤柔和投影，经 `Transferable` 零拷贝回传单次原位浮起放大——四周全透明无白框、不遮挡相邻分镜，全程直接复用当前已显示像素，零额外网络请求；支持爆炸泡黑边保护、连体多腔气泡首尾一致全抠、贴边/出血气泡放行、物理页外填白前置清零以及高级烘焙滤镜下的未烘焙原图解耦（反色模式自动关闭投影无白晕）；
-  - **硬件准入与会话熔断**：Web 气泡贴纸需支持标准 **WebAssembly SIMD128** 与 `Worker` 的现代浏览器（Chrome 91+ / Edge 91+ / Firefox 89+ / Safari 16.4+）且设备内存 `>= 2 GiB`；老旧或不满足条件的设备自动隐藏开关且 `0 B` 下载 `.wasm` 与 `.mabm`，运行中遇内存不足或连续 2 次超时将自动触发会话熔断并彻底释放堆内存；
+- **零隐式拉流「原位异形漫画气泡贴纸」（`v4.5.0` 升级同源 `bubble_core.wasm` + `574.3 KiB` `384×384` `BubbleMicroUNet v4` 三头模型）**：
+  - 开启气泡放大后，点击漫画对白气泡即可在 **后台 Web Worker** 中通过与 Android 原生端 100% 同源的 `bubble_core.wasm`（标准 WebAssembly SIMD128，`167.0 KiB`）运行体积减半的 `574.3 KiB`（`588,078 B`）三头模型（`BubbleMicroUNet v4`：`probSticker` + `probOwnRim` + `probNeckWall`）与快速导向滤波，沿真实气泡墨线透明抠图并叠加三通道盒滤柔和投影，经 `Transferable` 零拷贝回传单次原位浮起放大——四周全透明无白框、不遮挡相邻分镜，全程直接复用当前已显示像素，零额外网络请求；支持爆炸泡黑边保护、连体气泡颈壁分离、少女漫细框保护、空白区域长按/右键原生菜单透传放行以及高级烘焙滤镜下的未烘焙原图解耦（反色模式自动关闭投影无白晕）；
+  - **硬件准入与会话熔断**：Web 气泡贴纸需支持标准 **WebAssembly SIMD128** 与 `Worker` 的现代浏览器（Chrome 91+ / Edge 91+ / Firefox 89+ / Safari 16.4+）且设备内存 `>= 2 GiB`；老旧或不满足条件的设备自动隐藏开关且 `0 B` 下载 `.wasm` 与 `.mabm`，单次 Worker 推理超时预算 `6000ms`，遇内存不足或连续 2 次超时将自动触发会话熔断并彻底释放堆内存；
   - 支持在阅读器「设置 → 气泡」中随时在「**原位异形贴纸（推荐）**」与「**经典卡片**」之间切换；贴纸打开后单击任意处立即确定性关闭，双击贴纸切换 `1.95x ↔ 2.5x` 倍率，键盘方向键或底部胶囊按钮按阅读方向步进（自动跳过被 Stage-3 拒判的伪候选且全程零闪屏）；
   - 桌面端额外提供「**桌面悬停自动放大**」选项（默认关闭）：开启后鼠标悬停气泡 `80ms` 自动弹出贴纸、移出自动收起，支持跨气泡无缝切换与缩放手势防误触。
-  - **模型开源致谢与零数据集再分发**：离线微模型训练参考了 [Manga109-s](http://www.manga109.org/) 与 [MS92 / MangaSegmentation](https://github.com/msxie92/MangaSegmentation)（`"Copyrighted by Minshan Xie"`）学术数据集，MangaAlpha 仅分发独立训练的 `1.03 MiB` 模型权重（`.mabm`），绝不打包或再分发任何漫画原图与原始标注。
+  - **模型开源致谢与零数据集再分发**：离线微模型训练参考了 [Manga109-s](http://www.manga109.org/) 与 [MS92 / MangaSegmentation](https://github.com/msxie92/MangaSegmentation)（`"Copyrighted by Minshan Xie"`）学术数据集，MangaAlpha 仅分发独立训练的 `574.3 KiB` 模型权重（`.mabm`），绝不打包或再分发任何漫画原图与原始标注。
 
 <ThemedShot id="showcase-bubble-sticker" caption="经典卡片（左）与 v4.4.0 原位异形贴纸（右）实拍对比：AI 微模型沿真实对白气泡墨线透明抠图并带柔和轮廓投影原位浮起，告别矩形背景遮挡。" />
 

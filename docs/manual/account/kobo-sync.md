@@ -59,6 +59,7 @@ MangaAlpha `v3.7.0+` 内置纯 Go Kobo 无线书库同步与个人电子书推�
 - **勾选同步内容**：前往个人 [收藏夹](/manual/bookshelf/collections-and-history)（`/collections`）或 **阅读列表（`/readlists`）**，在需要推送到 Kobo 的列表勾选 **「同步到 Kobo（`koboSync`）」**。
 - **仅同步未读/在读（`unreadOnly`）**：在 Kobo 设备配置中勾选此项后，一旦某卷漫画被标记为「已读完」，下次同步时会自动从 Kobo 设备移除，自动释放机身存储。
 - **游标增量与重放**：`/kobo/{token}/v1/library/sync` 支持每次 **`100` 条** 的游标分页（`x-kobo-synctoken` / `x-kobo-sync: continue`），无游标时自动执行全量重放。
+- **设备端「从我的书籍中移除」回写、防诈尸与一键恢复（v4.5.0 新增）**：在 Kobo 设备上长按移除已同步书籍时，服务端经 `DELETE /v1/library/{RevisionId}`（幂等 `204` 防卡同步队列）按单设备持久化屏蔽记录（`kobo_device_dismissed_items`），后续修改转换参数或触发全量同步均不会将已删书籍重新推回设备；把作品重新加入已开启 `koboSync` 的收藏夹或阅读列表时自动解封本次新增条目（绝不误伤存量已屏蔽卷），也可随时在 `/account#kobo` 设备卡片查看已移除数量并单本或全部一键恢复。
 
 ### 5. 纯 Go KePub 转换引擎与拆页进度双向映射
 

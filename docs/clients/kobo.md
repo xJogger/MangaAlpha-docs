@@ -23,7 +23,7 @@ MangaAlpha `v3.7.0` 内置原生 Kobo Store Sync 兼容服务与纯 Go KePub 转
 
 - **书单同步开关（`koboSync`）**：在网页端任意「收藏夹」或「阅读列表」开启「同步到 Kobo（`koboSync`）」后，其中包含的作品会纳入对应账号名下 Kobo 设备的同步清单。
 - **仅同步未读/在读**：支持为设备开启「仅同步未读/在读（完读自动移除）」，已标记完读的卷会在后续同步时自动从设备书架清理。
-- **游标增量同步与系列元数据聚合**：`/kobo/{token}/v1/library/sync` 遵循 Kobo Store Sync 协议，采用 **`100` 条游标分页**（通过 `x-kobo-synctoken` 游标与 `x-kobo-sync: continue` 响应头分段拉取），并在未携带游标时支持稳定的全量重放；`v4.4.0` 补齐 Kobo 书架系列（Series）与卷号元数据，使 Kobo 原生「系列」标签准确聚合多卷漫画，同时根治离线兼容模式下的同步卡顿与 `401` 鉴权中断问题。
+- **游标增量同步、系列元数据聚合与设备端删书防诈尸**：`/kobo/{token}/v1/library/sync` 遵循 Kobo Store Sync 协议，采用 **`100` 条游标分页**（通过 `x-kobo-synctoken` 游标与 `x-kobo-sync: continue` 响应头分段拉取），并在未携带游标时支持稳定的全量重放；`v4.4.0` 补齐 Kobo 书架系列（Series）与卷号元数据，使 Kobo 原生「系列」标签准确聚合多卷漫画；`v4.5.0` 补齐 `DELETE /v1/library/{RevisionId}` 幂等 `204` 回写与按单设备持久化屏蔽记录（`kobo_device_dismissed_items`），在 Kobo 上移除书籍后改转换参数或全量重同步均不再诈尸重推，重加同步书单自动解封新增条目，并可在 `/account#kobo` 查看与单本/全部恢复。
 
 ## 2. 预设机型与设备自动识别
 

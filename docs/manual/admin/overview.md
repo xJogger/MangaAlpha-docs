@@ -27,7 +27,7 @@ description: MangaAlpha 管理后台（/admin）的版本与数据目录概览�
 
 服务端内置 `internal/updater` 模块，支持在管理后台及 Agent API 中管理版本检查：
 
-- **自动检测周期**：默认每 `24` 小时向 GitHub Releases 查询一次新版本，网络请求自动复用管理后台配置的专用元数据网络代理（不影响 115 与 WebDAV 直连流量）。
+- **自动检测周期与三级版本发现兜底（v4.5.0 加固）**：默认每 `24` 小时向 GitHub Releases 查询一次新版本（网络请求复用后台配置的专用元数据代理，绝不隐式读取系统代理；后台连续失败 `3` 次起自动指数退避至 `6h` / `12h`，手动检查立即可查）。当 `api.github.com` 遇到 `403`/`429`、超时、连接重置、TLS 异常或 `5xx` 时自动切入 GitHub 网页 `302` 回退，两者均失败时回退只读静态版本指针 `https://malpha.cc/releases/latest.json`（仅用于版本发现；自升级安装包与 `SHA256SUMS` 始终严守 GitHub 官方源 + 强制 SHA-256 校验，若校验文件下载受阻则保留新版本横幅并禁用一键自升级）。
 - **手动触发与更新说明**：管理员可在后台概览点击手动检查更新，查看对应 Release 的变更摘要。
 - **自动检查开关与忽略版本**：支持启用或关闭 24 小时后台自动检查，也可将特定版本标记为忽略，避免重复提示。
 - **Android 端协同**：官方 Android 客户端在远端模式下由原生层检查更新；在本机内嵌服务模式下，可复用内嵌 Go 服务的更新检测逻辑与代理配置（移动蜂窝计量网络下会自动跳过非手动后台检查）。
@@ -53,7 +53,7 @@ description: MangaAlpha 管理后台（/admin）的版本与数据目录概览�
 3. **原子替换与参数透传**：Windows 与 Linux/macOS 自更新重启时，自动锁定并透传当前进程已解析的 `--data-dir` 参数，确保升级重启后仍挂载同一数据目录（Windows 老用户若沿用 `%LOCALAPPDATA%\fake-komga-115\data` 旧库亦不会切库）。
 
 ::: tip 容器与升级建议
-Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.4.3`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
+Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.5.0`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
 :::
 
 ## 官方反馈中心与脱敏诊断日志
@@ -68,7 +68,7 @@ Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.4.3`，旧镜
 MangaAlpha 内置全平台脱敏诊断系统（`internal/diagnostics`），用于在故障排查时提供干净、可分享的运行上下文。
 
 - **存储与轮转**：按白名单记录关键运行事件，以结构化格式在本地 `<DataDir>/diagnostics/` 目录限量轮转保存，**不会自动上传至任何外部服务器**。自 `v4.3.0` 起额外维护独立轮转的高优先级告警舱 `alerts.jsonl` / `alerts.jsonl.1`（`2×256 KiB`），专门保底记录 `504` 数据库超时与 `500` 数据库错误，即便开启详细调试模式产生高频日志也不会冲刷丢失关键报错。
-- **覆盖组件与阶段**：涵盖存储源扫描、归档解码与解密、WebDAV 请求、Bangumi 刮削与同步、扩展元数据中心（`extmeta_repo`、`extmeta_sync`、`extmeta_cover`）、版本更新检测与启动失败诊断。
+- **覆盖组件与阶段**：涵盖存储源扫描、归档解码与解密（损坏归档翻页报错按短窗口节流防刷屏）、WebDAV 请求、Bangumi 刮削与同步、扩展元数据中心（`extmeta_repo`、`extmeta_sync`、`extmeta_cover`）、版本更新检测（默认 `concise` 白名单同步保留 `update_check` 与启动版本号 `version`，并正确归类 Windows WinSock `CONN_RESET`）与启动失败诊断。
 - **详细排障模式**：可在后台开关详细诊断模式，故障复现后导出脱敏诊断报告或一键清空历史事件。
 - **强制隐私脱敏**：输出与落盘前自动过滤完整 URL、账号凭据、Access/Refresh Token、Session Cookie、API Key、短期 `downurl`、原始 IP 与私人文件路径。错误分类器 `ClassifyError` 在分类前会先剥离 URL，避免文件名误触发分类误判。
 

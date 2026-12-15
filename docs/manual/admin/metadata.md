@@ -18,12 +18,12 @@ MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/
 - **中文简介增强镜像（默认，`zh_cn`）**：默认接入 [`xJogger/bangumi-archive-zh`](https://github.com/xJogger/bangumi-archive-zh)，与官方快照保持 100% 同构，并将全站非 NSFW 外文简介翻译为简体中文。
 - **官方原版（`official`）与自定义源（`custom`）**：支持随时切回 [`bangumi/Archive`](https://github.com/bangumi/Archive) 官方原版，或填入自定义兼容的 `aux/latest.json` 地址。
 - **定时检查与增量同步**：支持按服务器本机时区配置**每周**或**每月**定时检查新快照；更新后会自动执行本地增量 diff 回填（同步未锁定的元数据字段，固定绑定的单行本仅刷新简介、发行日期与 ISBN，遵守字段锁与非空保护并保留已有绑定与封面）。
-- **多规则目录名清洗**：内置基于 OpenCC `4,543` 组繁简与日文异体字折叠字表的清洗器，支持双序方括号提取、`x` 合著拆分、中英边界切分、扫图组/压制尾缀清理、`台版 / 港版 / 番外篇` 子目录父级回溯，以及 `+` / `&` 合集防串书校验。
+- **新一代纯 Go 离线刮削引擎 `ScrapeEngine v2`（v4.5.0 升级）**：在原有 OpenCC `4,543` 组繁简与日文异体字折叠与多规则清洗基础上，升级为混合标题解析器、`1B` 权威跨语种别名字典、`3A` 音素骨架伴生索引与双阶段纯 Go 量化微模型（`MASM v2`），搭配零拆包子卷探针与 `2A` 同名刹车（高歧义同名作品保留 Top-3 候选摘要供手动刮削弹窗一键确认）。
 
 ### 独立专用网络代理与 AI Agent 辅助入口
 
 - **AI Agent 辅助匹配卡片**：位于页面顶部「新手引导」下方，无需在服务端配置大模型密钥，即可一键复制内置提示词交由 Claude Code / Codex / Cursor / Antigravity 等 AI Agent 协助核实并批量绑定未命中作品。
-- **NSFW 分级说明与网络代理并排卡片**：在「元数据刮削」页并排展示 NSFW 识别统计与独立专用网络代理设置（支持 `http`、`https`、`socks5` 或 `socks5h`）。该代理统一作用于 Bangumi 离线库/API、元数据市场清单与离线包下载、外部封面抓取及 GitHub 版本更新检测，**完全不影响 115 网盘与 WebDAV 存储源的直连流量**；直连模式下原生兼容路由器标准透明代理 Fake-IP（`198.18.0.0/15`、`fc00::/18`）。
+- **NSFW 分级说明与网络代理并排卡片**：在「元数据刮削」页并排展示 NSFW 识别统计与独立专用网络代理设置（支持 `http`、`https`、`socks5` 或 `socks5h`）。该代理统一作用于 Bangumi 离线库/API、元数据市场清单与离线包下载、外部封面抓取及 GitHub 版本更新检测，**完全不影响 115 网盘与 WebDAV 存储源的直连流量**；代理连通性测试自 `v4.5.0` 起同时探测 `api.bgm.tv`、`raw.githubusercontent.com` 与无重定向 `GitHub 发布页`（零 API 配额消耗）；直连模式下原生兼容路由器标准透明代理 Fake-IP（`198.18.0.0/15`、`fc00::/18`）。
 
 <ThemedShot id="admin-bangumi" caption="「元数据刮削」标签页集中提供刮削统计、新手引导、AI Agent 辅助匹配提示词、NSFW 分级与独立网络代理设置，以及 Bangumi 离线索引库与开放元数据市场管理。" />
 
@@ -48,9 +48,9 @@ MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/
 | --- | --- | --- |
 | **Web 流式上传** | `.sqlite`、`.sqlite3`、`.db`、`.zip`、`.gz`、`.zst`，单文件上限 **`10 GiB`**（multipart 总上限 `10 GiB + 2 MiB`） | 暂存落盘 `<DataDir>/extmeta/tmp`（不再占用系统 `/tmp` 或 C 盘 `%TEMP%`）；校验文件头与表结构后原子发布或替换 |
 | **本机只读挂载（`localPath`）** | 宿主机/容器内可读 SQLite 路径 | 禁止软链接逃逸与 `..` 穿越；存在 `-wal` 时尝试读取并在探测到未合并 WAL 时给出 `walWarning` 提示先执行 `PRAGMA wal_checkpoint(TRUNCATE);`；无 `-wal` 时以 `immutable=1` 只读打开 |
-| **市场远程同步** | 压缩包纯 Go 流式解压上限 **`8 GiB`**（词典/映射包上限 `64 MiB`） | 支持 `weekly` / `monthly` 自动检查；经防 SSRF HTTP 客户端拉取；支持 `releaseApiUrl` + `assetName` 追踪滚动 Tag 更新 |
+| **市场远程同步** | 压缩包纯 Go 流式解压上限 **`8 GiB`**（词典/映射包上限 `64 MiB`） | 支持 `weekly` / `monthly` 自动检查；经防 SSRF HTTP 客户端拉取；支持 `releaseApiUrl` + `assetName` 追踪滚动 Tag 更新，`v4.5.0` 起 `releaseApiUrl` 遇 `403`/`429` 或瞬断自动回退 `downloadUrl` 探测与下载 |
 
-所有接入的外部 SQLite 上游文件均以 `mode=ro&_pragma=query_only(1)` 只读打开，并在旁自动构建伴随只读 Sidecar（包含 FTS5 全文检索虚表与封面 SHA-1 指纹索引）。
+所有接入的外部 SQLite 上游文件均以 `mode=ro&_pragma=query_only(1)` 只读打开，并在旁自动构建伴随只读 Sidecar（包含 FTS5 全文检索虚表与封面 SHA-1 指纹索引；`v4.5.0` 为数百万行级 `gallery_v1` 离线图库新增精确标题命中短路机制，显著提升大库自动匹配吞吐）。
 
 ::: tip 磁盘空间与压缩包自动清理机制
 系统对所有下载或上传的离线压缩包均内置自动清理机制，**不会在磁盘上残留原始压缩包占用双倍空间**：
@@ -83,7 +83,7 @@ MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/
 
 ### 三模式刮削与绑定保护
 
-- **刮削入口与模式**：在「书库管理」通过单库 **「刮削 ▾」** 菜单或顶部多选工具栏可直接启动 `incremental`（增量匹配未处理条目）、`retry_unmatched`（重试未命中条目）与 `force`（按当前顺延链全量重匹配）。后台统一持久化在 `bangumi_scrape_runs`（多源刮削任务以 `ext_` 前缀标识）。
+- **刮削入口、手动默认源与模式**：在「书库管理」可直接点击 **「扫库」**（扫描 + 纯离线增量刮削 + 可选补封面），或在 **「单独操作 ▾」** 菜单中按需运行 `incremental`（增量匹配，日常推荐）、`retry_unmatched`（重试未命中）与 `force`（全量重匹配，顺延链变更时使用）。在作品详情页打开「手动刮削」弹窗时，`v4.5.0` 起自动按当前书库绑定的顺延链分组排序并默认选中第 1 个就绪来源。后台任务统一持久化在 `bangumi_scrape_runs`（多源刮削任务以 `ext_` 前缀标识）。
 - **人工与 Agent 绑定不可覆盖**：通过管理后台手工绑定写入 `match_origin = 'manual'`，通过 AI Agent 绑定写入 `match_origin = 'agent'`。**所有批量刮削与离线增量同步（含 `force` 模式）均自动跳过这两类绑定**，同时严格遵守所有系列与单册 `*Lock` 字段锁。
 - **单卷与分册对齐**：命中含 `books` 分表的 `mangaalpha_meta_v1`/`v2` 或 `komga_sqlite_v1` 时自动通过三层瀑布流（文件名 → 无歧义卷号 → 标题/单册回退）对齐单卷并遵守 9 项分册字段锁；系列已绑定 Bangumi 后，还可在单卷详情页手动搜索并绑定所属系列的 `tankobon`（单行本）或关联条目。
 
