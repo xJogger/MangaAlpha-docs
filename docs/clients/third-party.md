@@ -1,13 +1,13 @@
 ---
 title: 第三方 Komga 客户端接入指南
-description: Koharia（Android）、Mihon（Android）、KMReader（iOS / macOS）以及兼容 Komga REST v1/v2 的第三方客户端（Komikku、Panels、Aidoku、Paperback 等）接入 MangaAlpha 的地址、认证、方向联动与兼容性说明。
+description: Koharia（Android）、Mihon（Android）、KMReader（iOS / macOS / Android）以及兼容 Komga REST v1/v2 的第三方客户端（Komikku、Panels、Aidoku、Paperback 等）接入 MangaAlpha 的地址、认证、方向联动与兼容性说明。
 ---
 
 # 第三方 Komga 客户端接入指南
 
 <PageMetaBar role="所有用户" entry="/api/v1 · /api/v2" since="v2.0.0" />
 
-MangaAlpha 原生兼容 Komga REST API（`/api/v1/*` 与 `/api/v2/*`）及 Komga SSE 事件流，可作为服务端直接接入经过验证的 **Koharia（Android）**、**Mihon（Android，Komga 扩展）**、**KMReader（iOS / macOS）**，以及支持标准 Komga REST v1/v2 协议的第三方客户端（如 Komikku、Panels、Aidoku、Paperback 等）。
+MangaAlpha 原生兼容 Komga REST API（`/api/v1/*` 与 `/api/v2/*`）及 Komga SSE 事件流，可作为服务端直接接入经过验证的 **Koharia（Android）**、**Mihon（Android，Komga 扩展）**、**KMReader（iOS / macOS / Android）**，以及支持标准 Komga REST v1/v2 协议的第三方客户端（如 Komikku、Panels、Aidoku、Paperback 等）。
 
 ::: tip 客户端选型建议
 在 Android 手机、平板与开放式 Android 墨水屏设备上，优先推荐使用内置 1:1 Mihon 原生阅读器与完整 Bangumi 多版本书架的 [官方 Android 客户端](/clients/android)；Kobo 与 KOReader 用户请分别参考 [Kobo 同步专题](/clients/kobo) 与 [OPDS 接入指南](/clients/eink-and-opds)。
@@ -56,11 +56,12 @@ MangaAlpha 针对第三方客户端的使用习惯实现了以下 Komga 兼容�
 2. 充分利用 `readingDirection` 联动自动匹配日漫右翻与条漫方向；若在墨水屏设备上运行 Koharia，可配合启用其无动画模式；
 3. 若公网经 Nginx / Caddy / NPM 反向代理接入，请按 [反向代理配置](/guide/reverse-proxy) 对 `/api/v1/sse/` 关闭缓冲并设置长读超时（如 `3600s`），避免 SSE 长连接频繁断线。
 
-### KMReader（iOS / macOS，v4.1.0+）
+### KMReader（iOS / macOS / Android，`v4.5.1` 深度兼容）
 
-1. 在 Apple 设备安装 **KMReader** 后新增 Komga 服务器，直接填入 MangaAlpha 根地址（如 `https://<你的域名>` 或 `http://<服务器IP>:25600`）与账号密码；
-2. `v4.1.0` 已完整打通 KMReader 的免登录前置检查、默认「自动创建 API Key」与会话握手、`On Deck` / 新入库 / 最近更新看板、根路径 `/sse/v1/events`、以及 `isNot` 与 `releaseDate` 筛选条件；
-3. ::: tip 同域名切换后端提醒
+1. 在 iOS / macOS 或 Android 设备安装 **KMReader** 后新增 Komga 服务器，直接填入 MangaAlpha 根地址（如 `https://<你的域名>` 或 `http://<服务器IP>:25600`）与账号密码；
+2. `v4.5.1` 在 `v4.1.0` 基础上进一步补齐 KMReader 双端全套能力：新增 `/api/v1/books/latest`、`/api/v1/libraries/{libraryId}`、`/api/v1/{series,books}/{id}/thumbnails`、`/api/v1/oauth2/providers`、`/api/v1/age-ratings`、`DELETE /api/v1/client-settings/user` 与 `kmreader.*` 配置键；支持多字段 `sort`、`complete` / `ageRating` / `readDate` 筛选与 PDF `mediaProfile="PDF"`；
+3. **无封面防缓存毒化与免重复认证**：标准 `/thumbnail` 在无封面时返回 `404`（后台预热中返回 `503` + `Retry-After`），避免 KMReader 磁盘缓存将灰图锁死 7 天，单册无独立封面时自动零拆包复用系列缓存封面；Basic Auth 并发密码校验启用单飞合并，Komga v2 当前用户登录接口自动签发按设备隔离的 30 天滑动 `X-Auth-Token`，Komga 新建 API Key 允许同名共存避免重登报错；
+4. ::: tip 同域名切换后端提醒
    若之前在同一域名或地址下连接过其他 Komga 实例（例如从原版 Komga 切换至 MangaAlpha），建议在 KMReader 中**先删除旧服务器连接再重新添加**，以免客户端残留的旧本地缓存与书目 ID 串库或导致增量同步异常。
    :::
 
@@ -71,7 +72,7 @@ MangaAlpha 针对第三方客户端的使用习惯实现了以下 Komga 兼容�
 ## 只读、零隐式拆包与网页端差异说明
 
 - **书库只读与权限严格隔离**：第三方客户端仅可读取授权书库白名单内的作品，无法执行任何会修改网盘/本地磁盘源文件的操作；空白名单账号采用 strict fail-closed 策略返回空列表；普通用户的 NSFW 内容仅在管理员允许且自己在网页 `/account` 开启显示后才下发。
-- **冷封面与零隐式拆包**：浏览列表时严守零隐式拆包原则；第三方客户端访问未就绪的外部冷封面时（不带网页端 `defer=1` 参数），受 `4s` 前台等待预算限制，超时后立即返回占位图（后台继续以 `20s` 预算完成下载落盘），避免过早回退占位图或长时间阻塞书架加载。
+- **冷封面与零隐式拆包**：浏览列表时严守零隐式拆包原则；第三方客户端访问未就绪的外部冷封面时（不带网页端 `defer=1` 参数），受 `4s` 前台等待预算限制，超时返回 `503`（后台继续以 `20s` 预算完成下载落盘），无封面直接返回 `404`（避免客户端磁盘长期缓存占位灰图）；单页缩略图 `/pages/{n}/thumbnail` 仅在已有封面或页缓存命中时压缩出图，未命中返回 `404` 绝不隐式拆包。
 - **页图省流与 `/raw` 原图**：若账号启用了省流模式或全服强制省流，常规页图接口返回压缩重采样图像；如需原图，可请求 `/api/v1/books/{bookID}/pages/{pageNumber}/raw`。
 - **网页端 Bangumi 合并与客户端展示差异**：网页书架与官方 Android 客户端内置书架支持按 Bangumi ID 合并同名及跨书库多版本展示；而标准 Komga v1/v2 API 与 OPDS 接口始终按底层**原系列 ID** 独立展示并保存进度，以保证第三方客户端数据结构稳定与进度对齐准确。
 

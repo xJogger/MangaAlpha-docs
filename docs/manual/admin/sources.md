@@ -80,8 +80,13 @@ MangaAlpha 支持同时配置多个独立的 WebDAV 账号，分别挂载不同�
 
 <ThemedShot id="admin-webdav-create" caption="点击「+ 新增 WebDAV 账号」打开配置弹窗，可填写连接地址、账号密码、请求限速与自签名 HTTPS 选项，并先测试连接后再保存。" />
 
+## CloudDrive2 实时变动订阅（`v4.5.1` 新增）
+
+在「存储源」页底部新增默认折叠的 **CloudDrive2 实时变动订阅** 卡片：填写 CloudDrive2 服务地址与勾选了 `Push Messages` 权限的 API Token 后，可测试连接、自动查看 CD2 挂载点，并将 CD2 虚拟路径前缀映射到 MangaAlpha 中的目标物理书库（支持 `115`、`local` 与 `webdav` 物理书库，自动排除联合库并在入库后联动刷新所属联合库）。Token 保存在独立机密键永不回显，修改主机地址时强制重新输入以防凭据泄漏。完整配置、反代参数与事件边界请参见 [CloudDrive2 实时变动订阅指南](/guide/realtime-watch#clouddrive2)。
+
 ## 相关页面
 
+- [实时文件监控与 CloudDrive2 指南](/guide/realtime-watch)
 - [书库管理与定时流水线](/manual/admin/libraries)
 - [系统设置与缓存字典](/manual/admin/settings)
 - [联合库与架构原理](/reference/architecture)

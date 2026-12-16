@@ -32,6 +32,10 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 | `FK115_IN_DOCKER` | 容器环境标识 | 配合 `/.dockerenv` 标识当前运行在 Docker 容器中，使管理后台自动退避禁用单文件原地自升级入口 |
 | `TZ` | 例如 `Asia/Shanghai` | 指定服务端与容器时区，用于定时流水线、Bangumi 离线库定时更新与阅读历史自然日分组 |
 
+### `watch-agent` 轻量文件监控子命令（`v4.5.1` 新增）
+
+同一服务端二进制与官方 Docker 镜像亦内置面向跨机 SMB 存算分离场景的轻量文件监控模式：通过子命令 `mangaalpha watch-agent` 或环境变量 `FK115_MODE=watch-agent` 在程序入口第一行早分流（跳过主站数据库与 AI 模型加载，Linux 实测常驻约 `16 ~ 20 MiB`），支持通过 `--server` / `FK115_WATCH_SERVER`、`--api-key` / `FK115_WATCH_API_KEY`、`--watch <libraryID>:<rootPath>` / `FK115_WATCH_TARGETS`、`--log-file` / `FK115_WATCH_LOG_FILE` 与 `--healthcheck` 部署。完整 Docker Compose 与跨平台参数说明请参阅 [实时文件监控与 CloudDrive2 指南](/guide/realtime-watch)。
+
 ### 可信反向代理默认范围
 
 当未显式覆盖 `--trusted-proxies` / `FK115_TRUSTED_PROXIES` 时，服务端默认信任以下地址段用于解析 `X-Forwarded-Proto` 与 `X-Forwarded-For`：

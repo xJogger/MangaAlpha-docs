@@ -104,6 +104,7 @@ MangaAlpha 支持四类书库类型（`provider_type`）：物理存储源 **`lo
 ## 三、书库日常管理与一键隐藏
 
 - **定时自动化流水线**：可在后台按服务器本机时区配置每日/每周定时串行任务：「扫库（联合库可仅勾选指定子库）→ 联合库合并刷新 → 多源元数据增量刮削 → 缺封面未匹配作品自动补首卷封面」。
+- **实时文件监控与 CloudDrive2 订阅（`v4.5.1` 新增）**：真本地磁盘（Linux / Windows / Unraid `shfs` / `mergerfs`）支持内核级低耗实时监控，跨机 SMB 可在 NAS 宿主机部署同镜像轻量 `watch-agent`（常驻约 `16 ~ 20 MiB`），CloudDrive2 云盘挂载支持 `gRPC-Web PushMessage` 主动订阅；详见 [实时文件监控与 CloudDrive2 指南](/guide/realtime-watch)。
 - **一键隐藏书库（`enabled = 0`）**：无需删除数据即可临时下线某个书库。隐藏后保留全部系列、元数据、阅读进度与封面缓存，同时在前台书架、Komga API、OPDS、阅读直链（统一返回 `404`）及扫库/刮削任务中彻底隔离，隐藏瞬间自动取消该库正在进行的任务。
 
-详细后台表单与操作步骤请参见 [存储源配置](/manual/admin/sources)、[书库管理](/manual/admin/libraries) 与 [定时任务与流水线](/manual/admin/jobs)。
+详细后台表单与操作步骤请参见 [存储源配置](/manual/admin/sources)、[书库管理](/manual/admin/libraries)、[实时文件监控与 CloudDrive2](/guide/realtime-watch) 与 [定时任务与流水线](/manual/admin/jobs)。

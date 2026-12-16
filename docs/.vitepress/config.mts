@@ -187,7 +187,7 @@ export default defineConfig({
       { text: '功能手册', link: '/manual/bookshelf/home-and-browse', activeMatch: '^/manual/' },
       { text: '客户端生态', link: '/clients/android', activeMatch: '^/clients/' },
       { text: '技术参考', link: '/reference/cli-and-env', activeMatch: '^/reference/' },
-      { text: '更新日志', link: '/changelog/v4.5.0', activeMatch: '^/changelog/' },
+      { text: '更新日志', link: '/changelog/v4.5.1', activeMatch: '^/changelog/' },
       { text: '反馈中心', link: '/feedback', activeMatch: '^/feedback' }
     ],
     sidebar: {
@@ -199,6 +199,7 @@ export default defineConfig({
             { text: '安装与首次启动', link: '/guide/installation' },
             { text: '公网反向代理与 HTTPS', link: '/guide/reverse-proxy' },
             { text: '存储源与联合书库', link: '/guide/storage-and-libraries' },
+            { text: '实时文件监控与 CD2 订阅', link: '/guide/realtime-watch' },
             { text: '元数据刮削链', link: '/guide/metadata-scraping' },
             { text: '客户端选型指南', link: '/guide/clients-choice' },
             { text: '升级、自升级与搬家', link: '/guide/upgrade-and-migration' },
@@ -267,7 +268,8 @@ export default defineConfig({
         {
           text: '更新日志',
           items: [
-            { text: 'v4.5.0（最新稳定版）', link: '/changelog/v4.5.0' },
+            { text: 'v4.5.1（最新稳定版）', link: '/changelog/v4.5.1' },
+            { text: 'v4.5.0', link: '/changelog/v4.5.0' },
             { text: 'v4.4.3', link: '/changelog/v4.4.3' },
             { text: 'v4.4.2', link: '/changelog/v4.4.2' },
             { text: 'v4.4.1', link: '/changelog/v4.4.1' },
@@ -326,7 +328,7 @@ export default defineConfig({
       text: '在 GitHub 上改进此页'
     },
     footer: {
-      message: '基于 MIT 许可开源 · 当前稳定版 v4.5.0 · <span class="ma-codename">誓言</span>',
+      message: '基于 MIT 许可开源 · 当前稳定版 v4.5.1 · <span class="ma-codename">誓言</span>',
       copyright: 'MangaAlpha Documentation'
     }
   }
