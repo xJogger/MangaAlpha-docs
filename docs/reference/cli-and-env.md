@@ -30,12 +30,11 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 | `FK115_ADMIN_USERNAME` | 仅首次未初始化时生效 | 无人值守部署时预设主管理员用户名（需与 `FK115_ADMIN_PASSWORD` 配合），初始化完成后自动锁定 `/setup` 并忽略该变量 |
 | `FK115_ADMIN_PASSWORD` | 仅首次未初始化时生效 | 无人值守部署时预设主管理员密码（初始化完成后可从运行配置中移除） |
 | `FK115_IN_DOCKER` | 容器环境标识 | 配合 `/.dockerenv` 标识当前运行在 Docker 容器中，使管理后台自动退避禁用单文件原地自升级入口 |
-| `FK115_SSRF_STRICT_FAKE_IP` | 默认 `false`（`v4.5.2` 新增） | 设为 `true` / `1` 时在全链路 SSRF 防护中一并阻断路由器透明代理 Fake-IP 网段（`198.18.0.0/15`、`fc00::/18`）；默认放行上述透明代理段以兼容常见家庭代理环境 |
 | `TZ` | 例如 `Asia/Shanghai` | 指定服务端与容器时区，用于定时流水线、Bangumi 离线库定时更新与阅读历史自然日分组 |
 
-### `watch-agent` 轻量文件监控子命令（`v4.5.1` 新增，`v4.5.2` 增强）
+### `watch-agent` 轻量文件监控子命令（`v4.5.1` 新增）
 
-同一服务端二进制与官方 Docker 镜像亦内置面向跨机 SMB 存算分离场景的轻量文件监控模式：通过子命令 `mangaalpha watch-agent` 或环境变量 `FK115_MODE=watch-agent` 在程序入口第一行早分流（跳过主站数据库与 AI 模型加载，Linux 实测常驻约 `16 ~ 20 MiB`），支持通过 `--server` / `FK115_WATCH_SERVER`、`--api-key` / `FK115_WATCH_API_KEY`、`--watch <libraryID>:<rootPath>` / `FK115_WATCH_TARGETS`、`--log-file` / `FK115_WATCH_LOG_FILE`、`--heartbeat-file` / `FK115_WATCH_HEARTBEAT_FILE` 与 `--healthcheck` 部署。完整 Docker Compose 与跨平台参数说明请参阅 [实时文件监控与 CloudDrive2 指南](/guide/realtime-watch)。
+同一服务端二进制与官方 Docker 镜像亦内置面向跨机 SMB 存算分离场景的轻量文件监控模式：通过子命令 `mangaalpha watch-agent` 或环境变量 `FK115_MODE=watch-agent` 在程序入口第一行早分流（跳过主站数据库与 AI 模型加载，Linux 实测常驻约 `16 ~ 20 MiB`），支持通过 `--server` / `FK115_WATCH_SERVER`、`--api-key` / `FK115_WATCH_API_KEY`、`--watch <libraryID>:<rootPath>` / `FK115_WATCH_TARGETS`、`--log-file` / `FK115_WATCH_LOG_FILE` 与 `--healthcheck` 部署。完整 Docker Compose 与跨平台参数说明请参阅 [实时文件监控与 CloudDrive2 指南](/guide/realtime-watch)。
 
 ### 可信反向代理默认范围
 
