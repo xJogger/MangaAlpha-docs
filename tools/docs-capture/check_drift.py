@@ -246,6 +246,12 @@ def check_cli(repo, markdown, report):
     actual_env = {"TZ": True}
     actual_env.update({name: True for name in re.findall(r'os\.Getenv\(\s*"(FK115_[A-Z_]+)"\s*\)', main + updater)
                        if name not in {env for env, _ in options.values()}})
+    ssrf_path = repo / "internal/netguard/ssrf.go"
+    if ssrf_path.is_file():
+        ssrf_src = source(repo, "internal/netguard/ssrf.go")
+        for name in re.findall(r'\bEnv[A-Za-z0-9_]*\s*=\s*"(FK115_[A-Z_]+)"', ssrf_src):
+            if name not in {env for env, _ in options.values()}:
+                actual_env[name] = True
     report.same_keys("environment", supplementary, actual_env)
 
 
