@@ -36,7 +36,7 @@ description: "在真本地磁盘开启零轮询实时监控、在跨机 SMB 存�
 ### 1. 两处开启入口
 
 - **首次点击「扫库」时顺手开启**：在「管理后台 → 书库管理」首次对本地物理书库（或包含本地物理子库的联合书库）点击 **扫库** 时，若底层系统挂载支持内核监控，选项弹窗会自动展示 **同时开启文件实时监控** 复选框（联合库可对各本地子库单独勾选），确认后即刻生效。
-- **书库新建 / 编辑随时调整**：在新建或编辑本地书库弹窗中，输入框失焦后自动探测挂载类型；支持时可直接勾选 **文件实时监控**，开启后书库卡片上会展示 `实时监控` 徽标。
+- **书库新建 / 编辑随时调整**：在新建或编辑本地书库弹窗中，输入路径后经 `400ms` 防抖或失焦自动探测挂载类型；支持时可直接勾选 **文件实时监控**，开启后书库卡片上会展示 `实时监控` 徽标（`v4.5.2` 起按健康状态显示三态指示）。
 
 ### 2. 防半成品与防风暴保护
 
@@ -73,12 +73,12 @@ sysctl -w fs.inotify.max_user_instances=1024
 
 ### 方式 A：NAS 上通过 Docker Compose 部署（推荐）
 
-直接复用官方镜像 `xjogger/mangaalpha:v4.5.1`（内建 `HEALTHCHECK` 已自动适配 `FK115_MODE=watch-agent` 心跳检测）：
+直接复用官方镜像 `xjogger/mangaalpha:v4.5.2`（内建 `HEALTHCHECK` 已自动适配 `FK115_MODE=watch-agent` 心跳检测）：
 
 ```yaml
 services:
   mangaalpha-watch-agent:
-    image: xjogger/mangaalpha:v4.5.1
+    image: xjogger/mangaalpha:v4.5.2
     container_name: mangaalpha-watch-agent
     restart: unless-stopped
     environment:
@@ -134,9 +134,10 @@ services:
 | 子命令 `watch-agent` | `FK115_MODE=watch-agent` | 启动轻量监控代理模式（跳过主站数据库与模型） |
 | `--server` | `FK115_WATCH_SERVER` | MangaAlpha 主站根地址（`http://` 或 `https://`） |
 | `--api-key` | `FK115_WATCH_API_KEY` | 主管理员 API Key（经 `Authorization: Bearer` 鉴权） |
-| `--watch <id>:<dir>`（可重复） | `FK115_WATCH_TARGETS`（逗号分隔） | 监听目标列表；单库也可用 `FK115_WATCH_LIBRARY_ID` + `FK115_WATCH_ROOT` |
+| `--watch <id>:<dir>`（可重复） | `FK115_WATCH_TARGETS`（逗号分隔） | 监听目标列表；若路径本身包含英文逗号 `,`，请改用可重复的 `--watch` 参数或单库 `FK115_WATCH_LIBRARY_ID` + `FK115_WATCH_ROOT` |
 | `--log-file` | `FK115_WATCH_LOG_FILE` | 可选日志输出文件路径 |
-| `--healthcheck` | — | 校验心跳文件鲜活度（Docker `HEALTHCHECK` 自动调用） |
+| `--heartbeat-file` | `FK115_WATCH_HEARTBEAT_FILE` | 可选心跳文件路径（`v4.5.2` 新增；默认位于系统临时目录，异常降级时自动停止刷新心跳） |
+| `--healthcheck` | — | 校验心跳文件鲜活度（Docker `HEALTHCHECK` 自动调用，配合 `--heartbeat-file` / `FK115_WATCH_HEARTBEAT_FILE` 可校验自定义心跳文件） |
 
 ---
 
@@ -158,11 +159,11 @@ services:
 1. 进入 MangaAlpha「管理后台 → 存储源」，滚动到页面底部，展开默认折叠的 **CloudDrive2 实时变动订阅** 卡片；
 2. 勾选 **启用 CloudDrive2 实时变动订阅**；
 3. 填写 **CloudDrive2 地址**（例如 `http://<CD2宿主机IP>:19798`；若使用自签内网 HTTPS 可勾选跳过证书校验）与刚才创建的 **API Token**（Token 保存在独立机密配置键中，保存后界面永不回显明文；修改连接主机时为防凭据泄漏需重新填入 Token）；
-4. 点击 **测试连接并探测挂载点**：服务端会连接 CD2 并拉取已挂载目录列表作为路径参考；
+4. 点击 **测试连接**：服务端会连接 CD2 并拉取已挂载目录列表作为路径参考；
 5. 添加 **路径前缀 → 目标物理书库** 映射行：
    - **CD2 路径前缀**：填写 CD2 中的虚拟路径前缀（例如 `/115/Manga`）；
    - **目标物理书库**：从下拉列表选择对应的物理书库（支持 `115`、`local`、`webdav` 物理书库，**联合书库自动排除**——若该物理书库属于联合库，增量入库后会自动触发所属联合库静默刷新）；
-   - 点击 **保存配置** 即可立即建立长连接订阅。
+   - 点击 **保存并应用** 即可立即建立长连接订阅。
 
 ### 3. 反代配置、探活与防风控说明
 
@@ -186,4 +187,5 @@ proxy_read_timeout 3600s;
 - [存储源管理](/manual/admin/sources)
 - [书库管理与定时流水线](/manual/admin/libraries)
 - [命令行参数与环境变量](/reference/cli-and-env)
+- [v4.5.2 更新日志](/changelog/v4.5.2)
 - [v4.5.1 更新日志](/changelog/v4.5.1)

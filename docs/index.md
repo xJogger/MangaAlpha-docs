@@ -17,8 +17,8 @@ hero:
       text: 快速开始
       link: /guide/overview
     - theme: alt
-      text: 下载 v4.5.1
-      link: https://github.com/xJogger/MangaAlpha/releases/tag/v4.5.1
+      text: 下载 v4.5.2
+      link: https://github.com/xJogger/MangaAlpha/releases/tag/v4.5.2
     - theme: alt
       text: GitHub 仓库
       link: https://github.com/xJogger/MangaAlpha
@@ -74,12 +74,12 @@ docker run -d \
   -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.5.1
+  xjogger/mangaalpha:v4.5.2
 ```
 
 ### 二进制直接运行（Windows / Linux / macOS）
 
-从 [v4.5.1 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.5.1) 下载对应平台归档并解压：
+从 [v4.5.2 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.5.2) 下载对应平台归档并解压：
 
 ::: code-group
 
@@ -90,7 +90,7 @@ chmod +x mangaalpha
 ```
 
 ```powershell [Windows]
-# 解压 mangaalpha_v4.5.1_windows_amd64.zip 后双击运行 mangaalpha.exe
+# 解压 mangaalpha_v4.5.2_windows_amd64.zip 后双击运行 mangaalpha.exe
 # 默认优先使用同目录 <exeDir>\data 存放数据库与缓存，自动打开浏览器并常驻系统托盘
 # 若需无托盘命令行运行：
 .\mangaalpha.exe --no-tray
