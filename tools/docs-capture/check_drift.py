@@ -16,13 +16,68 @@ UNLISTED_DATABASE_DEFAULTS = {
     "page_prefetch_count", "rar_index_block_size", "rar_max_dictionary_size", "show_nsfw",
     "volume_index_prefetch_enabled", "volume_index_prefetch_remaining_pages",
 }
-GO_STRING = r'"(?:[^"\\]|\\.)*"|`[^`]*`'
-GO_COMMENT_OR_STRING = re.compile(rf"({GO_STRING}|'(?:[^'\\]|\\.)*')|//[^\n]*|/\*[\s\S]*?\*/")
+# Pure internal test / subprocess handshake / internal debug FK115_* variables that
+# intentionally stay out of user-facing docs. NEVER add operator-facing variables here;
+# every entry must map the variable name to a concise internal-only rationale.
+UNLISTED_INTERNAL_ENV_VARS = {}
+
+ENV_VAR_PATTERN = r"FK115_[A-Z0-9_]+"
+ENV_VAR_RE = re.compile(rf"^{ENV_VAR_PATTERN}$")
+PRODUCTION_GO_ROOTS = ("cmd", "internal")
+GO_INTERPRETED_STRING = r'"(?:[^"\\\n]|\\.)*"'
+GO_RAW_STRING = r"`[^`]*`"
+GO_RUNE = r"'(?:[^'\\\n]|\\.)*'"
+GO_STRING = rf"{GO_INTERPRETED_STRING}|{GO_RAW_STRING}"
+GO_TOKEN = re.compile(
+    rf"({GO_INTERPRETED_STRING}|{GO_RAW_STRING})|({GO_RUNE})|//[^\n]*|/\*[\s\S]*?\*/"
+)
+
+
+def strip_go_comments(text):
+    """Strip Go // and /* ... */ comments while preserving string and rune literals."""
+    return GO_TOKEN.sub(lambda match: match[1] or match[2] or " ", text)
 
 
 def source(repo, relative):
-    return GO_COMMENT_OR_STRING.sub(lambda match: match[1] or " ",
-                                    (repo / relative).read_text(encoding="utf-8"))
+    return strip_go_comments((repo / relative).read_text(encoding="utf-8"))
+
+
+def iter_production_go_files(repo):
+    """Yield non-test production .go files recursively under cmd/ and internal/."""
+    for top in PRODUCTION_GO_ROOTS:
+        root = repo / top
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.go")):
+            if not path.is_file() or path.name.endswith("_test.go"):
+                continue
+            rel_dirs = path.relative_to(root).parts[:-1]
+            if any(part == "testdata" or part.startswith(".") for part in rel_dirs):
+                continue
+            yield path
+
+
+def extract_go_env_vars(text):
+    """Extract FK115_* env var names from Go source after lexing out comments and runes."""
+    found = set()
+    for match in GO_TOKEN.finditer(text):
+        token = match[1]
+        if not token:
+            continue
+        candidate = token[1:-1]
+        if ENV_VAR_RE.fullmatch(candidate):
+            found.add(candidate)
+    return found
+
+
+def scan_production_env_vars(repo):
+    """Collect FK115_* environment variables across cmd/** and internal/** production .go files."""
+    discovered = {}
+    for path in iter_production_go_files(repo):
+        rel = path.relative_to(repo).as_posix()
+        for name in extract_go_env_vars(path.read_text(encoding="utf-8")):
+            discovered.setdefault(name, []).append(rel)
+    return discovered
 
 
 def literal(value):
@@ -73,7 +128,7 @@ def go_string_constants(repo, package_dir, qualifier):
     for path in sorted(root.glob("*.go")):
         if path.name.endswith("_test.go"):
             continue
-        text = GO_COMMENT_OR_STRING.sub(lambda match: match[1] or " ", path.read_text(encoding="utf-8"))
+        text = strip_go_comments(path.read_text(encoding="utf-8"))
         for name, value in re.findall(rf"\b([A-Z]\w*)\s*=\s*({GO_STRING})", text):
             constants[f"{qualifier}.{name}"] = literal(value)
     return constants
@@ -97,7 +152,7 @@ def go_map(text, name, constants=None):
 
 def go_arguments(text, start):
     # Read one Go call's arguments, respecting nested calls, composites and strings.
-    tokens = re.compile(rf"{GO_STRING}|'(?:[^'\\]|\\.)*'|[(),{{}}\[\]]")
+    tokens = re.compile(rf"{GO_STRING}|{GO_RUNE}|[(),{{}}\[\]]")
     depth = 0
     parts = []
     for token in tokens.finditer(text, start):
@@ -127,10 +182,11 @@ def cli_options(main):
         if not re.fullmatch(GO_STRING, name) or literal(usage).startswith("internal:"):
             continue
         option = "--" + literal(name)
-        if match := re.match(r"^env(?:Or|Int|Bool)\s*\(\s*(\"FK115_[A-Z_]+\")\s*,\s*(.+)\)$", default, re.S):
-            env, default = literal(match[1]), match[2]
-        else:
-            env = ""
+        env = ""
+        if match := re.match(rf"^env(?:Or|Int|Bool)\s*\(\s*({GO_STRING})\s*,\s*(.+)\)$", default, re.S):
+            candidate_env = literal(match[1])
+            if ENV_VAR_RE.fullmatch(candidate_env):
+                env, default = candidate_env, match[2]
         if option in options:
             raise ValueError(f"duplicate Go flag declaration: {option}")
         options[option] = env, literal(default)
@@ -201,25 +257,34 @@ def check_settings(repo, markdown, report):
         report.compare(f"settings low bandwidth policy contains `{claim}`", claim if claim in spans else None, claim)
 
 
-def check_cli(repo, markdown, report):
+def check_cli(repo, markdown, report, internal_env_vars=None):
+    if internal_env_vars is None:
+        internal_env_vars = UNLISTED_INTERNAL_ENV_VARS
     main = source(repo, "cmd/server/main.go")
     options = cli_options(main)
     documented = keyed_table(markdown, r"--[a-z][a-z0-9-]*", 4)
     report.same_keys("CLI", documented, options)
+    cli_envs = {env for env, _ in options.values() if env}
+    datadir_info = None
+    if "--data-dir" in options and options["--data-dir"] == ("", ""):
+        datadir = source(repo, "cmd/server/datadir.go")
+        datadir_env = literal(find(rf"\bdir\s*=\s*deps\.getenv\s*\(\s*({GO_STRING})", datadir, "data-dir environment"))
+        unix = literal(find(rf"\bdir\s*=\s*({GO_STRING})\s+if goos\s*==\s*\"windows\"", datadir, "Unix data-dir default"))
+        portable = literal(find(rf"filepath\.Join\(filepath\.Dir\(exe\),\s*({GO_STRING})\)", datadir,
+                                "portable Windows data-dir default"))
+        container = find(rf"\b{re.escape(datadir_env)}=([^\s\\]+)", (repo / "Dockerfile").read_text(encoding="utf-8"),
+                         "container data-dir default")
+        datadir_info = (datadir_env, [f"<exeDir>\\{portable}", unix, container])
+        cli_envs.add(datadir_env)
+
     for option in sorted(options.keys() & documented.keys()):
         env, default = options[option]
         doc_env, doc_default, _ = documented[option]
         spans = code_spans(doc_default)
 
-        if option == "--data-dir" and default == "" and not env:
-            datadir = source(repo, "cmd/server/datadir.go")
-            env = literal(find(rf"\bdir\s*=\s*deps\.getenv\s*\(\s*({GO_STRING})", datadir, "data-dir environment"))
-            unix = literal(find(rf"\bdir\s*=\s*({GO_STRING})\s+if goos\s*==\s*\"windows\"", datadir, "Unix data-dir default"))
-            portable = literal(find(rf"filepath\.Join\(filepath\.Dir\(exe\),\s*({GO_STRING})\)", datadir,
-                                    "portable Windows data-dir default"))
-            container = find(rf"\b{re.escape(env)}=([^\s\\]+)", (repo / "Dockerfile").read_text(encoding="utf-8"),
-                             "container data-dir default")
-            report.compare(f"CLI {option} defaults", spans, [f"<exeDir>\\{portable}", unix, container])
+        if option == "--data-dir" and datadir_info is not None:
+            env, expected_defaults = datadir_info
+            report.compare(f"CLI {option} defaults", spans, expected_defaults)
         elif option == "--open-browser" and default.replace(" ", "") == 'runtime.GOOS=="windows"':
             report.compare(f"CLI {option} default", spans, ["true", "false"])
         elif option == "--trusted-proxies" and default == "":
@@ -240,24 +305,26 @@ def check_cli(repo, markdown, report):
         report.compare(f"CLI {option} environment",
                        env_values[0] if len(env_values) == 1 else "" if doc_env == "—" else None, env)
 
-    supplementary = keyed_table(markdown, r"FK115_[A-Z_]+|TZ", 3)
-    updater = source(repo, "internal/updater/updater.go")
-    # TZ is resolved by Go's time.Local; supplemental FK115 variables are explicit reads.
+    supplementary = keyed_table(markdown, rf"{ENV_VAR_PATTERN}|TZ", 3)
+    # TZ is resolved by Go's time.Local; FK115_* variables are recursively scanned across cmd/ and internal/.
+    discovered_env = scan_production_env_vars(repo)
     actual_env = {"TZ": True}
-    actual_env.update({name: True for name in re.findall(r'os\.Getenv\(\s*"(FK115_[A-Z_]+)"\s*\)', main + updater)
-                       if name not in {env for env, _ in options.values()}})
-    ssrf_path = repo / "internal/netguard/ssrf.go"
-    if ssrf_path.is_file():
-        ssrf_src = source(repo, "internal/netguard/ssrf.go")
-        for name in re.findall(r'\bEnv[A-Za-z0-9_]*\s*=\s*"(FK115_[A-Z_]+)"', ssrf_src):
-            if name not in {env for env, _ in options.values()}:
-                actual_env[name] = True
+    for name in sorted(discovered_env):
+        if name in cli_envs:
+            continue
+        if name in internal_env_vars and name not in supplementary:
+            continue
+        actual_env[name] = True
     report.same_keys("environment", supplementary, actual_env)
 
 
-def check_drift(source_repo, docs=DOCS):
+def check_drift(source_repo, docs=DOCS, internal_env_vars=None):
     report = Report()
-    for path, check in ((SETTINGS_PAGE, check_settings), (CLI_PAGE, check_cli)):
+    checks = (
+        (SETTINGS_PAGE, lambda repo, md, rep: check_settings(repo, md, rep)),
+        (CLI_PAGE, lambda repo, md, rep: check_cli(repo, md, rep, internal_env_vars=internal_env_vars)),
+    )
+    for path, check in checks:
         try:
             check(source_repo, (docs / path).read_text(encoding="utf-8"), report)
         except (OSError, ValueError) as error:
@@ -279,19 +346,108 @@ def print_report(report):
 def self_test():
     from drift_fixture import write_fixture
 
+    def fail(message, report=None):
+        print(f"Drift checker self-test failed: {message}", file=sys.stderr)
+        if report is not None:
+            for error in report.errors:
+                print(f"  - {error}", file=sys.stderr)
+        return 1
+
     with tempfile.TemporaryDirectory(prefix="mangaalpha-drift-") as temp:
         root = Path(temp)
         repo, docs = write_fixture(root)
+
+        # 1. Baseline fixture passes with zero drift.
         passing = check_drift(repo, docs)
         if passing.errors:
             return print_report(passing)
-        path = repo / "internal/database/store.go"
-        path.write_text(path.read_text(encoding="utf-8").replace('"1200"', '"999"'), encoding="utf-8")
+
+        # 2. Mutating a Go database default is detected.
+        store_path = repo / "internal/database/store.go"
+        original_store = store_path.read_text(encoding="utf-8")
+        store_path.write_text(original_store.replace('"1200"', '"999"'), encoding="utf-8")
         failing = check_drift(repo, docs)
         if len(failing.errors) != 1 or "settings downurl_ttl_seconds" not in failing.errors[0]:
-            print("Drift checker self-test failed to detect the changed Go default.", file=sys.stderr)
-            return 1
-    print("Drift checker self-test passed (matching and drifted Go defaults).")
+            return fail("failed to detect the changed Go default", failing)
+        store_path.write_text(original_store, encoding="utf-8")
+
+        # 3. Recursive subdirectory discovery under internal/foo/bar.go catches undocumented
+        #    FK115_* reads & Env* constants, while preserving // and /* inside strings and runes.
+        foo_dir = repo / "internal/foo"
+        foo_dir.mkdir(parents=True, exist_ok=True)
+        bar_go = foo_dir / "bar.go"
+        bar_go.write_text(
+            'package foo\n'
+            'const EnvSubdirConst = "FK115_SUBDIR_CONST"\n'
+            'func probe() {\n'
+            '    _ = os.Getenv("FK115_SUBDIR_UNLISTED")\n'
+            '    _ = "https://example.com//not-a-comment"; _ = os.LookupEnv("FK115_AFTER_URL_SLASH")\n'
+            '    _ = `/* not a block comment`; _ = envOr(`FK115_AFTER_RAW_BLOCK`, "x")\n'
+            '    _ = \'"\'; _ = os.Getenv("FK115_AFTER_QUOTE_RUNE")\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        subdir_report = check_drift(repo, docs)
+        expected_missing = {
+            "environment: missing documentation for FK115_SUBDIR_CONST",
+            "environment: missing documentation for FK115_SUBDIR_UNLISTED",
+            "environment: missing documentation for FK115_AFTER_URL_SLASH",
+            "environment: missing documentation for FK115_AFTER_RAW_BLOCK",
+            "environment: missing documentation for FK115_AFTER_QUOTE_RUNE",
+        }
+        if set(subdir_report.errors) != expected_missing:
+            return fail("recursive subdirectory FK115_* scan mismatch", subdir_report)
+
+        # 4. Line comments and block comments containing FK115_FAKE do not cause false positives.
+        bar_go.write_text(
+            'package foo\n'
+            '// Example only: os.Getenv("FK115_FAKE")\n'
+            '/*\n'
+            ' * const EnvBlockFake = "FK115_FAKE_BLOCK"\n'
+            ' */\n'
+            'const sampleURL = "https://example.com//still-a-string"\n'
+            'const sampleRaw = `// raw string with /* comment syntax */`\n',
+            encoding="utf-8",
+        )
+        comment_report = check_drift(repo, docs)
+        if comment_report.errors:
+            return fail("comments caused false positive FK115_* drift", comment_report)
+
+        # 5. *_test.go files are ignored even when referencing undocumented FK115_* variables.
+        bar_test_go = foo_dir / "bar_test.go"
+        bar_test_go.write_text(
+            'package foo\n'
+            'const EnvTestOnly = "FK115_TEST_ONLY_CONST"\n'
+            'func TestOnly() { _ = os.Getenv("FK115_TEST_ONLY_VAR") }\n',
+            encoding="utf-8",
+        )
+        test_file_report = check_drift(repo, docs)
+        if test_file_report.errors:
+            return fail("*_test.go file caused false positive FK115_* drift", test_file_report)
+
+        # 6. Whitelisted internal-only variables in UNLISTED_INTERNAL_ENV_VARS are exempted,
+        #    while non-whitelisted variables still fail.
+        handshake_go = foo_dir / "handshake.go"
+        handshake_go.write_text(
+            'package foo\n'
+            'func childHandshake() string { return os.Getenv("FK115_INTERNAL_HANDSHAKE") }\n',
+            encoding="utf-8",
+        )
+        unlisted_report = check_drift(repo, docs)
+        if unlisted_report.errors != ["environment: missing documentation for FK115_INTERNAL_HANDSHAKE"]:
+            return fail("non-whitelisted FK115_INTERNAL_HANDSHAKE did not trigger drift", unlisted_report)
+        whitelisted_report = check_drift(
+            repo,
+            docs,
+            internal_env_vars={
+                **UNLISTED_INTERNAL_ENV_VARS,
+                "FK115_INTERNAL_HANDSHAKE": "self-test fixture private subprocess handshake",
+            },
+        )
+        if whitelisted_report.errors:
+            return fail("whitelisted internal variable was not exempted", whitelisted_report)
+
+    print("Drift checker self-test passed (matching and drifted Go defaults, recursive FK115_* scan, comment stripping, whitelist, and *_test.go exclusion).")
     return 0
 
 

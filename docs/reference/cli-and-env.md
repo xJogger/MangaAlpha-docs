@@ -35,7 +35,18 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 
 ### `watch-agent` 轻量文件监控子命令（`v4.5.1` 新增，`v4.6.0` 增强）
 
-同一服务端二进制与官方 Docker 镜像亦内置面向跨机 SMB 存算分离场景的轻量文件监控模式：通过子命令 `mangaalpha watch-agent` 或环境变量 `FK115_MODE=watch-agent` 在程序入口第一行早分流（跳过主站数据库与 AI 模型加载，Linux 实测常驻约 `16 ~ 20 MiB`），支持通过 `--server` / `FK115_WATCH_SERVER`、`--api-key` / `FK115_WATCH_API_KEY`、`--watch <libraryID>:<rootPath>` / `FK115_WATCH_TARGETS`、`--log-file` / `FK115_WATCH_LOG_FILE`、`--heartbeat-file` / `FK115_WATCH_HEARTBEAT_FILE` 与 `--healthcheck` 部署。完整 Docker Compose 与跨平台参数说明请参阅 [实时文件监控与 CloudDrive2 指南](/guide/realtime-watch)。
+同一服务端二进制与官方 Docker 镜像亦内置面向跨机 SMB 存算分离场景的轻量文件监控模式：通过子命令 `mangaalpha watch-agent` 或环境变量 `FK115_MODE=watch-agent` 在程序入口第一行早分流（跳过主站数据库与 AI 模型加载，Linux 实测常驻约 `16 ~ 20 MiB`），支持通过命令行参数或环境变量配置并配合 `--healthcheck` 执行健康检查。完整 Docker Compose 与跨平台部署说明请参阅 [实时文件监控与 CloudDrive2 指南](/guide/realtime-watch)。
+
+| 环境变量 | 对应参数与默认值 | 说明 |
+| --- | --- | --- |
+| `FK115_MODE` | 对应子命令 `watch-agent`（默认空） | 设为 `watch-agent` 时在程序入口第一行早分流启动轻量文件监控代理（跳过主站数据库与 AI 模型） |
+| `FK115_WATCH_SERVER` | 对应 `--server`（必填） | MangaAlpha 主站根地址（`http://` 或 `https://`） |
+| `FK115_WATCH_API_KEY` | 对应 `--api-key`（必填） | 主管理员 API Key（经 `Authorization: Bearer` 鉴权） |
+| `FK115_WATCH_TARGETS` | 对应 `--watch <id>:<dir>` | 英文逗号分隔的监听目标列表（格式 `<libraryID>:<rootPath>`）；未显式传 `--watch` 时生效 |
+| `FK115_WATCH_LIBRARY_ID` | 单库回退配置（需配合 `FK115_WATCH_ROOT`） | 未配置 `--watch` 与 `FK115_WATCH_TARGETS`（例如目录路径含逗号）时，指定单个目标物理书库 ID |
+| `FK115_WATCH_ROOT` | 单库回退配置（需配合 `FK115_WATCH_LIBRARY_ID`） | 未配置 `--watch` 与 `FK115_WATCH_TARGETS`（例如目录路径含逗号）时，指定该物理书库的本地监听根目录 |
+| `FK115_WATCH_LOG_FILE` | 对应 `--log-file`（默认空） | 可选运行日志输出文件路径（未设时输出至标准输出；Windows 无控制台报错时回退落盘至 `%LOCALAPPDATA%\fake-komga-115\watch-agent-error.log`） |
+| `FK115_WATCH_HEARTBEAT_FILE` | 对应 `--heartbeat-file`（默认 `/tmp/fk115-watch-agent.alive`，Windows 为系统临时目录） | 可选健康检查心跳文件路径（供 `--healthcheck` 与 Docker `HEALTHCHECK` 校验鲜活度；异常降级时停止刷新） |
 
 ### 可信反向代理默认范围
 

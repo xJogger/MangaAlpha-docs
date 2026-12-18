@@ -1,4 +1,5 @@
 import io
+import os
 import re
 import sqlite3
 import subprocess
@@ -11,7 +12,7 @@ from zipfile import ZIP_STORED, ZipFile
 
 from PIL import Image, ImageColor
 
-from check_drift import check_drift
+from check_drift import UNLISTED_INTERNAL_ENV_VARS, check_drift, extract_go_env_vars, strip_go_comments
 from common import DOCS, HERE, load_shots, read_json, select_shots, write_json
 from drift_fixture import write_fixture
 from generate_demo import generate
@@ -244,6 +245,75 @@ class DriftTests(unittest.TestCase):
             self.assertTrue(any("--port default" in error and "26400" in error for error in report.errors))
             self.assertIn("CLI: missing documentation for --headless", report.errors)
             self.assertIn("CLI: no source option for --no-tray", report.errors)
+
+    def test_recursive_env_scan_comments_whitelist_and_test_files(self):
+        sample = (
+            'package demo\n'
+            '// os.Getenv("FK115_COMMENT_LINE")\n'
+            '/* const EnvBlock = "FK115_COMMENT_BLOCK" */\n'
+            'const url = "https://example.com//not-comment"; var a = os.Getenv("FK115_AFTER_URL")\n'
+            'const raw = `/* not comment */`; var b = os.LookupEnv(`FK115_RAW_LITERAL`)\n'
+            'const q = \'"\'; const EnvQuote = "FK115_AFTER_RUNE"\n'
+            'const prose = "set FK115_PROSE_ONLY=1 in shell"\n'
+        )
+        stripped = strip_go_comments(sample)
+        self.assertNotIn("FK115_COMMENT_LINE", stripped)
+        self.assertNotIn("FK115_COMMENT_BLOCK", stripped)
+        self.assertIn("https://example.com//not-comment", stripped)
+        self.assertEqual(
+            extract_go_env_vars(sample),
+            {"FK115_AFTER_URL", "FK115_RAW_LITERAL", "FK115_AFTER_RUNE"},
+        )
+
+        with tempfile.TemporaryDirectory() as temp:
+            repo, docs = write_fixture(Path(temp))
+            sub = repo / "internal/foo"
+            sub.mkdir(parents=True, exist_ok=True)
+            (sub / "bar_test.go").write_text('package foo\nvar _ = os.Getenv("FK115_TEST_IGNORED")\n', encoding="utf-8")
+            testdata = sub / "testdata"
+            testdata.mkdir(parents=True, exist_ok=True)
+            (testdata / "sample.go").write_text('package td\nvar _ = os.Getenv("FK115_TESTDATA_IGNORED")\n', encoding="utf-8")
+            self.assertEqual(check_drift(repo, docs).errors, [])
+
+            (sub / "bar.go").write_text('package foo\nvar _ = os.Getenv("FK115_SUBDIR_NEW")\n', encoding="utf-8")
+            self.assertEqual(check_drift(repo, docs).errors, ["environment: missing documentation for FK115_SUBDIR_NEW"])
+            self.assertEqual(
+                check_drift(
+                    repo,
+                    docs,
+                    internal_env_vars={**UNLISTED_INTERNAL_ENV_VARS, "FK115_SUBDIR_NEW": "test exemption"},
+                ).errors,
+                [],
+            )
+
+    def test_pre_push_hook_passes_and_blocks_drift(self):
+        hook = HERE.parents[1] / "scripts/git-hooks/pre-push"
+        self.assertTrue(hook.is_file())
+        self.assertTrue(os.access(hook, os.X_OK))
+        with tempfile.TemporaryDirectory() as temp:
+            missing_src = Path(temp) / "no-such-source"
+            ok_result = subprocess.run(
+                ["bash", str(hook)],
+                env={**os.environ, "SOURCE_REPO_DIR": str(missing_src)},
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(ok_result.returncode, 0, ok_result.stdout + ok_result.stderr)
+            self.assertIn("Drift checker self-test passed", ok_result.stdout)
+
+            drifted_src = Path(temp) / "drifted-source"
+            drifted_src.mkdir()
+            (drifted_src / "go.mod").write_text("module example.com/drifted\n", encoding="utf-8")
+            bad_result = subprocess.run(
+                ["bash", str(hook)],
+                env={**os.environ, "SOURCE_REPO_DIR": str(drifted_src)},
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(bad_result.returncode, 0)
+            self.assertIn("[PRE-PUSH BLOCKED]", bad_result.stderr)
 
 
 if __name__ == "__main__":
