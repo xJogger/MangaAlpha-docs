@@ -23,7 +23,7 @@ MangaAlpha `v3.7.0` 内置原生 Kobo Store Sync 兼容服务与纯 Go KePub 转
 
 - **书单同步开关（`koboSync`）**：在网页端任意「收藏夹」或「阅读列表」开启「同步到 Kobo（`koboSync`）」后，其中包含的作品会纳入对应账号名下 Kobo 设备的同步清单。
 - **仅同步未读/在读**：支持为设备开启「仅同步未读/在读（完读自动移除）」，已标记完读的卷会在后续同步时自动从设备书架清理。
-- **游标增量同步、系列元数据聚合与设备端删书防诈尸**：`/kobo/{token}/v1/library/sync` 遵循 Kobo Store Sync 协议，采用 **`100` 条游标分页**（通过 `x-kobo-synctoken` 游标与 `x-kobo-sync: continue` 响应头分段拉取），并在未携带游标时支持稳定的全量重放；`v4.4.0` 补齐 Kobo 书架系列（Series）与卷号元数据，使 Kobo 原生「系列」标签准确聚合多卷漫画；`v4.5.0` 补齐 `DELETE /v1/library/{RevisionId}` 幂等 `204` 回写与按单设备持久化屏蔽记录（`kobo_device_dismissed_items`），在 Kobo 上移除书籍后改转换参数或全量重同步均不再诈尸重推，重加同步书单自动解封新增条目，并可在 `/account#kobo` 查看与单本/全部恢复。
+- **游标增量同步、系列元数据聚合、设备端删书防诈尸与 13 位短编号轻量化**：`/kobo/{token}/v1/library/sync` 遵循 Kobo Store Sync 协议，采用 **`100` 条游标分页**（通过 `x-kobo-synctoken` 游标与 `x-kobo-sync: continue` 响应头分段拉取），并在未携带游标时支持稳定的全量重放；`v4.4.0` 补齐 Kobo 书架系列（Series）与卷号元数据，使 Kobo 原生「系列」标签准确聚合多卷漫画；`v4.5.0` 补齐 `DELETE /v1/library/{RevisionId}` 幂等 `204` 回写与按单设备持久化屏蔽记录（`kobo_device_dismissed_items`），在 Kobo 上移除书籍后改转换参数或全量重同步均不再诈尸重推，重加同步书单自动解封新增条目，并可在 `/account#kobo` 查看与单本/全部恢复；`v4.7.1` 起新入库单册直接使用 13 位短编号同步，存量旧书保持原有同步别名不变，**已绑定的 Kobo 真机升级后 0 重下**。
 
 ## 2. 预设机型与设备自动识别
 
@@ -78,7 +78,7 @@ MangaAlpha 继续严守「零隐式拆包」承诺：在浏览收藏夹、只读
 
 ## 6. 进阶：`kobopatch` 与未登录设备离线兼容
 
-如果 Kobo 设备尚未完成或无法维持官方线上账号会话，自 `v4.1.0` 起系统已默认开启 `kobo_offline_compat_enabled`（默认 `true`，并支持选填 `kobo_compat_host` 外部兼容主机，未匹配辅助接口自动返回 `200 OK`；同时书籍 ID 升级为 FAT32 安全的 32 位无冒号短 ID，封面全分支统一输出 JPEG）。如需配合固件补丁向导进行进阶离线配置，请先阅读专项文档：
+如果 Kobo 设备尚未完成或无法维持官方线上账号会话，自 `v4.1.0` 起系统已默认开启 `kobo_offline_compat_enabled`（默认 `true`，并支持选填 `kobo_compat_host` 外部兼容主机，未匹配辅助接口自动返回 `200 OK`；封面全分支统一输出 JPEG；`v4.7.1` 起新入库单册进一步轻量化为 13 位短编号同步，老书保持原别名零重下）。如需配合固件补丁向导进行进阶离线配置，请先阅读专项文档：
 
 - **[Kobo 离线兼容与 kobopatch 进阶指南](/manual/account/kobo-offline-patch)**
 

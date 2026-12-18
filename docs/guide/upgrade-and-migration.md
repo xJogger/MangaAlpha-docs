@@ -7,7 +7,16 @@ description: "原地无损升级 MangaAlpha、使用内置单文件自升级、W
 
 <PageMetaBar role="管理员 / 运维" entry="管理后台更新 / 数据目录迁移" since="v3.7.0" />
 
-MangaAlpha 支持从 `v4.5.1` 及更早 `v3` / `v4` 版本**直接原地覆盖升级**：首次启动会自动执行幂等 SQLite 后台异步迁移，全程**绝不打开或读取漫画归档内部字节**，无需重新扫描书库。
+MangaAlpha 支持从 `v4.6.0` 及更早 `v3` / `v4` 版本**直接原地覆盖升级**：首次启动会自动执行幂等 SQLite 迁移，全程**绝不打开或读取漫画归档内部字节**，无需重新扫描书库。
+
+::: tip `v4.7.1` 升级维护进度页与短编号兼容说明
+- **首次升级一键维护进度页**：从旧版升级到 `v4.7.1` 并在首次启动触发数据迁移时，网页会自动展示中文维护进度页（状态接口 `/api/maintenance/status`），完成后自动跳转进书架；日常重启继续保持零感知秒开；日常在线更新离线元数据包仍走后台无缝热切，不弹维护页。
+- **全站 13 位短编号与客户端平滑过渡**：
+  - 老长 ID 书签访问会自动返回 `307` 跳转至新短编号地址，既有在线与离线阅读进度自动兼容保留；
+  - **KMReader 用户**：服务端升级后重同步一次目录即可无痛切换至 13 位短编号，彻底解决 iOS / macOS 缓存文件名超 `255` 字节报错；
+  - **Mihon / Komikku 用户**：升级后若发现旧收藏需重新关联，使用插件自带的一键同源迁移即可无损过渡；
+  - **Kobo 用户**：新入库单册直接使用 13 位短编号同步，老书保持原有同步别名不变，**已绑定 Kobo 真机 0 重下**。
+:::
 
 ::: warning 升级前务必备份
 无论是哪种部署方式，执行跨版本升级前请先停止服务并完整备份数据目录（核心是 `fake-komga-115.db` 以及同级可能存在的 `-wal`、`-shm` 文件）。备份中包含存储源令牌与加密密码本等敏感凭据，请妥善保管并切勿上传至公开位置。
@@ -56,7 +65,7 @@ systemctl --user start fake-komga-115
 
 ### Docker 升级与新镜像 `xjogger/mangaalpha` 平滑切换
 
-保留 `/data` 持久化卷（以及映射进容器的漫画目录），拉取目标版本镜像标签（推荐官方品牌镜像 **`xjogger/mangaalpha:v4.6.0`**）重建容器即可。建议生产环境始终固定具体版本标签升级，避免无意跟随滚动镜像。
+保留 `/data` 持久化卷（以及映射进容器的漫画目录），拉取目标版本镜像标签（推荐官方品牌镜像 **`xjogger/mangaalpha:v4.7.1`**）重建容器即可。建议生产环境始终固定具体版本标签升级，避免无意跟随滚动镜像。
 
 - **旧镜像 `blacktal/fake-komga-115` 老用户无缝切换说明**：
   官方会继续向旧仓库 `blacktal/fake-komga-115` 同步推送完全相同的多架构镜像；当你准备切换至新镜像名 `xjogger/mangaalpha` 时，**只需保持原有的宿主机绑定目录或命名卷 `-v fake-komga-115-data:/data` 挂载不变**，即可零数据丢失无缝过渡：
@@ -70,12 +79,12 @@ docker run -d \
   -v fake-komga-115-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.6.0
+  xjogger/mangaalpha:v4.7.1
 ```
 
 ### 官方 Android 客户端覆盖安装
 
-使用同包名（标准版 `io.github.xjogger.mangaalpha` 或墨水屏专版 `io.github.xjogger.mangaalpha.eink`）、同签名证书且 `versionCode` 更高的正式 APK（`v4.6.0` 为 `4060099`）直接覆盖安装，即可完整保留运行模式、远端地址、原生阅读器设置与本机内嵌书库数据（标准版与墨水屏专版可同机共存）。也可直接在「手机端设置」内检查更新并在通过 `SHA256SUMS` 校验后由 Shizuku / 第三方安装器或系统 `PackageInstaller` 确认覆盖安装。
+使用同包名（标准版 `io.github.xjogger.mangaalpha` 或墨水屏专版 `io.github.xjogger.mangaalpha.eink`）、同签名证书且 `versionCode` 更高的正式 APK（`v4.7.1` 为 `4070199`）直接覆盖安装，即可完整保留运行模式、远端地址、原生阅读器设置与本机内嵌书库数据（标准版与墨水屏专版可同机共存）。也可直接在「手机端设置」内检查更新并在通过 `SHA256SUMS` 校验后由 Shizuku / 第三方安装器或系统 `PackageInstaller` 确认覆盖安装。
 
 ---
 

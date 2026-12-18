@@ -5,9 +5,11 @@ description: "深入了解 MangaAlpha 内置网页阅读器（/reader，基于 S
 
 # 内置网页阅读器
 
-<PageMetaBar role="所有已登录用户" entry="/reader/*" since="v2.0+ (v4.5.0 增强)" />
+<PageMetaBar role="所有已登录用户" entry="/reader/*" since="v2.0+ (v4.7.1 增强)" />
 
 MangaAlpha 内置简体中文网页阅读器（`/reader/*`），基于上游 [Suwayomi-WebUI](https://github.com/Suwayomi/Suwayomi-WebUI)（`MPL-2.0`，锁定 `r3592`）进行纯 REST（无 GraphQL / WebSocket）宿主适配并同源构建，启动时并行预加载入口数据以缩短冷开书耗时。
+
+自 `v4.7.1` 起，随着全站统一 13 位 Komga 同款大写 TSID 短编号，网页阅读器地址栏直接保留 47 字符规范直链 `/reader/series/<短ID>/book/<短ID>`，告别临时编号映射，页面刷新与跨设备直开均无缝可用；访问历史长 ID 书签会自动返回 `307` 跳转至对应新短编号页面。
 
 ---
 

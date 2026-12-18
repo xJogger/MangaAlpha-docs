@@ -187,7 +187,7 @@ export default defineConfig({
       { text: '功能手册', link: '/manual/bookshelf/home-and-browse', activeMatch: '^/manual/' },
       { text: '客户端生态', link: '/clients/android', activeMatch: '^/clients/' },
       { text: '技术参考', link: '/reference/cli-and-env', activeMatch: '^/reference/' },
-      { text: '更新日志', link: '/changelog/v4.6.0', activeMatch: '^/changelog/' },
+      { text: '更新日志', link: '/changelog/v4.7.1', activeMatch: '^/changelog/' },
       { text: '反馈中心', link: '/feedback', activeMatch: '^/feedback' }
     ],
     sidebar: {
@@ -268,7 +268,8 @@ export default defineConfig({
         {
           text: '更新日志',
           items: [
-            { text: 'v4.6.0（最新稳定版）', link: '/changelog/v4.6.0' },
+            { text: 'v4.7.1（最新稳定版）', link: '/changelog/v4.7.1' },
+            { text: 'v4.6.0', link: '/changelog/v4.6.0' },
             { text: 'v4.5.1', link: '/changelog/v4.5.1' },
             { text: 'v4.5.0', link: '/changelog/v4.5.0' },
             { text: 'v4.4.3', link: '/changelog/v4.4.3' },
@@ -329,7 +330,7 @@ export default defineConfig({
       text: '在 GitHub 上改进此页'
     },
     footer: {
-      message: '基于 MIT 许可开源 · 当前稳定版 v4.6.0 · <span class="ma-codename">誓言</span>',
+      message: '基于 MIT 许可开源 · 当前稳定版 v4.7.1 · <span class="ma-codename">誓言</span>',
       copyright: 'MangaAlpha Documentation'
     }
   }

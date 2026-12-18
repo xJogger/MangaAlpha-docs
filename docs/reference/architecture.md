@@ -38,6 +38,11 @@ MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自�
 
 ## 3. 核心 SQLite 表与 WAL 并发防锁库
 
+### 全站 13 位短编号与升级维护进度门禁（`v4.7.1`）
+
+- **全站 13 位大写 TSID 短编号**：系列、单册、书库等核心资源统一采用 Komga 同款 13 位大写 TSID 短编号（网页阅读器地址栏直留 47 字符规范路径 `/reader/series/<短ID>/book/<短ID>`，旧长 ID 书签访问自动 `307` 重定向，Kobo 存量老书保留原别名零重下）。
+- **大版本首次升级一键维护进度页**：当大版本升级首次启动需要执行结构或编号迁移时，服务端通过 `/api/maintenance/status` 驱动中文可视化维护进度页，迁移完成后自动放行并跳转进书架；日常重启秒开不弹维护页，日常在线更新离线元数据包继续后台无缝热切。
+
 ### 核心数据表族
 
 - **鉴权与用户隔离**：`auth_admin`、`users`（含 `low_bandwidth_mode`）、`user_devices`（按账号电纸书设备注册）。
@@ -77,7 +82,7 @@ MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自�
 - 单系列 `BooksPage` 与 `SeriesDetailSummary` 强制走 `idx_books_series_eff_number`，并使用 `+b.library_id` 与 `NOT EXISTS (... +is_nsfw=1)` 避开低选择性扫描；
 - `bookshelfVersions` 强制走 `idx_series_metadata_bgm_id` + `CROSS JOIN series` + `+gm.is_nsfw=0`，并以 `json_each` 驱动 `lastRead` 查询；
 - `BooksWithExternalCover` 强制按 `book_cover_candidates` 主键 `book_id` 定位；
-- 独立无内容 FTS5 倒排索引配合 OpenCC 4,543 组字表在后台非阻塞分批构建，支撑递归下降查询解析器（`(<q>) OR tag:(<q>)`、`AND`/`OR`/`NOT` 与 `sort=relevance`）。
+- **独立无内容 FTS5 倒排索引与扫库即搜（`v4.7.1` 升级）**：配合 OpenCC 4,543 组字表支持繁简与日文假名/异体字折叠检索及递归下降查询解析器（`(<q>) OR tag:(<q>)`、`AND`/`OR`/`NOT` 与 `sort=relevance`）；`v4.7.1` 起在扫库、局部刷新、单篇重分组、联合库合并刷新与批量刮削完成前自动排空全文索引队列，确保扫描完成即可立刻搜到新书；同时全端（115 / 本地 / SMB / WebDAV / 联合库）统一采用「入库 / 更新批次优先、同批按文件时间决胜」两级排序覆盖系列、单册最新与阅读列表，根治老文件时间沉底与 `1970`/`0001`/未来脏时间戳乱序。
 
 ### `groupedShelfCache`、`WarmShelf` 与单次扫描 CTE
 

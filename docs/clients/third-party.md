@@ -33,11 +33,13 @@ MangaAlpha 原生兼容 Komga REST API（`/api/v1/*` 与 `/api/v2/*`）及 Komga
 
 MangaAlpha 针对第三方客户端的使用习惯实现了以下 Komga 兼容能力：
 
+- **全站 13 位短编号（`v4.7.1` 升级）**：系列、单册、书库等资源统一采用 Komga 同款 13 位大写 TSID 短编号，彻底消除旧长路径编码在 iOS / macOS 端触发本地缓存文件名超过 `255` 字节报错与阅读设置保存失败的问题；历史长 ID 书签访问自动 `307` 重定向且既有进度自动兼容。
 - **5 档阅读方向自动联动（`readingDirection`，v3.6.2+）**：
   - 兼容标准 Komga 系列的 5 档方向语义：`""`（未设置，跟随阅读器默认，Komga API 同步支持传 `null` 清空）、`RIGHT_TO_LEFT`（日漫右翻）、`LEFT_TO_RIGHT`（左翻）、`VERTICAL`（纵向分页）与 `WEBTOON`（条漫），并保留 `readingDirectionLock` 锁定字段。
   - Bangumi 离线刮削与回填会依据已落库强信号（如日漫/港台单行本、国漫/条漫/欧美等）自动写入对应方向，兼容 **Koharia** 等客户端的自动阅读方向识别，并附带 `X-FK115-Reading-Direction-Explicit: 1` 响应头。
-- **系列分卷元数据聚合（`booksMetadata`，v3.6.0+）**：系列响应自动汇总旗下各分卷作者、标签、最早有效发行日及按卷序首个非空简介；系列标签检索同时支持匹配分卷标签。
-- **检索与排序**：内置递归下降查询解析器，支持 `(<q>) OR tag:(<q>)`、`AND` / `OR` / `NOT` 布尔表达式、`sort=relevance` 相关度排序、分页作者接口以及 OpenCC `4,543` 组繁简/日文异体字折叠检索。
+- **系列分卷元数据聚合（`booksMetadata`，v3.6.0+）与单卷标签接口（`v4.7.1`）**：系列响应自动汇总旗下各分卷作者、标签、最早有效发行日及按卷序首个非空简介；系列标签检索同时支持匹配分卷标签，并补齐单卷标签列表接口 `GET /api/v1/tags/book`。
+- **检索、全端两级排序与冷书实时通知（`v4.7.1` 加固）**：内置递归下降查询解析器，支持 `(<q>) OR tag:(<q>)`、`AND` / `OR` / `NOT` 布尔表达式、`sort=relevance` 相关度排序、分页作者接口以及 OpenCC `4,543` 组繁简/日文假名与异体字折叠检索（扫库与刮削完成前自动排空全文索引队列实现扫库即搜）；全端统一升级为「入库 / 更新批次优先、同批按文件时间决胜」两级排序（覆盖系列、单册最新与阅读列表），避免脏时间戳乱序；冷书按需懒建页数索引后主动推送实时同步通知。
+- **全链路客户端兼容修复（`v4.7.1`）**：集中修复反代与 IPv6 环境下只读搜索误拦 `403`、大库标签接口 `504` 超时、作者列表负页越界报错、旧 Cookie 遮蔽新认证凭据、超大分页参数误截断、书库响应缺少常规字段以及隐藏书库允许直查章节等问题。
 - **增量同步与实时事件流**：支持 90 天阅读进度重置墓碑（`book_read_progress_tombstones`）、HTTP `gzip` 传输压缩，以及 Komga SSE 实时事件流（同时挂载 `/sse/v1/events` 与 `/api/v1/sse/v1/events`，每 `25` 秒发送 `: keepalive` 心跳）。
 - **单篇（One-shot）兼容**：单册单篇继续保留独立的系列 ID、单卷 ID 与既有的 Komga REST 访问语义和权限校验。
 
@@ -48,7 +50,8 @@ MangaAlpha 针对第三方客户端的使用习惯实现了以下 Komga 兼容�
 1. 在 Mihon 中安装 **Komga** 扩展；
 2. 填入 MangaAlpha 服务地址与个人账号密码（HTTP Basic Auth）；
 3. 如使用公网 HTTPS 反向代理，建议在反代层配置正确透传 `Host` 与 `X-Forwarded-Proto`，且勿对 `/api/*` 启用 CDN/反代边缘缓存；
-4. 若管理员调整了你的书库白名单或个人开启/关闭了 NSFW 显示，可在 Mihon 中手动刷新目录或清空客户端图片缓存使其重新拉取。
+4. 若管理员调整了你的书库白名单或个人开启/关闭了 NSFW 显示，可在 Mihon 中手动刷新目录或清空客户端图片缓存使其重新拉取；
+5. **从 `v4.6.0` 及更早版本升级至 `v4.7.1` 提示**：若升级后发现 Mihon / Komikku 中旧收藏条目需要重新关联新 13 位短编号，直接使用客户端自带的 **一键同源迁移** 即可无损过渡。
 
 ### Koharia（Android）
 
@@ -56,18 +59,19 @@ MangaAlpha 针对第三方客户端的使用习惯实现了以下 Komga 兼容�
 2. 充分利用 `readingDirection` 联动自动匹配日漫右翻与条漫方向；若在墨水屏设备上运行 Koharia，可配合启用其无动画模式；
 3. 若公网经 Nginx / Caddy / NPM 反向代理接入，请按 [反向代理配置](/guide/reverse-proxy) 对 `/api/v1/sse/` 关闭缓冲并设置长读超时（如 `3600s`），避免 SSE 长连接频繁断线。
 
-### KMReader（iOS / macOS / Android，`v4.5.1` 深度兼容）
+### KMReader（iOS / macOS / Android，`v4.7.1` 短编号彻底兼容）
 
 1. 在 iOS / macOS 或 Android 设备安装 **KMReader** 后新增 Komga 服务器，直接填入 MangaAlpha 根地址（如 `https://<你的域名>` 或 `http://<服务器IP>:25600`）与账号密码；
-2. `v4.5.1` 在 `v4.1.0` 基础上进一步补齐 KMReader 双端全套能力：新增 `/api/v1/books/latest`、`/api/v1/libraries/{libraryId}`、`/api/v1/{series,books}/{id}/thumbnails`、`/api/v1/oauth2/providers`、`/api/v1/age-ratings`、`DELETE /api/v1/client-settings/user` 与 `kmreader.*` 配置键；支持多字段 `sort`、`complete` / `ageRating` / `readDate` 筛选与 PDF `mediaProfile="PDF"`；
-3. **无封面防缓存毒化与免重复认证**：标准 `/thumbnail` 在无封面时返回 `404`（后台预热中返回 `503` + `Retry-After`），避免 KMReader 磁盘缓存将灰图锁死 7 天，单册无独立封面时自动零拆包复用系列缓存封面；Basic Auth 并发密码校验启用单飞合并，Komga v2 当前用户登录接口自动签发按设备隔离的 30 天滑动 `X-Auth-Token`，Komga 新建 API Key 允许同名共存避免重登报错；
-4. ::: tip 同域名切换后端提醒
+2. `v4.7.1` 将全站编号升级为 Komga 同款 13 位大写 TSID 短编号，彻底解决旧长路径编码导致的 iOS / macOS 缓存文件名超 `255` 字节报错与阅读设置保存失败，并补齐 `GET /api/v1/tags/book` 单卷标签接口与冷书懒建索引实时通知；从旧版升级后在 KMReader 中 **重同步一次目录** 即可切换新短编号；
+3. 在既有 `v4.1.0` / `v4.5.1` 基础上持续完整支持 `/api/v1/books/latest`、`/api/v1/libraries/{libraryId}`、`/api/v1/{series,books}/{id}/thumbnails`、`/api/v1/oauth2/providers`、`/api/v1/age-ratings`、`DELETE /api/v1/client-settings/user` 与 `kmreader.*` 配置键、多字段 `sort`、`complete` / `ageRating` / `readDate` 筛选与 PDF `mediaProfile="PDF"`；
+4. **无封面防缓存毒化与免重复认证**：标准 `/thumbnail` 在无封面时返回 `404`（后台预热中返回 `503` + `Retry-After`），避免 KMReader 磁盘缓存将灰图锁死 7 天，单册无独立封面时自动零拆包复用系列缓存封面；Basic Auth 并发密码校验启用单飞合并，Komga v2 当前用户登录接口自动签发按设备隔离的 30 天滑动 `X-Auth-Token`，Komga 新建 API Key 允许同名共存避免重登报错；
+5. ::: tip 同域名切换后端提醒
    若之前在同一域名或地址下连接过其他 Komga 实例（例如从原版 Komga 切换至 MangaAlpha），建议在 KMReader 中**先删除旧服务器连接再重新添加**，以免客户端残留的旧本地缓存与书目 ID 串库或导致增量同步异常。
    :::
 
 ### 其他标准 Komga REST v1/v2 客户端
 
-支持标准 Komga REST v1/v2 规范的客户端（如 Komikku、Panels、Aidoku、Paperback 等）均使用同一根地址、`UserScope` 权限隔离及 Basic Auth / `X-API-Key` 认证方式接入，无需开启额外兼容开关。
+支持标准 Komga REST v1/v2 规范的客户端（如 Komikku、TachiManga、Panels、Aidoku、Paperback 等）均使用同一根地址、`UserScope` 权限隔离及 Basic Auth / `X-API-Key` 认证方式接入，无需开启额外兼容开关。`v4.7.1` 已同步修复 Komikku / Mihon / TachiManga 在反代/IPv6 下只读搜索误拦 `403`、大库标签 `504` 超时、旧 Cookie 遮蔽新凭据、负页越界与超大分页误截断等兼容问题。
 
 ## 只读、零隐式拆包与网页端差异说明
 
