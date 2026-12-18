@@ -254,6 +254,7 @@ class DriftTests(unittest.TestCase):
             'const url = "https://example.com//not-comment"; var a = os.Getenv("FK115_AFTER_URL")\n'
             'const raw = `/* not comment */`; var b = os.LookupEnv(`FK115_RAW_LITERAL`)\n'
             'const q = \'"\'; const EnvQuote = "FK115_AFTER_RUNE"\n'
+            'const prefix = "FK115_WATCH_"; const dup = "FK115__BAD"\n'
             'const prose = "set FK115_PROSE_ONLY=1 in shell"\n'
         )
         stripped = strip_go_comments(sample)
@@ -270,10 +271,21 @@ class DriftTests(unittest.TestCase):
             sub = repo / "internal/foo"
             sub.mkdir(parents=True, exist_ok=True)
             (sub / "bar_test.go").write_text('package foo\nvar _ = os.Getenv("FK115_TEST_IGNORED")\n', encoding="utf-8")
+            (sub / ".hidden.go").write_text('package foo\nvar _ = os.Getenv("FK115_DOTFILE_IGNORED")\n', encoding="utf-8")
+            (sub / "_scratch.go").write_text('package foo\nvar _ = os.Getenv("FK115_UNDERSCORE_IGNORED")\n', encoding="utf-8")
+            hidden_dir = sub / "_ignored"
+            hidden_dir.mkdir(parents=True, exist_ok=True)
+            (hidden_dir / "x.go").write_text('package foo\nvar _ = os.Getenv("FK115_UNDERSCORE_DIR_IGNORED")\n', encoding="utf-8")
             testdata = sub / "testdata"
             testdata.mkdir(parents=True, exist_ok=True)
             (testdata / "sample.go").write_text('package td\nvar _ = os.Getenv("FK115_TESTDATA_IGNORED")\n', encoding="utf-8")
             self.assertEqual(check_drift(repo, docs).errors, [])
+
+            mobile_dir = repo / "mobile"
+            mobile_dir.mkdir(parents=True, exist_ok=True)
+            (mobile_dir / "bridge.go").write_text('package mobile\nvar _ = os.Getenv("FK115_MOBILE_NEW")\n', encoding="utf-8")
+            self.assertEqual(check_drift(repo, docs).errors, ["environment: missing documentation for FK115_MOBILE_NEW"])
+            (mobile_dir / "bridge.go").unlink()
 
             (sub / "bar.go").write_text('package foo\nvar _ = os.Getenv("FK115_SUBDIR_NEW")\n', encoding="utf-8")
             self.assertEqual(check_drift(repo, docs).errors, ["environment: missing documentation for FK115_SUBDIR_NEW"])
@@ -287,14 +299,17 @@ class DriftTests(unittest.TestCase):
             )
 
     def test_pre_push_hook_passes_and_blocks_drift(self):
-        hook = HERE.parents[1] / "scripts/git-hooks/pre-push"
+        repo_root = HERE.parents[1]
+        hook = repo_root / "scripts/git-hooks/pre-push"
         self.assertTrue(hook.is_file())
         self.assertTrue(os.access(hook, os.X_OK))
         with tempfile.TemporaryDirectory() as temp:
             missing_src = Path(temp) / "no-such-source"
+            # Invoke via relative path with CDPATH=. to guard against CDPATH stdout corruption.
             ok_result = subprocess.run(
-                ["bash", str(hook)],
-                env={**os.environ, "SOURCE_REPO_DIR": str(missing_src)},
+                ["bash", "scripts/git-hooks/pre-push"],
+                cwd=repo_root,
+                env={**os.environ, "CDPATH": ".", "SOURCE_REPO_DIR": str(missing_src)},
                 check=False,
                 capture_output=True,
                 text=True,

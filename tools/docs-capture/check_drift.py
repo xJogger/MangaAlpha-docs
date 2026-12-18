@@ -21,9 +21,9 @@ UNLISTED_DATABASE_DEFAULTS = {
 # every entry must map the variable name to a concise internal-only rationale.
 UNLISTED_INTERNAL_ENV_VARS = {}
 
-ENV_VAR_PATTERN = r"FK115_[A-Z0-9_]+"
+ENV_VAR_PATTERN = r"FK115_[A-Z0-9]+(?:_[A-Z0-9]+)*"
 ENV_VAR_RE = re.compile(rf"^{ENV_VAR_PATTERN}$")
-PRODUCTION_GO_ROOTS = ("cmd", "internal")
+PRODUCTION_GO_ROOTS = ("cmd", "internal", "mobile", "pkg")
 GO_INTERPRETED_STRING = r'"(?:[^"\\\n]|\\.)*"'
 GO_RAW_STRING = r"`[^`]*`"
 GO_RUNE = r"'(?:[^'\\\n]|\\.)*'"
@@ -43,7 +43,7 @@ def source(repo, relative):
 
 
 def iter_production_go_files(repo):
-    """Yield non-test production .go files recursively under cmd/ and internal/."""
+    """Yield non-test production .go files recursively under cmd/, internal/, mobile/, and pkg/."""
     for top in PRODUCTION_GO_ROOTS:
         root = repo / top
         if not root.is_dir():
@@ -51,8 +51,10 @@ def iter_production_go_files(repo):
         for path in sorted(root.rglob("*.go")):
             if not path.is_file() or path.name.endswith("_test.go"):
                 continue
+            if path.name.startswith(".") or path.name.startswith("_"):
+                continue
             rel_dirs = path.relative_to(root).parts[:-1]
-            if any(part == "testdata" or part.startswith(".") for part in rel_dirs):
+            if any(part == "testdata" or part.startswith(".") or part.startswith("_") for part in rel_dirs):
                 continue
             yield path
 

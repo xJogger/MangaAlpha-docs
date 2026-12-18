@@ -7,11 +7,12 @@
 # Enable once per clone via:
 #   git config core.hooksPath scripts/git-hooks
 set -euo pipefail
+unset CDPATH
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-if [[ ! -f "${REPO_ROOT}/tools/docs-capture/check_drift.py" ]]; then
-  REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [[ -z "${REPO_ROOT}" || ! -f "${REPO_ROOT}/tools/docs-capture/check_drift.py" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
+  REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." >/dev/null && pwd)"
 fi
 
 if [[ -z "${REPO_ROOT}" ]]; then
@@ -43,7 +44,15 @@ if ! python3 "${DRIFT_SCRIPT}" --self-test </dev/null; then
   exit 1
 fi
 
-SOURCE_REPO_DIR="${SOURCE_REPO_DIR:-${REPO_ROOT}/../fake-komga-115}"
+if [[ -z "${SOURCE_REPO_DIR:-}" ]]; then
+  if [[ -d "${REPO_ROOT}/../fake-komga-115" && -f "${REPO_ROOT}/../fake-komga-115/go.mod" ]]; then
+    SOURCE_REPO_DIR="${REPO_ROOT}/../fake-komga-115"
+  elif [[ -d "${REPO_ROOT}/../MangaAlpha" && -f "${REPO_ROOT}/../MangaAlpha/go.mod" ]]; then
+    SOURCE_REPO_DIR="${REPO_ROOT}/../MangaAlpha"
+  else
+    SOURCE_REPO_DIR="${REPO_ROOT}/../fake-komga-115"
+  fi
+fi
 if [[ -d "${SOURCE_REPO_DIR}" && -f "${SOURCE_REPO_DIR}/go.mod" ]]; then
   if ! python3 "${DRIFT_SCRIPT}" --source-repo "${SOURCE_REPO_DIR}" </dev/null; then
     {

@@ -7,6 +7,7 @@ on:
       - 'docs/**'
       - 'tools/docs-capture/**'
       - 'scripts/check-docs.mjs'
+      - 'scripts/git-hooks/**'
       - '.github/workflows/drift-check.yml'
   pull_request:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - 'docs/**'
       - 'tools/docs-capture/**'
       - 'scripts/check-docs.mjs'
+      - 'scripts/git-hooks/**'
       - '.github/workflows/drift-check.yml'
   workflow_dispatch:
     inputs:
