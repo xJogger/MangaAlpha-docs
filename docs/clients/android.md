@@ -9,8 +9,8 @@ description: MangaAlpha 官方 Android 客户端（io.github.xjogger.mangaalpha�
 
 MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个独立共存的签名版本（同签名证书、不同包名，可同机并存）：
 
-- **标准版（`mangaalpha-arm64.apk`，`io.github.xjogger.mangaalpha`）**：面向 **Android 8.0+（`minSdk 26`）ARM64** 手机与平板（`v4.7.1` 正式版 `versionCode=4070199`）。全新安装默认直入远端连接网页书架 + 原生阅读器，支持 24 小时非计费网络后台无感更新检查，可在「手机端设置」随时切换至**本机内嵌服务模式**或**电纸书模式**；旧版服务器模式原地覆盖升级自动保留原运行模式。
-- **独立墨水屏专版（`mangaalpha-eink.apk`，`io.github.xjogger.mangaalpha.eink`）**：面向开放式 Android 墨水屏设备，向下兼容 **Android 6.0+（`minSdk 23`）** 及 **`arm64-v8a` + `armeabi-v7a` 双架构**（`v4.7.1` 正式版 `versionCode=4070199`）。**物理级零 WebView、零内嵌 Go 服务、零 AI 模型体积负担**，全套书架、详情与设置采用纯黑白（`#000000`/`#FFFFFF`）无动画分页原生界面与高对比纯黑白图标，内置 Google `GTS Root R1/R4` 与 Let's Encrypt `ISRG Root X1/X2` 根证书及按源 TOFU 自签证书钉扎、VeraDroid 硬件全刷、免 ADB 硬件水波纹探测、纯黑白异形气泡贴纸及 24 小时自动检查独立自更新。
+- **标准版（`mangaalpha-arm64.apk`，`io.github.xjogger.mangaalpha`）**：面向 **Android 8.0+（`minSdk 26`）ARM64** 手机与平板（`v4.7.2` 正式版 `versionCode=4070299`）。全新安装默认直入远端连接网页书架 + 原生阅读器，支持 24 小时非计费网络后台无感更新检查，可在「手机端设置」随时切换至**本机内嵌服务模式**或**电纸书模式**；旧版服务器模式原地覆盖升级自动保留原运行模式。
+- **独立墨水屏专版（`mangaalpha-eink.apk`，`io.github.xjogger.mangaalpha.eink`）**：面向开放式 Android 墨水屏设备，向下兼容 **Android 6.0+（`minSdk 23`）** 及 **`arm64-v8a` + `armeabi-v7a` 双架构**（`v4.7.2` 正式版 `versionCode=4070299`）。**物理级零 WebView、零内嵌 Go 服务、零 AI 模型体积负担**，全套书架、详情与设置采用纯黑白（`#000000`/`#FFFFFF`）无动画分页原生界面与高对比纯黑白图标，内置 Google `GTS Root R1/R4` 与 Let's Encrypt `ISRG Root X1/X2` 根证书及按源 TOFU 自签证书钉扎、VeraDroid 硬件全刷、免 ADB 硬件水波纹探测、纯黑白异形气泡贴纸及 24 小时自动检查独立自更新。
 - **获取安装包与覆盖升级**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 按需下载对应正式签名包；同风味、同签名且 `versionCode` 更高的 APK 可直接覆盖升级并保留全部数据与设置（卸载会清除应用内部数据）。正式包均校验 `16 KB` ELF 页对齐。
 
 ## 运行架构与模式切换（v4.3.0 精简）
@@ -99,7 +99,7 @@ MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个�
 - [电纸书模式账号设置](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [存储源管理](/manual/admin/sources)
-- [v4.7.1 更新日志](/changelog/v4.7.1)
+- [v4.7.2 更新日志](/changelog/v4.7.2)
 - [v4.6.0 更新日志](/changelog/v4.6.0)
 - [v4.5.1 更新日志](/changelog/v4.5.1)
 - [v4.5.0 更新日志](/changelog/v4.5.0)
