@@ -73,12 +73,12 @@ sysctl -w fs.inotify.max_user_instances=1024
 
 ### 方式 A：NAS 上通过 Docker Compose 部署（推荐）
 
-直接复用官方镜像 `xjogger/mangaalpha:v4.7.2`（内建 `HEALTHCHECK` 已自动适配 `FK115_MODE=watch-agent` 心跳检测）：
+直接复用官方镜像 `xjogger/mangaalpha:v4.8.0`（内建 `HEALTHCHECK` 已自动适配 `FK115_MODE=watch-agent` 心跳检测）：
 
 ```yaml
 services:
   mangaalpha-watch-agent:
-    image: xjogger/mangaalpha:v4.7.2
+    image: xjogger/mangaalpha:v4.8.0
     container_name: mangaalpha-watch-agent
     restart: unless-stopped
     environment:
@@ -187,6 +187,7 @@ proxy_read_timeout 3600s;
 - [存储源管理](/manual/admin/sources)
 - [书库管理与定时流水线](/manual/admin/libraries)
 - [命令行参数与环境变量](/reference/cli-and-env)
+- [v4.8.0 更新日志](/changelog/v4.8.0)
 - [v4.7.2 更新日志](/changelog/v4.7.2)
 - [v4.6.0 更新日志](/changelog/v4.6.0)
 - [v4.5.1 更新日志](/changelog/v4.5.1)
