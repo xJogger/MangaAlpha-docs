@@ -17,6 +17,8 @@ interface UserProfile {
   githubLogin: string
   githubAvatarUrl: string
   githubCreatedAt: string
+  displayName?: string
+  accountOrigin?: 'github' | 'maintainer_issued'
   accountAgeDays: number
   status: 'active' | 'banned'
   banReason: string | null
@@ -32,9 +34,37 @@ interface ActiveCodeInfo {
   id: string
   codeTail: string
   maskedCode: string
+  issuedBy?: 'self' | 'maintainer'
+  autoTelemetryDefault?: boolean
+  telemetryAllowed?: boolean
+  telemetryExpiresAt?: string | null
+  lastTelemetryAt?: string | null
   boundClientHint: string | null
   lastVerifiedAt: string | null
   lastSubmittedAt: string | null
+  createdAt: string
+}
+
+interface MaintainerCodeItem {
+  codeId: string
+  githubId: number
+  accountOrigin: 'github' | 'maintainer_issued'
+  githubLogin: string
+  displayName: string
+  codeTail: string
+  maskedCode: string
+  status: 'active' | 'revoked'
+  issuedBy: 'self' | 'maintainer'
+  badges: BadgeItem[]
+  autoTelemetryDefault: boolean
+  telemetryAllowed: boolean
+  telemetryExpiresAt: string | null
+  lastTelemetryAt: string | null
+  lastVerifiedAt: string | null
+  lastSubmittedAt: string | null
+  boundClientHint: string | null
+  maintainerNote: string
+  telemetryCount: number
   createdAt: string
 }
 
@@ -120,6 +150,8 @@ const loading = ref(true)
 const authenticated = ref(false)
 const turnstileSiteKey = ref('')
 const user = ref<UserProfile | null>(null)
+const isMaintainer = ref(false)
+const availableBadges = ref<BadgeCatalogItem[]>([])
 const activeCode = ref<ActiveCodeInfo | null>(null)
 const badges = ref<BadgeItem[]>([])
 const featuredBadgeSlug = ref<string | null>(null)
@@ -141,6 +173,34 @@ const busy = ref(false)
 const freshlyIssuedCode = ref('')
 const copied = ref(false)
 const highlightedId = ref('')
+
+// 6A: Claim maintainer-issued code into current GitHub account
+const showClaimPanel = ref(false)
+const claimCodeInput = ref('')
+const claimBusy = ref(false)
+const claimTurnstileToken = ref('')
+const claimTurnstileEl = ref<HTMLElement | null>(null)
+const claimTurnstileWidgetId = ref<string | null>(null)
+const claimTurnstileLoading = ref(false)
+
+// 2A: Maintainer issuance & management panel
+const maintainerCodes = ref<MaintainerCodeItem[]>([])
+const maintainerLoading = ref(false)
+const maintainerBusy = ref(false)
+const maintainerFreshCode = ref('')
+const maintainerFreshLabel = ref('')
+const maintainerCopied = ref(false)
+const maintainerDisplayName = ref('')
+const maintainerSelectedBadges = ref<string[]>(['core_user'])
+const maintainerTelemetryStrategy = ref<'permanent' | '14d' | '30d' | 'off'>('permanent')
+const maintainerNote = ref('')
+const maintainerTargetLogin = ref('')
+const editingCodeId = ref('')
+const editDisplayName = ref('')
+const editBadges = ref<string[]>([])
+const editTelemetryAllowed = ref(true)
+const editAutoTelemetryDefault = ref(true)
+const editNote = ref('')
 
 const statusLabelMap: Record<string, { text: string; cls: string }> = {
   pending: { text: '待处理', cls: 'st-pending' },
@@ -189,6 +249,7 @@ function fmtBytes(n: number): string {
 function badgeMonogram(b: { slug: string; iconKey: string }): string {
   if (b.slug === 'maintainer' || b.iconKey === 'maintainer') return 'M'
   if (b.slug === 'code_contributor' || b.iconKey === 'contributor') return 'C'
+  if (b.slug === 'core_user' || b.iconKey === 'star') return '★'
   return ''
 }
 
@@ -199,12 +260,14 @@ function badgeIcon(key: string): string {
     shield: '🛡️',
     tablet: '📱',
     'git-pr': '🔀',
+    star: '★',
   }
   return m[key] || '🏅'
 }
 
 function badgeTierClass(b: { slug: string; tier: number }): string {
   if (b.slug === 'maintainer' || b.tier >= 4) return 'is-maintainer'
+  if (b.slug === 'core_user') return 'is-core-user'
   if (b.slug === 'code_contributor') return 'is-contributor'
   if (b.tier === 3) return 'is-gold'
   if (b.tier === 2) return 'is-silver'
@@ -240,6 +303,9 @@ function badgeProgress(item: BadgeCatalogItem): { text: string; pct: number | nu
   }
   if (item.ruleType === 'auto_condition') {
     return { text: '达成方式：提交含墨水屏硬件探测快照的反馈并获采纳', pct: null }
+  }
+  if (item.slug === 'core_user') {
+    return { text: '达成方式：由维护者认证授予的 MangaAlpha 核心用户', pct: null }
   }
   return { text: '达成方式：贡献代码 PR 或官方文档改进后由维护者授予', pct: null }
 }
@@ -290,13 +356,23 @@ async function fetchMe() {
     turnstileSiteKey.value = data.turnstileSiteKey || ''
     if (data.authenticated) {
       user.value = data.user
+      isMaintainer.value = Boolean(data.isMaintainer)
+      availableBadges.value = Array.isArray(data.availableBadges) ? data.availableBadges : []
       activeCode.value = data.activeCode || null
       badges.value = Array.isArray(data.badges) ? data.badges : []
       featuredBadgeSlug.value = data.featuredBadgeSlug || badges.value[0]?.slug || null
       badgeCatalog.value = Array.isArray(data.badgeCatalog) ? data.badgeCatalog : []
       submissions.value = Array.isArray(data.submissions) ? data.submissions : []
+      if (isMaintainer.value) {
+        void fetchMaintainerCodes()
+      } else {
+        maintainerCodes.value = []
+      }
     } else {
       user.value = null
+      isMaintainer.value = false
+      availableBadges.value = []
+      maintainerCodes.value = []
       activeCode.value = null
       badges.value = []
       featuredBadgeSlug.value = null
@@ -461,6 +537,274 @@ async function copyFreshCode() {
   }
 }
 
+function cleanupClaimTurnstile() {
+  if (typeof window !== 'undefined' && window.turnstile && claimTurnstileWidgetId.value) {
+    try {
+      window.turnstile.remove(claimTurnstileWidgetId.value)
+    } catch {
+      // ignore
+    }
+  }
+  claimTurnstileWidgetId.value = null
+  claimTurnstileToken.value = ''
+}
+
+async function toggleClaimPanel() {
+  showClaimPanel.value = !showClaimPanel.value
+  errorMsg.value = ''
+  infoMsg.value = ''
+  if (!showClaimPanel.value) {
+    cleanupClaimTurnstile()
+    return
+  }
+  if (!turnstileSiteKey.value) return
+  claimTurnstileLoading.value = true
+  try {
+    await ensureTurnstileScript()
+    await nextTick()
+    if (!claimTurnstileEl.value || !window.turnstile) return
+    cleanupClaimTurnstile()
+    const isDark = document.documentElement.classList.contains('dark')
+    claimTurnstileWidgetId.value = window.turnstile.render(claimTurnstileEl.value, {
+      sitekey: turnstileSiteKey.value,
+      theme: isDark ? 'dark' : 'light',
+      callback: (token: string) => {
+        claimTurnstileToken.value = token
+      },
+      'expired-callback': () => {
+        claimTurnstileToken.value = ''
+      },
+      'error-callback': () => {
+        claimTurnstileToken.value = ''
+      },
+    })
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '人机验证加载失败'
+  } finally {
+    claimTurnstileLoading.value = false
+  }
+}
+
+async function submitClaimCode() {
+  const code = claimCodeInput.value.trim()
+  if (!code) {
+    errorMsg.value = '请先粘贴维护者发放的 MAFB- 专属反馈码'
+    return
+  }
+  if (turnstileSiteKey.value && !claimTurnstileToken.value) {
+    errorMsg.value = '请先完成认领面板中的人机安全验证'
+    return
+  }
+  claimBusy.value = true
+  errorMsg.value = ''
+  infoMsg.value = ''
+  try {
+    const resp = await fetch(`${API_BASE}/me/claim-code`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code,
+        ...(claimTurnstileToken.value ? { turnstileToken: claimTurnstileToken.value } : {}),
+      }),
+    })
+    const data = await resp.json()
+    if (!resp.ok || !data.ok) {
+      if (window.turnstile && claimTurnstileWidgetId.value) {
+        window.turnstile.reset(claimTurnstileWidgetId.value)
+      }
+      claimTurnstileToken.value = ''
+      throw new Error(data.message || '认领专属反馈码失败')
+    }
+    claimCodeInput.value = ''
+    showClaimPanel.value = false
+    cleanupClaimTurnstile()
+    infoMsg.value = '专属反馈码已成功认领并合并至当前 GitHub 账号！原反馈码哈希不变，软件端无需重新绑定。'
+    await fetchMe()
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '认领专属反馈码失败'
+  } finally {
+    claimBusy.value = false
+  }
+}
+
+function toggleIssueBadge(slug: string) {
+  const cur = maintainerSelectedBadges.value.slice()
+  const idx = cur.indexOf(slug)
+  if (idx >= 0) {
+    cur.splice(idx, 1)
+  } else {
+    cur.push(slug)
+  }
+  maintainerSelectedBadges.value = cur
+}
+
+function toggleEditBadge(slug: string) {
+  const cur = editBadges.value.slice()
+  const idx = cur.indexOf(slug)
+  if (idx >= 0) {
+    cur.splice(idx, 1)
+  } else {
+    cur.push(slug)
+  }
+  editBadges.value = cur
+}
+
+async function fetchMaintainerCodes() {
+  if (!isMaintainer.value) return
+  maintainerLoading.value = true
+  try {
+    const resp = await fetch(`${API_BASE}/maintainer/codes`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+    const data = await resp.json()
+    if (resp.ok && data.ok && Array.isArray(data.items)) {
+      maintainerCodes.value = data.items
+    }
+  } catch {
+    // non-fatal for main panel
+  } finally {
+    maintainerLoading.value = false
+  }
+}
+
+async function submitMaintainerIssue() {
+  const displayName = maintainerDisplayName.value.trim()
+  const targetGithubLogin = maintainerTargetLogin.value.trim().replace(/^@+/, '')
+  if (!targetGithubLogin && !displayName) {
+    errorMsg.value = '请填写在 MangaAlpha 界面显示的名称（或填写要关联的已有 GitHub 用户名）'
+    return
+  }
+  maintainerBusy.value = true
+  errorMsg.value = ''
+  infoMsg.value = ''
+  try {
+    const strategy = maintainerTelemetryStrategy.value
+    const autoTelemetryDefault = strategy !== 'off'
+    const telemetryAllowed = strategy !== 'off'
+    const telemetryDays = strategy === '14d' ? 14 : strategy === '30d' ? 30 : null
+    const resp = await fetch(`${API_BASE}/maintainer/codes/issue`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        displayName,
+        badgeSlugs: maintainerSelectedBadges.value,
+        autoTelemetryDefault,
+        telemetryAllowed,
+        telemetryDays,
+        maintainerNote: maintainerNote.value.trim(),
+        ...(targetGithubLogin ? { targetGithubLogin } : {}),
+      }),
+    })
+    const data = await resp.json()
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.message || '签发专属反馈码失败')
+    }
+    if (data.code) {
+      maintainerFreshCode.value = data.code
+      maintainerFreshLabel.value = data.displayName || (targetGithubLogin ? `@${targetGithubLogin}` : '')
+      maintainerCopied.value = false
+      infoMsg.value = '专属反馈码已签发！请立即复制并私下发给对应核心用户（此明文仅展示一次）。'
+    } else {
+      maintainerFreshCode.value = ''
+      infoMsg.value = `已更新 @${targetGithubLogin} 的显示名、徽章与自动回传策略（现有激活码保持不变）。`
+    }
+    maintainerDisplayName.value = ''
+    maintainerNote.value = ''
+    maintainerTargetLogin.value = ''
+    maintainerSelectedBadges.value = ['core_user']
+    maintainerTelemetryStrategy.value = 'permanent'
+    await fetchMaintainerCodes()
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '签发专属反馈码失败'
+  } finally {
+    maintainerBusy.value = false
+  }
+}
+
+async function copyMaintainerFreshCode() {
+  if (!maintainerFreshCode.value) return
+  try {
+    await navigator.clipboard.writeText(maintainerFreshCode.value)
+    maintainerCopied.value = true
+    setTimeout(() => {
+      maintainerCopied.value = false
+    }, 2500)
+  } catch {
+    errorMsg.value = '浏览器拦截了自动复制，请手动选中反馈码复制。'
+  }
+}
+
+function startEditMaintainerCode(item: MaintainerCodeItem) {
+  editingCodeId.value = item.codeId
+  editDisplayName.value = item.displayName || ''
+  editBadges.value = (item.badges || []).filter((b) => b.slug !== 'maintainer').map((b) => b.slug)
+  editTelemetryAllowed.value = Boolean(item.telemetryAllowed)
+  editAutoTelemetryDefault.value = Boolean(item.autoTelemetryDefault)
+  editNote.value = item.maintainerNote || ''
+}
+
+async function saveEditMaintainerCode(item: MaintainerCodeItem) {
+  maintainerBusy.value = true
+  errorMsg.value = ''
+  infoMsg.value = ''
+  try {
+    const resp = await fetch(`${API_BASE}/maintainer/codes/${encodeURIComponent(item.codeId)}/update`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        displayName: editDisplayName.value.trim(),
+        badgeSlugs: editBadges.value,
+        telemetryAllowed: editTelemetryAllowed.value,
+        autoTelemetryDefault: editTelemetryAllowed.value ? editAutoTelemetryDefault.value : false,
+        maintainerNote: editNote.value.trim(),
+      }),
+    })
+    const data = await resp.json()
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.message || '更新专属反馈码失败')
+    }
+    editingCodeId.value = ''
+    infoMsg.value = '已保存该专属反馈码的配置变更。'
+    await fetchMaintainerCodes()
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '更新专属反馈码失败'
+  } finally {
+    maintainerBusy.value = false
+  }
+}
+
+async function revokeMaintainerCode(item: MaintainerCodeItem) {
+  const label = item.displayName || (item.githubLogin ? `@${item.githubLogin}` : `尾号 ${item.codeTail}`)
+  if (!window.confirm(`确认吊销「${label}」的反馈码（尾号 ${item.codeTail}）？吊销后该实例将无法继续提交或自动回传。`)) {
+    return
+  }
+  maintainerBusy.value = true
+  errorMsg.value = ''
+  infoMsg.value = ''
+  try {
+    const resp = await fetch(`${API_BASE}/maintainer/codes/${encodeURIComponent(item.codeId)}/update`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revoke: true }),
+    })
+    const data = await resp.json()
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.message || '吊销失败')
+    }
+    infoMsg.value = `已吊销「${label}」的反馈码。`
+    await fetchMaintainerCodes()
+  } catch (err) {
+    errorMsg.value = err instanceof Error ? err.message : '吊销失败'
+  } finally {
+    maintainerBusy.value = false
+  }
+}
+
 function startGithubLogin() {
   if (typeof window !== 'undefined') {
     window.location.assign(`${API_BASE}/oauth/start`)
@@ -477,8 +821,11 @@ async function logout() {
   } finally {
     busy.value = false
     freshlyIssuedCode.value = ''
+    maintainerFreshCode.value = ''
     showCodePanel.value = false
+    showClaimPanel.value = false
     cleanupTurnstile()
+    cleanupClaimTurnstile()
     await fetchMe()
   }
 }
@@ -506,6 +853,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   cleanupTurnstile()
+  cleanupClaimTurnstile()
 })
 </script>
 
@@ -579,7 +927,9 @@ onBeforeUnmount(() => {
             />
             <div>
               <div class="ma-fb-user-name">
-                <strong>@{{ user.githubLogin }}</strong>
+                <strong v-if="user.displayName">{{ user.displayName }}</strong>
+                <span v-if="user.displayName && user.githubLogin" class="ma-fb-user-login-muted">@{{ user.githubLogin }}</span>
+                <strong v-if="!user.displayName && user.githubLogin">@{{ user.githubLogin }}</strong>
                 <button
                   v-if="featuredBadge"
                   type="button"
@@ -808,6 +1158,254 @@ onBeforeUnmount(() => {
             >
               取消
             </button>
+          </div>
+        </div>
+
+        <!-- 6A: 已有维护者发放的专属反馈码认领入口 -->
+        <div v-if="user.status === 'active'" class="ma-fb-claim-wrap">
+          <button
+            type="button"
+            class="ma-fb-claim-toggle"
+            :aria-expanded="showClaimPanel"
+            @click="toggleClaimPanel"
+          >
+            {{ showClaimPanel ? '▾ 收起专属反馈码认领入口' : '▸ 已有维护者发放的专属反馈码？点此认领绑定到当前 GitHub 账号' }}
+          </button>
+          <div v-if="showClaimPanel" class="ma-fb-claim-panel">
+            <p class="ma-fb-user-sub" style="margin: 0 0 10px">
+              认领后，该专属码对应的自定义名称、<strong>★ 核心用户</strong>徽章与历史记录会合并到当前 GitHub 账号下；<strong>原有反馈码保持不变，正在运行的 MangaAlpha 无需重新绑定</strong>。
+            </p>
+            <div class="ma-fb-claim-row">
+              <input
+                v-model="claimCodeInput"
+                type="password"
+                class="ma-fb-input"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="粘贴维护者发放的 MAFB-... 专属反馈码"
+              />
+              <button
+                type="button"
+                class="ma-fb-btn ma-fb-btn-primary"
+                :disabled="claimBusy || !claimCodeInput.trim() || (Boolean(turnstileSiteKey) && !claimTurnstileToken)"
+                @click="submitClaimCode"
+              >
+                {{ claimBusy ? '正在认领…' : '确认认领并合并' }}
+              </button>
+            </div>
+            <div v-if="turnstileSiteKey" style="margin-top: 10px">
+              <div v-if="claimTurnstileLoading" class="ma-fb-user-sub">正在加载安全验证组件…</div>
+              <div ref="claimTurnstileEl" class="ma-fb-turnstile-box"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2A: 维护者专属签发与管理台（仅 Maintainer 渲染） -->
+      <section v-if="isMaintainer" class="ma-fb-card ma-fb-maintainer-card">
+        <div class="ma-fb-sec-head">
+          <div>
+            <h3>维护者专属签发台（核心用户 &amp; 自动回传）</h3>
+            <div class="ma-fb-user-sub">免 GitHub 一步签发专属反馈码，或为已有 GitHub 用户配置显示名、徽章与每日脱敏遥测策略</div>
+          </div>
+          <button type="button" class="ma-fb-btn ma-fb-btn-sm" :disabled="maintainerLoading" @click="fetchMaintainerCodes">
+            {{ maintainerLoading ? '刷新中…' : '刷新列表' }}
+          </button>
+        </div>
+
+        <div v-if="maintainerFreshCode" class="ma-fb-fresh-box">
+          <div class="ma-fb-fresh-label">
+            ⚠️ 已为「{{ maintainerFreshLabel || '核心用户' }}」签发一次性专属反馈码（仅在此刻显示一次，服务端只存不可逆哈希）：
+          </div>
+          <div class="ma-fb-fresh-row">
+            <code class="ma-fb-code-plain">{{ maintainerFreshCode }}</code>
+            <button type="button" class="ma-fb-btn ma-fb-btn-primary" @click="copyMaintainerFreshCode">
+              {{ maintainerCopied ? '已复制 ✓' : '一键复制' }}
+            </button>
+          </div>
+          <div class="ma-fb-fresh-hint">
+            将该反馈码私下发送给对方后，对方粘贴到 MangaAlpha 管理后台即可直接点亮自定义显示名与专属徽章，并自动应用所选遥测策略。
+          </div>
+        </div>
+
+        <form class="ma-fb-m-form" @submit.prevent="submitMaintainerIssue">
+          <div class="ma-fb-m-grid">
+            <label class="ma-fb-field">
+              <span>在 MA 界面显示的名称</span>
+              <input
+                v-model="maintainerDisplayName"
+                type="text"
+                class="ma-fb-input"
+                maxlength="48"
+                placeholder="例如：老王-群晖NAS"
+              />
+            </label>
+            <label class="ma-fb-field">
+              <span>关联已有 GitHub 用户名（可选，留空即签发免 GitHub 码）</span>
+              <input
+                v-model="maintainerTargetLogin"
+                type="text"
+                class="ma-fb-input"
+                maxlength="39"
+                placeholder="留空则直接免 GitHub 签发"
+              />
+            </label>
+            <label class="ma-fb-field">
+              <span>自动回传策略</span>
+              <select v-model="maintainerTelemetryStrategy" class="ma-fb-input">
+                <option value="permanent">默认开启每日自动回传（长期，用户可关）</option>
+                <option value="14d">默认开启每日自动回传（14 天）</option>
+                <option value="30d">默认开启每日自动回传（30 天）</option>
+                <option value="off">不默认开启自动回传</option>
+              </select>
+            </label>
+            <label class="ma-fb-field">
+              <span>内部备注（可选，仅维护者可见）</span>
+              <input
+                v-model="maintainerNote"
+                type="text"
+                class="ma-fb-input"
+                maxlength="120"
+                placeholder="例如：群晖万卷库核心内测"
+              />
+            </label>
+          </div>
+
+          <div class="ma-fb-field" style="margin-top: 10px">
+            <span>授予徽章（多选，首枚设为展示徽章）</span>
+            <div class="ma-fb-m-badges">
+              <button
+                v-for="b in availableBadges"
+                :key="b.slug"
+                type="button"
+                :class="[
+                  'ma-fb-badge-chip',
+                  'ma-fb-badge-pick',
+                  badgeTierClass(b),
+                  { 'is-selected': maintainerSelectedBadges.includes(b.slug), 'is-muted': !maintainerSelectedBadges.includes(b.slug) },
+                ]"
+                @click="toggleIssueBadge(b.slug)"
+              >
+                <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
+                <span v-else>{{ badgeIcon(b.iconKey) }}</span>
+                <span>{{ b.nameZh }}</span>
+                <span v-if="maintainerSelectedBadges.includes(b.slug)" class="ma-fb-badge-check">✓</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ma-fb-actions-row" style="margin-top: 12px">
+            <button type="submit" class="ma-fb-btn ma-fb-btn-primary" :disabled="maintainerBusy">
+              {{ maintainerBusy ? '签发中…' : '签发专属反馈码' }}
+            </button>
+          </div>
+        </form>
+
+        <div class="ma-fb-m-list-wrap">
+          <div class="ma-fb-m-list-head">
+            <strong>已签发与受追踪反馈码（{{ maintainerCodes.length }}）</strong>
+          </div>
+          <div v-if="maintainerCodes.length === 0" class="ma-fb-empty">
+            暂无维护者签发的专属反馈码。
+          </div>
+          <div v-else class="ma-fb-m-list">
+            <div v-for="item in maintainerCodes" :key="item.codeId" class="ma-fb-m-row">
+              <div class="ma-fb-m-row-top">
+                <div class="ma-fb-user-name">
+                  <strong>{{ item.displayName || (item.githubLogin ? `@${item.githubLogin}` : '未命名用户') }}</strong>
+                  <span v-if="item.githubLogin" class="ma-fb-user-login-muted">@{{ item.githubLogin }}</span>
+                  <span v-else class="ma-fb-tag">免 GitHub 签发</span>
+                  <code class="ma-fb-code-mask">····{{ item.codeTail }}</code>
+                  <span :class="['ma-fb-pill', item.status === 'active' ? 'pill-ok' : 'pill-err']">
+                    {{ item.status === 'active' ? '有效' : '已吊销' }}
+                  </span>
+                  <span
+                    v-for="b in item.badges"
+                    :key="b.slug"
+                    :class="['ma-fb-badge-chip', 'ma-fb-badge-inline', badgeTierClass(b)]"
+                  >
+                    <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
+                    <span v-else>{{ badgeIcon(b.iconKey) }}</span>
+                    <span>{{ b.nameZh }}</span>
+                  </span>
+                </div>
+                <div v-if="item.status === 'active'" class="ma-fb-actions-row" style="margin-top: 0">
+                  <button
+                    type="button"
+                    class="ma-fb-btn ma-fb-btn-sm"
+                    :disabled="maintainerBusy"
+                    @click="editingCodeId === item.codeId ? (editingCodeId = '') : startEditMaintainerCode(item)"
+                  >
+                    {{ editingCodeId === item.codeId ? '取消编辑' : '编辑' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="ma-fb-btn ma-fb-btn-sm ma-fb-btn-danger"
+                    :disabled="maintainerBusy"
+                    @click="revokeMaintainerCode(item)"
+                  >
+                    吊销
+                  </button>
+                </div>
+              </div>
+              <div class="ma-fb-code-meta">
+                <span>自动回传：{{ item.telemetryAllowed ? (item.autoTelemetryDefault ? '默认开启' : '允许用户自启') : '已停用' }}</span>
+                <span v-if="item.telemetryExpiresAt">（截止 {{ fmtTime(item.telemetryExpiresAt) }}）</span>
+                <span> · 累计遥测 {{ item.telemetryCount }} 包</span>
+                <span v-if="item.lastTelemetryAt"> · 最近回传 {{ fmtTime(item.lastTelemetryAt) }}</span>
+                <span v-if="item.boundClientHint"> · 客户端 {{ item.boundClientHint }}</span>
+                <span v-if="item.maintainerNote"> · 备注：{{ item.maintainerNote }}</span>
+              </div>
+
+              <div v-if="editingCodeId === item.codeId" class="ma-fb-m-edit">
+                <div class="ma-fb-m-grid">
+                  <label class="ma-fb-field">
+                    <span>显示名称</span>
+                    <input v-model="editDisplayName" type="text" class="ma-fb-input" maxlength="48" />
+                  </label>
+                  <label class="ma-fb-field">
+                    <span>内部备注</span>
+                    <input v-model="editNote" type="text" class="ma-fb-input" maxlength="120" />
+                  </label>
+                </div>
+                <div class="ma-fb-m-badges" style="margin-top: 8px">
+                  <button
+                    v-for="b in availableBadges"
+                    :key="b.slug"
+                    type="button"
+                    :class="[
+                      'ma-fb-badge-chip',
+                      'ma-fb-badge-pick',
+                      badgeTierClass(b),
+                      { 'is-selected': editBadges.includes(b.slug), 'is-muted': !editBadges.includes(b.slug) },
+                    ]"
+                    @click="toggleEditBadge(b.slug)"
+                  >
+                    <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
+                    <span v-else>{{ badgeIcon(b.iconKey) }}</span>
+                    <span>{{ b.nameZh }}</span>
+                  </button>
+                </div>
+                <div class="ma-fb-actions-row" style="margin-top: 10px">
+                  <label class="ma-fb-check">
+                    <input v-model="editTelemetryAllowed" type="checkbox" />
+                    <span>允许自动遥测</span>
+                  </label>
+                  <label v-if="editTelemetryAllowed" class="ma-fb-check">
+                    <input v-model="editAutoTelemetryDefault" type="checkbox" />
+                    <span>新绑定默认开启</span>
+                  </label>
+                  <button
+                    type="button"
+                    class="ma-fb-btn ma-fb-btn-sm ma-fb-btn-primary"
+                    :disabled="maintainerBusy"
+                    @click="saveEditMaintainerCode(item)"
+                  >
+                    保存修改
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1303,9 +1901,125 @@ onBeforeUnmount(() => {
   background: linear-gradient(135deg, #059669, #2563eb);
   color: #ffffff;
 }
+.ma-fb-badge-chip.is-core-user {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.14));
+  border-color: rgba(217, 119, 6, 0.72);
+  color: var(--vp-c-text-1);
+}
+.ma-fb-badge-chip.is-core-user .ma-fb-badge-mono {
+  background: linear-gradient(135deg, #f59e0b, #b45309);
+  color: #ffffff;
+}
 .ma-fb-badge-chip.is-gold {
   border-color: rgba(245, 158, 11, 0.65);
   background: rgba(245, 158, 11, 0.1);
+}
+.ma-fb-user-login-muted {
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  font-weight: 500;
+}
+.ma-fb-claim-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--vp-c-divider);
+}
+.ma-fb-claim-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--vp-c-brand-1);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ma-fb-claim-toggle:hover {
+  text-decoration: underline;
+}
+.ma-fb-claim-panel {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+}
+.ma-fb-claim-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ma-fb-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 13.5px;
+}
+.ma-fb-input:focus {
+  outline: none;
+  border-color: var(--vp-c-brand-1);
+}
+.ma-fb-maintainer-card {
+  border-color: rgba(139, 92, 246, 0.45);
+}
+.ma-fb-m-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.ma-fb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--vp-c-text-2);
+}
+.ma-fb-m-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ma-fb-m-list-wrap {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+.ma-fb-m-list-head {
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.ma-fb-m-list {
+  display: grid;
+  gap: 10px;
+}
+.ma-fb-m-row {
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.ma-fb-m-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ma-fb-m-edit {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--vp-c-divider);
+}
+.ma-fb-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
 }
 .ma-fb-pill {
   display: inline-flex;
