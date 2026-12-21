@@ -1207,8 +1207,11 @@ onBeforeUnmount(() => {
       <section v-if="isMaintainer" class="ma-fb-card ma-fb-maintainer-card">
         <div class="ma-fb-sec-head">
           <div>
-            <h3>维护者专属签发台（核心用户 &amp; 自动回传）</h3>
-            <div class="ma-fb-user-sub">免 GitHub 一步签发专属反馈码，或为已有 GitHub 用户配置显示名、徽章与每日脱敏遥测策略</div>
+            <div class="ma-fb-m-title-row">
+              <h3>维护者专属签发台</h3>
+              <span class="ma-fb-pill">核心用户 &amp; 遥测</span>
+            </div>
+            <div class="ma-fb-user-sub">免 GitHub 一步签发专属反馈码，或为已有 GitHub 用户配置显示名、徽章与自动回传策略</div>
           </div>
           <button type="button" class="ma-fb-btn ma-fb-btn-sm" :disabled="maintainerLoading" @click="fetchMaintainerCodes">
             {{ maintainerLoading ? '刷新中…' : '刷新列表' }}
@@ -1951,33 +1954,48 @@ onBeforeUnmount(() => {
   gap: 8px;
   align-items: center;
 }
-.ma-fb-input {
+.ma-fb-claim-row .ma-fb-input {
   flex: 1 1 220px;
+  width: auto;
+}
+.ma-fb-input {
+  width: 100%;
   min-width: 0;
-  padding: 8px 11px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--vp-c-divider);
   background: var(--vp-c-bg);
   color: var(--vp-c-text-1);
   font-size: 13.5px;
+  line-height: 1.4;
 }
 .ma-fb-input:focus {
   outline: none;
   border-color: var(--vp-c-brand-1);
+  box-shadow: 0 0 0 2px var(--vp-c-brand-soft);
 }
 .ma-fb-maintainer-card {
   border-color: rgba(139, 92, 246, 0.45);
 }
+.ma-fb-m-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .ma-fb-m-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px 14px;
 }
 .ma-fb-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   font-size: 12.5px;
+  font-weight: 500;
   color: var(--vp-c-text-2);
 }
 .ma-fb-m-badges {
