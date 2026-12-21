@@ -709,7 +709,9 @@ async function submitMaintainerIssue() {
       infoMsg.value = '专属反馈码已签发！请立即复制并私下发给对应核心用户（此明文仅展示一次）。'
     } else {
       maintainerFreshCode.value = ''
-      infoMsg.value = `已更新 @${targetGithubLogin} 的显示名、徽章与自动回传策略（现有激活码保持不变）。`
+      infoMsg.value = data.profileAndBadgesUpdated
+        ? `已更新 @${targetGithubLogin} 的显示名、徽章与遥测许可（安全策略：网页端不会替已有 GitHub 用户签发或换发明文码；对方可自行领码，或留空用户名走免 GitHub 签发供其认领）。`
+        : `已更新 @${targetGithubLogin} 的显示名、徽章与自动回传策略（现有激活码保持不变）。`
     }
     maintainerDisplayName.value = ''
     maintainerNote.value = ''
