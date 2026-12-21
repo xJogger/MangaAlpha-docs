@@ -18,6 +18,7 @@ description: MangaAlpha 缓存与系统设置全量参数字典，包含新库�
 | 参数键名 | 运行时默认值 | 单位 / 枚举值 | 所属模块与说明 |
 | --- | --- | --- | --- |
 | `api_rate_per_second` | `1` | `req/s`（整数） | 115 开放平台 API 请求频率上限 |
+| `api_rate_burst` | `1` | 整数（`1..20`） | 115 开放平台 API 令牌桶突发并发请求上限（默认 `1` 最稳妥；风控稳定时调至 `2~3` 可加快翻页首图响应，修改后即时热生效） |
 | `downurl_ttl_seconds` | `1200` | 秒（`20` 分钟） | 115 短期下载链接（`downurl`）服务端缓存有效时长 |
 | `range_block_size` | `1048576` | 字节（`1 MiB`） | 115 / WebDAV HTTP Range 分块拉取与缓存的单片块大小 |
 | `range_cache_max_bytes` | `10737418240` | 字节（`10240 MiB` / `10 GiB`） | Range 分块磁盘缓存最大占用上限 |
