@@ -303,13 +303,30 @@ class DriftTests(unittest.TestCase):
         hook = repo_root / "scripts/git-hooks/pre-push"
         self.assertTrue(hook.is_file())
         self.assertTrue(os.access(hook, os.X_OK))
+        head_sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=repo_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        noop_refspec = f"refs/heads/main {head_sha} refs/heads/main {head_sha}\n"
         with tempfile.TemporaryDirectory() as temp:
             missing_src = Path(temp) / "no-such-source"
             # Invoke via relative path with CDPATH=. to guard against CDPATH stdout corruption.
+            # Feed an explicit no-op Git pre-push refspec (local_sha == remote_sha) so this
+            # drift-hook test stays hermetic in shallow CI clones without Playwright even when
+            # HEAD itself touched UI files (Chromium UI checks run in the dedicated job/suite).
             ok_result = subprocess.run(
                 ["bash", "scripts/git-hooks/pre-push"],
                 cwd=repo_root,
-                env={**os.environ, "CDPATH": ".", "SOURCE_REPO_DIR": str(missing_src)},
+                input=noop_refspec,
+                env={
+                    **os.environ,
+                    "CDPATH": ".",
+                    "SOURCE_REPO_DIR": str(missing_src),
+                    "MA_PLAYWRIGHT_PYTHON": "/nonexistent/playwright-python",
+                },
                 check=False,
                 capture_output=True,
                 text=True,
@@ -322,6 +339,7 @@ class DriftTests(unittest.TestCase):
             (drifted_src / "go.mod").write_text("module example.com/drifted\n", encoding="utf-8")
             bad_result = subprocess.run(
                 ["bash", str(hook)],
+                input=noop_refspec,
                 env={**os.environ, "SOURCE_REPO_DIR": str(drifted_src)},
                 check=False,
                 capture_output=True,

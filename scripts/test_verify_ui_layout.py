@@ -615,7 +615,7 @@ class HeadlessChromiumE2ETests(unittest.TestCase):
     body { margin: 0; padding: 16px; font-family: sans-serif; }
     .ma-fb-btn { height: 40px; padding: 8px 16px; }
     .ma-fb-input { width: 100%; height: 38px; padding: 0 12px; }
-    .ma-fb-claim-toggle { background: none; border: none; padding: 0; font-size: 13px; }
+    .ma-fb-claim-toggle { background: none; border: none; padding: 0; font-size: 13px; line-height: 1.5; }
   </style>
 </head>
 <body>
