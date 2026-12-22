@@ -1,6 +1,6 @@
 ---
 title: "客户端选型指南"
-description: "对比 MangaAlpha Web 标准书架、Web /eink 电纸书壳、官方 Android 三模式客户端、Kobo 无线同步、KOReader OPDS-PSE 与第三方 Komga 客户端，快速匹配最适合你的阅读方案。"
+description: "对比 MangaAlpha Web 标准书架、Web /eink 电纸书壳、官方 Android 三模式客户端、官方 KOReader 插件、Kobo 无线同步与第三方 Komga 客户端，快速匹配最适合你的阅读方案。"
 ---
 
 # 客户端选型指南
@@ -21,7 +21,7 @@ MangaAlpha 同时提供内置网页端、电纸书专用壳、官方 Android 客
 | **官方 Android · 阅读器**<br>（远程连接） | Android 8.0+ ARM64 手机与平板 | 远端直连（免常驻） | 全屏标准书架 + 内置 Mihon `v0.21.3` 原生阅读器（6 种方向、抗摩尔纹 `stb_image_resize2`、双页拼合、滤镜） | 在线串流 | Komga REST 同步；支持 `/raw` 原图保存/分享、慢载省流提示，可切网页阅读器 |
 | **官方 Android · 本机服务** | Android 8.0+ ARM64 手机与平板 | `gomobile bind` 内嵌纯 Go 服务端 | 完整书架与原生阅读器（兼支持网页访问与可选局域网共享） | **支持离线**（SAF / 115 / WebDAV） | 自带独立后台与存储管理；移动蜂窝网络下对远程离线元数据包实施下载保护 |
 | **Kobo 无线同步 + `/kobo-send`** | Kobo 原生墨水屏（黑白 / 彩墨） | Kobo 原生系统直连 | 直接使用 Kobo 原生书架与阅读器；内置 19 款 KCC 预设与彩墨优化 | **支持**（同步后离线读） | 仅改 `Kobo eReader.conf` `api_endpoint`；纯 Go 转 KePub + 拆页进度双向映射、收藏同步与 EPUB 推送 |
-| **KOReader（OPDS-PSE）** | 已装 KOReader 的 Kindle / Kobo 等 | 插件直连 | 沿用 KOReader 原生排版与墨水屏刷新 | 插件逐章缓存 | 接入 `/api/opds/v1.2`（配 `opdsforcomic.koplugin`），支持 `0`-based `pse:lastRead` 直读与双向同步 |
+| **官方 KOReader 插件**<br>（`mangaalpha.koplugin`） | 已装 KOReader 的 Kindle / Kobo / PocketBook / Android 墨水屏 | 纯 Lua 独立插件（AGPL-3.0） | 顶部状态栏 + 6-Tab 书架（内嵌设置防误触）、多版本详情、全屏放大/保守裁边、256B LUT 净底、宽图切半 / 10 寸双页、四象限原图与休眠漫画封面锁屏 | 在线串流（EPUB 流式缓存移交原生 `ReaderUI`） | `mangaalpha.txt` 免打字配对即焚、Kobo NickelMenu / KUAL 一键直达、亮屏 Wi-Fi 保活与纯内网重连、脱敏诊断上报（备选亦可用 `opdsforcomic.koplugin` 接 `/api/opds/v1.2`） |
 | **第三方 Komga 客户端**<br>（Koharia（Android） / Mihon（Android） / KMReader（iOS / macOS）等） | Android / iOS / macOS 等第三方客户端 | Basic Auth / API Key | 沿用第三方客户端原生书架与阅读器 | 视客户端支持 | 完整兼容 Komga `/api/v1`、`/api/v2`、Komga SSE（含根路径 `/sse/v1/events`）、On Deck、90 天进度重置墓碑与标准 OPDS（`/opds/v1.2/catalog`） |
 
 ---
@@ -32,4 +32,4 @@ MangaAlpha 同时提供内置网页端、电纸书专用壳、官方 Android 客
 2. **Android 手机与平板**：首选安装官方签名包 `mangaalpha-arm64.apk` 并选择「阅读器模式（连接远程服务器）」；若希望把漫画存放在手机内存或脱离家庭网络离线带走管理，可选择「服务器 + 阅读器模式（本机内嵌服务）」。详见 [官方 Android 客户端](/clients/android)。
 3. **开放式 Android 墨水屏**：安装官方 `mangaalpha-arm64.apk` 并选择「电纸书模式（连接远程服务器）」，可一次性获得 `/eink` 零滚动黑白书架、硬件 EPD 全刷与独立阅读器配置；若设备无法安装 APK，也可直接用自带浏览器登录并在 [电纸书模式](/manual/account/eink-mode) 登记设备使用 `/eink`。
 4. **Kobo 原生墨水屏**：在 [Kobo 无线同步与推送](/manual/account/kobo-sync) 生成同步链接并填入 `Kobo eReader.conf`，搭配收藏夹/阅读列表 `koboSync` 即可使用，无需折腾额外插件。
-5. **已安装 KOReader 的封闭电纸书**：使用 `opdsforcomic.koplugin` 连接 `/api/opds/v1.2`。详见 [电纸书与 OPDS 接入](/clients/eink-and-opds) 与 [第三方客户端接入](/clients/third-party)。
+5. **已安装 KOReader 的封闭电纸书（Kindle / Kobo / PocketBook 等）**：首选安装官方 [**`mangaalpha.koplugin`**](/clients/koreader) 获得 1:1 墨水屏书架、免打字配对、NickelMenu 直达与全套低内存阅读器；若偏好标准 OPDS-PSE 协议，也可使用 `opdsforcomic.koplugin` 连接 `/api/opds/v1.2`。详见 [官方 KOReader 插件](/clients/koreader) 与 [电纸书与 OPDS 接入](/clients/eink-and-opds)。

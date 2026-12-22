@@ -181,6 +181,62 @@
     "mono": "/shots/eink-series-mono.webp",
     "width": 600
   },
+  "koreader-bookshelf": {
+    "alt": "7.8 寸黑白墨水屏上的 MangaAlpha KOReader 插件 6-Tab 状态栏在线书架",
+    "caption": "纯黑白直角零动画 6-Tab 状态栏在线书架（Kobo Aura ONE 7.8 寸 300 DPI 实机渲染），顶部常驻时间与 Wi-Fi/电量状态栏，底部 6 等宽导航内嵌设置防误触。",
+    "docPage": "/clients/koreader",
+    "height": 1013,
+    "mono": "/shots/koreader-bookshelf-mono.webp",
+    "width": 760
+  },
+  "koreader-bookshelf-color": {
+    "alt": "7 寸彩墨屏上的 MangaAlpha KOReader 插件彩色封面书架",
+    "caption": "7 寸彩墨屏（1264×1680）自动启用彩色通道渲染，保持纯黑白清爽控件框架的同时原色呈现全部封面插画。",
+    "docPage": "/clients/koreader",
+    "height": 1010,
+    "mono": "/shots/koreader-bookshelf-color-mono.webp",
+    "width": 760
+  },
+  "koreader-epub-handoff": {
+    "alt": "在线流式 EPUB 无缝移交 KOReader 原生排版引擎",
+    "caption": "点击在线 EPUB 电子书自动流式缓存至隐藏目录并移交 KOReader 原生排版阅读，退出一键回到 MangaAlpha 书架并同步进度。",
+    "docPage": "/clients/koreader",
+    "height": 1013,
+    "mono": "/shots/koreader-epub-handoff-mono.webp",
+    "width": 760
+  },
+  "koreader-reader-chrome": {
+    "alt": "MangaAlpha KOReader 插件流式漫画阅读器与底置 5 键控制栏",
+    "caption": "点击屏幕中央唤出顶部标题栏、RTL 水平跳页条与底栏 5 键（双页 / 旋转 / 裁白边 / 看大图 / 设置），零滑块防误触。",
+    "docPage": "/clients/koreader",
+    "height": 1013,
+    "mono": "/shots/koreader-reader-chrome-mono.webp",
+    "width": 760
+  },
+  "koreader-reader-settings": {
+    "alt": "MangaAlpha KOReader 插件固定高度零滚动 3-Tab 阅读设置抽屉",
+    "caption": "固定高度零滚动 3-Tab 阅读设置抽屉（翻页/切 Tab 顶边纹丝不动零残影），支持「当前系列 / 全局默认」双作用域、每 1 页默认全刷、分段刷新与 256B 净底色阶。",
+    "docPage": "/clients/koreader",
+    "height": 1013,
+    "mono": "/shots/koreader-reader-settings-mono.webp",
+    "width": 760
+  },
+  "koreader-reader-spread": {
+    "alt": "10.3 寸横屏大屏双页对开拼版实景",
+    "caption": "10.3 寸横屏自动启用日漫右翻双页对开拼版（含封面独占单页 Cover First），还原纸质单行本跨页阅读比例。",
+    "docPage": "/clients/koreader",
+    "height": 900,
+    "mono": "/shots/koreader-reader-spread-mono.webp",
+    "width": 1200
+  },
+  "koreader-series-detail": {
+    "alt": "MangaAlpha KOReader 插件作品详情页与双排 6 卷封面网格",
+    "caption": "7.8 寸屏作品详情页紧凑展示简介、多书库版本切换与双排 6 卷分卷网格（含 2/8 进度与未读角标）及底部分页按钮。",
+    "docPage": "/clients/koreader",
+    "height": 1013,
+    "mono": "/shots/koreader-series-detail-mono.webp",
+    "width": 760
+  },
   "showcase-admin": {
     "alt": "桌面端书库管理多源顺延链与移动端 Bangumi 离线索引库实景",
     "caption": "左：管理后台「书库管理」集中展示联合库物理子库、书库多源顺延链徽章与三模式刮削菜单；右：移动端「元数据刮削」Bangumi 中文简介增强镜像与定时同步设置。",

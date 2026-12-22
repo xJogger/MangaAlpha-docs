@@ -246,6 +246,7 @@ export default defineConfig({
           text: '客户端生态',
           items: [
             { text: '官方 Android 客户端', link: '/clients/android' },
+            { text: '官方 KOReader 插件', link: '/clients/koreader' },
             { text: 'Kobo 同步与机型预设', link: '/clients/kobo' },
             { text: '墨水屏与双入口 OPDS', link: '/clients/eink-and-opds' },
             { text: '第三方 Komga 客户端', link: '/clients/third-party' }

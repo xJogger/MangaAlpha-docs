@@ -84,6 +84,7 @@ MangaAlpha 继续严守「零隐式拆包」承诺：在浏览收藏夹、只读
 
 ## 相关页面
 
+- [官方 KOReader 插件（支持 Kobo NickelMenu 一键直达）](/clients/koreader)
 - [Kobo 同步账号配置](/manual/account/kobo-sync)
 - [Kobo 离线兼容与 kobopatch 进阶指南](/manual/account/kobo-offline-patch)
 - [系统设置与缓存字典](/manual/admin/settings)
