@@ -1,13 +1,28 @@
 #!/usr/bin/env bash
-# Local Git pre-push documentation drift guard for MangaAlpha-docs:
+# Local Git pre-push documentation drift & UI layout guard for MangaAlpha-docs:
 #   1. Always runs check_drift.py --self-test.
 #   2. When the sibling Go source repo (${SOURCE_REPO_DIR:-<repo>/../fake-komga-115})
 #      exists and contains go.mod, also runs check_drift.py --source-repo against it.
+#   3. Runs scripts/verify-ui-layout.py --changed-only (pure .md changes fast-skip <0.1s;
+#      .vue/.css/theme/config/package/inline-style changes run dual-viewport headless checks).
 #
 # Enable once per clone via:
 #   git config core.hooksPath scripts/git-hooks
 set -euo pipefail
 unset CDPATH
+
+REMOTE_NAME="${1:-origin}"
+
+# Capture Git pre-push stdin refspecs (<local_ref> <local_sha> <remote_ref> <remote_sha>)
+# up front when stdin is piped/redirected (skip when run interactively from a TTY).
+PUSH_REFSPECS=()
+if [[ ! -t 0 ]]; then
+  while IFS=' ' read -r local_ref local_sha remote_ref remote_sha; do
+    if [[ -n "${local_ref}" && -n "${local_sha}" ]]; then
+      PUSH_REFSPECS+=("${local_ref} ${local_sha} ${remote_ref} ${remote_sha}")
+    fi
+  done
+fi
 
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [[ -z "${REPO_ROOT}" || ! -f "${REPO_ROOT}/tools/docs-capture/check_drift.py" ]]; then
@@ -66,6 +81,123 @@ if [[ -d "${SOURCE_REPO_DIR}" && -f "${SOURCE_REPO_DIR}/go.mod" ]]; then
       echo "       的 UNLISTED_INTERNAL_ENV_VARS 中注明原因）；"
       echo "    2. 本地复验通过后再重新推送："
       echo "       python3 tools/docs-capture/check_drift.py --source-repo \"${SOURCE_REPO_DIR}\""
+      echo "========================================================================"
+    } >&2
+    exit 1
+  fi
+fi
+
+is_zero_sha() {
+  local sha="$1"
+  [[ -n "${sha}" && "${sha}" =~ ^0+$ ]]
+}
+
+resolve_remote_default_base() {
+  local ref
+  for ref in \
+    "refs/remotes/${REMOTE_NAME}/HEAD" \
+    "refs/remotes/${REMOTE_NAME}/main" \
+    "refs/remotes/origin/main"; do
+    if git -C "${REPO_ROOT}" rev-parse --verify --quiet "${ref}^{commit}" >/dev/null 2>&1; then
+      printf '%s\n' "${ref}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+run_ui_layout_gate() {
+  local script_path="${REPO_ROOT}/scripts/verify-ui-layout.py"
+  if [[ ! -f "${script_path}" ]]; then
+    return 0
+  fi
+
+  if [[ "${#PUSH_REFSPECS[@]}" -eq 0 ]]; then
+    python3 "${script_path}" --changed-only </dev/null
+    return $?
+  fi
+
+  local non_delete_specs=()
+  local spec local_ref local_sha remote_ref remote_sha
+  for spec in "${PUSH_REFSPECS[@]}"; do
+    IFS=' ' read -r local_ref local_sha remote_ref remote_sha <<<"${spec}"
+    if is_zero_sha "${local_sha}"; then
+      continue
+    fi
+    non_delete_specs+=("${spec}")
+  done
+
+  if [[ "${#non_delete_specs[@]}" -eq 0 ]]; then
+    echo "[pre-push] Pure ref deletion detected; skipping UI layout check."
+    return 0
+  fi
+
+  local checked_any=0
+  local need_full_check=0
+  local single_mode=0
+  if [[ "${#non_delete_specs[@]}" -eq 1 ]]; then
+    single_mode=1
+  fi
+
+  for spec in "${non_delete_specs[@]}"; do
+    IFS=' ' read -r local_ref local_sha remote_ref remote_sha <<<"${spec}"
+
+    if [[ "${local_ref}" == refs/tags/* ]] && is_zero_sha "${remote_sha}"; then
+      local tag_commit=""
+      tag_commit="$(git -C "${REPO_ROOT}" rev-parse --verify --quiet "${local_sha}^{commit}" 2>/dev/null || true)"
+      if [[ -n "${tag_commit}" ]] && [[ -n "$(git -C "${REPO_ROOT}" for-each-ref --contains="${tag_commit}" "refs/remotes/${REMOTE_NAME}/" refs/remotes/ 2>/dev/null || true)" ]]; then
+        echo "[pre-push] Tag ${local_ref} points to already-pushed commit; skipping UI layout check."
+        continue
+      fi
+    fi
+
+    checked_any=1
+    local ui_args=(--changed-only --head-ref "${local_sha}")
+    if ! is_zero_sha "${remote_sha}"; then
+      ui_args+=(--base-ref "${remote_sha}")
+    else
+      local default_base=""
+      if default_base="$(resolve_remote_default_base)"; then
+        ui_args+=(--base-ref "${default_base}")
+      else
+        ui_args+=(--base-ref "${remote_sha}")
+      fi
+    fi
+
+    if [[ "${single_mode}" -eq 1 ]]; then
+      python3 "${script_path}" "${ui_args[@]}" </dev/null
+      return $?
+    fi
+
+    local rc=0
+    python3 "${script_path}" "${ui_args[@]}" --dry-run </dev/null || rc=$?
+    if [[ "${rc}" -eq 10 ]]; then
+      need_full_check=1
+    elif [[ "${rc}" -ne 0 ]]; then
+      return "${rc}"
+    fi
+  done
+
+  if [[ "${checked_any}" -eq 0 ]]; then
+    return 0
+  fi
+  if [[ "${need_full_check}" -eq 1 ]]; then
+    python3 "${script_path}" --force </dev/null
+    return $?
+  fi
+  return 0
+}
+
+if [[ -f "${REPO_ROOT}/scripts/verify-ui-layout.py" ]]; then
+  if ! run_ui_layout_gate; then
+    {
+      echo "========================================================================"
+      echo "[PRE-PUSH BLOCKED] UI layout & form geometry verification FAILED!"
+      echo "[推送已阻断] 官网双视口无头渲染与表单几何包围盒门禁未通过！"
+      echo "  Fix / 修复建议:"
+      echo "    1. 查看上方报错的路由、视口、主题、DOM 选择器与留存截图定位样式回归；"
+      echo "    2. 本地复验通过后再重新推送："
+      echo "       python3 scripts/verify-ui-layout.py --force"
       echo "========================================================================"
     } >&2
     exit 1

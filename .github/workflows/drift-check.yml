@@ -8,6 +8,12 @@ on:
       - 'tools/docs-capture/**'
       - 'scripts/check-docs.mjs'
       - 'scripts/git-hooks/**'
+      - 'scripts/verify-ui-layout.py'
+      - 'scripts/test_verify_ui_layout.py'
+      - 'package.json'
+      - 'package-lock.json'
+      - '**/*.vue'
+      - '**/*.css'
       - '.github/workflows/drift-check.yml'
   pull_request:
     branches: [main]
@@ -16,6 +22,12 @@ on:
       - 'tools/docs-capture/**'
       - 'scripts/check-docs.mjs'
       - 'scripts/git-hooks/**'
+      - 'scripts/verify-ui-layout.py'
+      - 'scripts/test_verify_ui_layout.py'
+      - 'package.json'
+      - 'package-lock.json'
+      - '**/*.vue'
+      - '**/*.css'
       - '.github/workflows/drift-check.yml'
   workflow_dispatch:
     inputs:
@@ -45,9 +57,133 @@ jobs:
           python-version: '3.12'
       - name: Install Pillow for capture pipeline unit tests
         run: python3 -m pip install --no-cache-dir pillow
-      - name: Verify capture pipeline unit tests
-        run: python3 -m unittest discover -s tools/docs-capture -p 'test_*.py' -v
+      - name: Verify capture pipeline & UI gate unit tests
+        run: |
+          python3 -m unittest discover -s tools/docs-capture -p 'test_*.py' -v
+          python3 -m unittest scripts/test_verify_ui_layout.py -v
       - name: Check docs defaults against MangaAlpha Go source
         run: |
           python3 tools/docs-capture/check_drift.py --self-test
           python3 tools/docs-capture/check_drift.py --source-repo _mangaalpha-src
+
+  ui-layout-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect UI-impacting changes (.vue/.css/docs/.vitepress/package/verify-ui-layout.py)
+        id: detect
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "[ui-layout-check] Triggered by workflow_dispatch."
+            exit 0
+          fi
+
+          ZERO_SHA="0000000000000000000000000000000000000000"
+          BASE_REF=""
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE_REF="${{ github.event.pull_request.base.sha }}"
+          elif [[ "${{ github.event_name }}" == "push" ]]; then
+            BASE_REF="${{ github.event.before }}"
+          fi
+
+          if [[ -z "${BASE_REF}" || "${BASE_REF}" == "${ZERO_SHA}" ]]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "[ui-layout-check] Missing or all-zero base ref (${BASE_REF:-empty}); running full Chromium gate (fail-closed)."
+            exit 0
+          fi
+
+          if ! git rev-parse --verify --quiet "${BASE_REF}^{commit}" >/dev/null 2>&1 || \
+             ! git merge-base "${BASE_REF}" HEAD >/dev/null 2>&1; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "[ui-layout-check] Base ref ${BASE_REF} cannot be resolved to a local ancestor commit; running full Chromium gate (fail-closed)."
+            exit 0
+          fi
+
+          rc=0
+          python3 scripts/verify-ui-layout.py --changed-only --base-ref "${BASE_REF}" --dry-run || rc=$?
+          if [[ "$rc" -eq 10 ]]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$rc" -eq 0 ]]; then
+            if git -c core.quotePath=false diff --name-only "${BASE_REF}...HEAD" | grep -Eq '^(scripts/test_verify_ui_layout\.py|\.github/workflows/drift-check\.yml)$'; then
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+              echo "[ui-layout-check] UI test/workflow changed; running full Chromium gate."
+            else
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              echo "[ui-layout-check] Pure Markdown change; skipping browser install & UI check."
+            fi
+          else
+            exit "$rc"
+          fi
+      - uses: actions/setup-node@v6
+        if: steps.detect.outputs.should_run == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install VitePress dependencies
+        if: steps.detect.outputs.should_run == 'true'
+        run: npm ci
+      - uses: actions/setup-python@v5
+        if: steps.detect.outputs.should_run == 'true'
+        with:
+          python-version: '3.12'
+      - name: Clean third-party APT sources before Playwright Chromium deps
+        if: steps.detect.outputs.should_run == 'true'
+        run: |
+          sudo python3 - <<'PY'
+          import pathlib, re, urllib.parse
+
+          sources_dir = pathlib.Path("/etc/apt/sources.list.d/")
+          third_party_re = re.compile(
+              r"packages\.microsoft\.com|dl\.google\.com|packages\.adoptium\.net"
+              r"|packagecloud\.io|cli\.github\.com|yarnpkg\.com|azure-cli",
+              re.IGNORECASE,
+          )
+          url_re = re.compile(r"https?://[^\s'\"<>]+", re.IGNORECASE)
+
+          def is_official_host(host: str) -> bool:
+              h = host.lower().rstrip(".")
+              return (
+                  h == "ubuntu.com"
+                  or h.endswith(".ubuntu.com")
+                  or h == "canonical.com"
+                  or h.endswith(".canonical.com")
+              )
+
+          if sources_dir.is_dir():
+              for entry in sorted(sources_dir.iterdir()):
+                  if not entry.is_file() or entry.suffix not in (".list", ".sources"):
+                      continue
+                  if entry.name in ("ubuntu.sources", "ubuntu.list"):
+                      continue
+                  text = entry.read_text(encoding="utf-8", errors="ignore")
+                  active_lines = [
+                      ln for ln in text.splitlines()
+                      if ln.strip() and not ln.lstrip().startswith("#")
+                  ]
+                  active_text = "\n".join(active_lines)
+                  hosts = [
+                      (urllib.parse.urlsplit(u).hostname or "")
+                      for u in url_re.findall(active_text)
+                  ]
+                  has_non_official = any(h and not is_official_host(h) for h in hosts)
+                  if has_non_official or third_party_re.search(active_text):
+                      print(f"[apt-clean] Removing third-party source: {entry}")
+                      entry.unlink(missing_ok=True)
+          PY
+          sudo apt-get update
+      - name: Install Playwright and Chromium
+        if: steps.detect.outputs.should_run == 'true'
+        run: |
+          python3 -m pip install --no-cache-dir playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Run full UI layout test suite and headless site verification
+        if: steps.detect.outputs.should_run == 'true'
+        env:
+          MA_REQUIRE_PLAYWRIGHT: '1'
+        run: |
+          python3 -m unittest scripts/test_verify_ui_layout.py -v
+          python3 scripts/verify-ui-layout.py --force

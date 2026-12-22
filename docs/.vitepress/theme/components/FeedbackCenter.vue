@@ -1509,10 +1509,14 @@ onBeforeUnmount(() => {
 <style scoped>
 .ma-fb-root {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin-top: 12px;
 }
 .ma-fb-card {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: var(--vp-c-bg-soft);
   border: 1px solid var(--vp-c-divider);
   border-radius: 14px;
@@ -1649,8 +1653,15 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ma-fb-user-meta > div {
+  min-width: 0;
+  flex: 1;
 }
 .ma-fb-avatar {
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--vp-c-divider);
 }
