@@ -233,6 +233,15 @@ def check_settings(repo, markdown, report):
     policy = literal(find(rf"\bdefault\s*:\s*return\s+({GO_STRING})", switch, "low bandwidth default"))
     defaults |= kobo | {policy_key: policy}
 
+    cover_policy_path = repo / "internal/database/cover_policy.go"
+    if cover_policy_path.is_file():
+        cover_src = cover_policy_path.read_text(encoding="utf-8")
+        cp_key = literal(find(rf"\bDefaultCoverPolicyKey\s*=\s*({GO_STRING})", cover_src, "default cover policy key"))
+        cp_def = literal(find(rf"\bCoverPolicyMetadataFirst\s*=\s*({GO_STRING})", cover_src, "default cover policy value"))
+        offload_key = literal(find(rf"\bEinkServerOffloadEnabledKey\s*=\s*({GO_STRING})", cover_src, "eink offload key"))
+        defaults[cp_key] = cp_def
+        defaults[offload_key] = "true"
+
     report.same_keys("settings", documented, defaults)
     for key in sorted(documented.keys() & defaults.keys()):
         values = code_spans(documented[key][0])
@@ -249,10 +258,16 @@ def check_settings(repo, markdown, report):
     quality = find(r"\bjpeg\.Options\s*\{\s*Quality\s*:\s*([0-9_]+)", low, "low bandwidth JPEG quality")
     minutes = find(r"\blowBandwidthCacheAge\s*=\s*([0-9_]+)\s*\*\s*time\.Minute", low, "low bandwidth cache age")
     threads = re.search(r"\bmax\(\s*(\d+)\s*,\s*min\(\s*(\d+)\s*,\s*runtime\.NumCPU\(\)", low)
-    if not threads:
-        raise ValueError("could not locate low bandwidth worker bounds in source")
+    if threads:
+        min_workers, max_workers = threads[1], threads[2]
+    else:
+        min_w = re.search(r"\btranscodeWorkersMin\s*=\s*(\d+)", low)
+        max_w = re.search(r"\btranscodeWorkersMax\s*=\s*(\d+)", low)
+        if not (min_w and max_w):
+            raise ValueError("could not locate low bandwidth worker bounds in source")
+        min_workers, max_workers = min_w[1], max_w[1]
     claims = {f"{literal(width)}px", f"{int(literal(pixels)):,}", f"{literal(quality)}%",
-              f"{literal(minutes)} 分钟", f"{threads[1]}~{threads[2]}"}
+              f"{literal(minutes)} 分钟", f"{min_workers}~{max_workers}"}
     policy_rows = [row for row in table_rows(markdown) if len(row) == 3 and row[0] == "`default_on`"]
     spans = set(code_spans(policy_rows[0][2])) if policy_rows else set()
     for claim in sorted(claims):

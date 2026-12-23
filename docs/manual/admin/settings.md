@@ -25,6 +25,8 @@ description: MangaAlpha 缓存与系统设置全量参数字典，包含新库�
 | `page_cache_max_bytes` | `5368709120` | 字节（`5120 MiB` / `5 GiB`） | 归档解压页图与 PDF 渲染页共享缓存最大占用上限 |
 | `max_page_size` | `104857600` | 字节（`100 MiB`） | 允许解码/传输的单页图像体积上限 |
 | `low_bandwidth_policy` | `"off"` | `off` \| `default_on` \| `force_on` | 全服省流策略：`off` 关闭 / `default_on` 默认开启允许个人关闭 / `force_on` 全服强制开启 |
+| `default_cover_policy` | `"metadata_first"` | `metadata_first` \| `local_first` | 全局默认封面优先级：`metadata_first` 优先展示外源刮削封面 / `local_first` 优先展示已缓存的本地归档第 1 页封面（未提取时自动用外源封面兜底，零隐式拆包；切换即时推进 `shelf_revision.catalog` 破除跨端强缓存） |
+| `eink_server_offload_enabled` | `true` | 布尔值（`true` \| `false`） | 是否允许电纸书客户端（官方 KOReader 插件与 Android 墨水屏专版）启用服务端 `eink_offload_v1` 实时单页仿 KCC 与抗摩尔纹算力卸载；关闭后客户端自动回落本地渲染，旧请求亦优雅返回原图不报错 |
 | `kobo_convert_qps` | `1` | `QPS` | Kobo 后台 KePub 预转换队列速率上限（设备实时下载可即时提权抢占） |
 | `kobo_cache_max_gib` | `10` | `GiB` | `<DataDir>/kobo-cache/` Kobo KePub 转换成品 LRU 缓存上限 |
 | `kobo_upload_max_book_mib` | `200` | `MiB` | `/kobo-send` 上传单本 `.epub` / `.kepub.epub` 体积上限（含 `1 MiB` multipart 开销提示反代放宽） |
@@ -44,7 +46,7 @@ description: MangaAlpha 缓存与系统设置全量参数字典，包含新库�
 | 策略值 | 用户端控制权 | 命中省流时的服务端处理 |
 | --- | --- | --- |
 | `off`（默认） | 用户可在 `/account` 或阅读器自行开启个人省流 | 未开启用户按原图传输 |
-| `default_on` | 新账号与未覆盖账号默认省流，用户仍可手动关闭 | 命中时经受限并发工作池（`2~4` 核、最大解码 `40,000,000` 像素）重采样至最大宽度 `1280px`、JPEG 质量 `75%`（缓存 `5 分钟`，仅在体积更小时返回，附带 `X-FK115-Low-Bandwidth: 1`） |
+| `default_on` | 新账号与未覆盖账号默认省流，用户仍可手动关闭 | 命中时经 CPU 与容器内存双感知受限并发工作池（`1~4` 槽、最大解码 `40,000,000` 像素；单核或 `<= 1024 MiB` 容器硬限 `1` 并发）重采样至最大宽度 `1280px`、JPEG 质量 `75%`（缓存 `5 分钟`，仅在体积更小时返回，附带 `X-FK115-Low-Bandwidth: 1`） |
 | `force_on` | 全服强制开启，前端与 Android 原生阅读器锁定省流开关 | 强制启用重采样传输；无损保存/分享/查看仍可通过 `/api/v1/books/{bookID}/pages/{pageNumber}/raw` 端点获取原图 |
 
 在非本机内嵌服务模式下，当未开启省流且单页加载耗时超过 `3.5s` 且原始大小不小于 `1.5 MiB` 时，网页阅读器与官方 Android 原生阅读器均会弹出为本卷临时开启省流的提示。
