@@ -1,13 +1,13 @@
 ---
 title: 官方 KOReader 插件
-description: 官方通用 MangaAlpha KOReader 插件（mangaalpha.koplugin）安装、mangaalpha.txt 免打字配对即焚、Kobo NickelMenu 与 Kindle KUAL 一键直达、6-Tab 状态栏书架、全屏放大裁边、休眠漫画封面锁屏、阅读期 Wi-Fi 保活与在线 EPUB 移交指南。
+description: 官方通用 MangaAlpha KOReader 插件（mangaalpha.koplugin）v0.2.0 指南：全界面白天/黑夜模式、纯 Lua HTTP/SOCKS5 网络代理与自动回退、协同 v4.9.0+ 服务端算力卸载与云配置同步、可选外部远程翻页、mangaalpha.txt 配对即焚、NickelMenu 直达与在线 EPUB 移交。
 ---
 
 # 官方 KOReader 插件
 
-<PageMetaBar role="所有用户" entry="工具 → MangaAlpha · Kobo NickelMenu / KUAL 直达" since="v0.1.0（适配服务端 v4.8.0+）" />
+<PageMetaBar role="所有用户" entry="工具 → MangaAlpha · Kobo NickelMenu / KUAL 直达" since="v0.1.0（最新 v0.2.0 · 协同服务端 v4.9.0+，兼容 v4.8.0+）" />
 
-**`mangaalpha.koplugin`** 是 MangaAlpha 官方独立维护的通用 **KOReader** 纯 Lua 插件（基于 **AGPL-3.0** 协议独立发布），将 MangaAlpha 零动画纯黑白墨水屏书架与全屏流式漫画阅读体验带到 **Kindle / Kobo / PocketBook / Android 墨水屏** 等全部可运行 KOReader 的设备上，服务端 `v4.8.0+` 开箱即用。
+**`mangaalpha.koplugin`** 是 MangaAlpha 官方独立维护的通用 **KOReader** 纯 Lua 插件（基于 **AGPL-3.0** 协议独立发布），将 MangaAlpha 零动画纯黑白墨水屏书架与全屏流式漫画阅读体验带到 **Kindle / Kobo / PocketBook / Android 墨水屏** 等全部可运行 KOReader 的设备上。最新 **`v0.2.0`** 新增全界面白天/黑夜模式、纯 Lua HTTP/SOCKS5 网络代理与自动回退、协同 `v4.9.0+` 的服务端算力卸载（`eink_offload_v1`）与三层配置云同步，以及可选外部远程翻页支持，同时保持对 `v4.8.0+` 服务端开箱即用。
 
 ::: tip 下载与仓库直达
 - **永久固定最新包直链**：[`mangaalpha.koplugin.zip`](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip)
@@ -25,9 +25,9 @@ description: 官方通用 MangaAlpha KOReader 插件（mangaalpha.koplugin）安
 | --- | --- |
 | **KOReader 版本** | `v2025+` / `v2026+`（Linux / Kobo / Kindle / PocketBook / Android 官方发行版） |
 | **屏幕尺寸与类型** | 6 寸入门机、7~8 寸主流黑白与彩墨屏（如 Kobo Aura ONE / Libra Colour）、10.3 寸大屏（如 Kindle Scribe / Kobo Elipsa 横竖屏） |
-| **内存档位** | 自动探测 `< 768 MiB`（512 MB 低内存模式：8 MiB 预取缓冲 + 8 MiB 单页预算 + 双子进程）与 `>= 768 MiB`（高内存模式：24 MiB 预取 + 16 MiB 单页预算 + 三子进程） |
-| **交互方式** | 全触屏手势、设备实体翻页键、蓝牙翻页遥控器及无触屏实体按键机 |
-| **服务端版本** | MangaAlpha **`v4.8.0+`** 开箱即用（本地真原子配置优先，旧版服务端自动静默降级） |
+| **内存档位** | 自动探测 `< 384 MiB`（Ultra-Low 极限保命档，通过 160 MiB 零 Swap 实测）、`< 768 MiB`（512 MB 低内存档：8 MiB 预取 + 8 MiB 单页预算 + 双子进程）与 `>= 768 MiB`（高内存档：24 MiB 预取 + 16 MiB 单页预算 + 三子进程） |
+| **交互方式** | 全触屏手势、设备实体翻页键、蓝牙翻页器、可选外部 HTTP 远程翻页（默认关闭，不自动开启 `:8080`）及无触屏实体按键机 |
+| **服务端版本** | 连接 **`v4.9.0+`** 解锁服务端算力卸载（`eink_offload_v1`）与 `koreader.*` 三层云配置同步；连接 **`v4.8.0`** 及更老服务端 100% 向下兼容，自动无感降级至本机模式 |
 
 ---
 
@@ -55,12 +55,14 @@ fk_你的个人APIKey
 
 - **第 1 行**：你的 MangaAlpha 服务端地址（局域网写法如 `http://<服务器IP>:25600`，公网反代如 `https://manga.example.com`）。
 - **第 2 行**：在网页端 [个人账号设置 → API Key](/manual/account/api-and-bangumi) 生成的个人 `X-API-Key`。
-- **第 3 行（可选）**：若在内网使用自签 HTTPS 证书，可追加一行 `insecure_tls=1`，首次即可免进设置直连。
+- **第 3 行及以后（可选 `key=value`）**：
+  - `insecure_tls=1`：内网使用自签 HTTPS 证书时首次免进设置直连；
+  - `proxy_mode=auto`（可选 `off` / `auto` / `always`）、`proxy_url=socks5h://host:1080`（或 `http://host:port`）、`proxy_username=...`、`proxy_password=...`：一键导入纯 Lua HTTP/SOCKS5 网络代理（若填写了 `proxy_url` 未指定模式，默认激活 `auto` 自动回退）。
 
 随后在 KOReader 顶部菜单点击 **工具 → MangaAlpha**，插件会自动识别并校验连通性，采用真原子写盘将凭据安全落盘到插件隐藏状态区，并 **立即自动焚毁** 明文 `mangaalpha.txt` 文件。
 
-::: info 手动登录备选
-如果不方便连电脑传文件，首次打开插件也会弹出原生登录页，支持直接手动输入服务端地址与 `X-API-Key`，或用 MangaAlpha 账号密码一键换签个人 API Key（不保存明文密码）。
+::: info 手动登录与首次配对代理入口
+如果不方便连电脑传文件，首次打开插件也会弹出原生登录页，支持直接手动输入服务端地址与 `X-API-Key`，或用 MangaAlpha 账号密码一键换签个人 API Key（不保存明文密码）；首次配对页底部同时内置紧凑的 **「网络代理」** 入口与连通性探活，确保需经代理访问服务端的设备首次配对一步到位。
 :::
 
 ### 第三步：一步直达快捷入口（可选，强烈推荐）
@@ -77,6 +79,7 @@ fk_你的个人APIKey
 插件严格保持 **纯黑白直角、零过渡动画、零本地扫库**，只展示你的 MangaAlpha 在线书库内容，绝不混入或改动设备本地电子书目录：
 
 - **顶栏系统状态栏 + 底置 6-Tab 内嵌设置**：主屏顶部常驻紧凑状态栏（左侧当前时间、右侧 Wi-Fi 与电池电量）；底部采用 6 等宽导航（首页 / 书库 / 收藏 / 列表 / 历史 / 设置），把低频「搜索漫画」与加粗边框的「退出 MangaAlpha」统一收纳进第 6 格内嵌设置页顶部，逛书架零误触退出；书库筛选、排序、合并同名与首页模式全部自动持久记忆，下次打开无缝恢复。
+- **全界面白天 / 黑夜模式（`v0.2.0` 新增）**：在 **设置 → 显示** 中支持 **跟随宿主（默认） / 白天 / 黑夜** 三档极性切换，覆盖书架、详情、设置、弹窗与阅读器全部界面。插件内置针对 KOReader `Screen.night_mode` 的异或防双反状态机与封面/漫画上屏后零拷贝原地 `invertRect` 反底片补偿，既避免与系统夜间模式负负得正变回刺眼白屏，又确保封面与漫画画面在黑夜模式下保持正常正像、切换黑夜时不清空已解码缓存。
 - **冷封面虚线占位与脏区合并刷新**：封面请求附带 `?placeholder=0&defer=1`，下载流式写入 `cache/covers/`（32 MiB 有界 LRU 缓存，绝不占用 `/tmp` 内存盘），并通过 `200ms / 450ms` 脏区合并刷新减少墨水屏闪烁。
 
 <ThemedShot id="koreader-bookshelf" />
@@ -119,12 +122,32 @@ fk_你的个人APIKey
 <ThemedShot id="koreader-reader-settings" />
 
 - **256B LUT 净底与色阶增强**：内置黑白屏强对比净底色阶（有效去除扫描漫画灰底黄底）与反色模式；彩墨屏启用亮度等比缩放算法，调对比度不偏色、不发灰。
-- **每 1 页默认全刷 + 可选「分段刷新」与 `24×32` 智能残影全刷**：出厂默认采用干脆利落的 **每 1 页全刷**（`分段刷新` 默认关闭），彻底消除高反差漫画残影；若追求极速无黑闪，可在「常规」中按需开启「分段刷新」或切换至 `24×32` 空间残影感知策略。固定高度抽屉确保翻页与切换 Tab 时顶边纹丝不动、零叠影且当场秒刷。
+- **每 1 页默认全刷 + 可选「分段刷新」与 `24×32` 智能残影全刷**：出厂默认采用干脆利落的 **每 1 页全刷**（`分段刷新` 默认关闭），彻底消除高反差漫画残影；若追求极速无黑闪，可在「常规」中按需开启「分段刷新」或切换至 `24×32` 空间残影感知策略（黑夜模式下自动参考宿主 `night_full_refresh_count` 降低白闪频率）。固定高度抽屉确保翻页与切换 Tab 时顶边纹丝不动、零叠影且当场秒刷。
+- **协同 `v4.9.0+`：服务端墨水屏算力卸载（`eink_offload_v1`）与三层云配置同步（`v0.2.0` 新增）**：
+  - **算力卸载默认自动开启**：连上启用了 `eink_offload_v1` 的 `v4.9.0+` 服务端时，黑白屏自动选用 **锐利黑白（`crisp_bw`）**（仿 KCC 抗网点摩尔纹 + 16 级无损灰度抖动），彩墨屏自动选用 **平衡（`balanced`）**（支持彩墨去彩虹纹 `anti_rainbow`），可在 **设置 → 显示** 切换 `自动 / 锐利黑白 / 平衡 / 极速 / 关闭`，并在阅读器「色彩滤镜」抽屉顶部查看实时生效状态；遇到旧服务端或关闭卸载时 100% 自动回退本机低内存管线。
+  - **三层配置跨设备云同步**：通过 `koreader.reader.global` / `series.<id>` / `device.<id>` 自动同步阅读与界面偏好，同时严守本地隐私红线——`api_key`、网络代理配置与账密、`insecure_tls` 与外部远程翻页开关永久仅存设备本地磁盘，绝不上云。
 - **休眠漫画封面锁屏 + 阅读期 Wi-Fi 保活与防白屏重试**：支持在插件内休眠合盖时通过 KOReader 原生 `document_cover` 通道自动展示当前在看漫画封面，唤醒或退出插件即刻无痕还原宿主原屏保（绝不篡改 `lastfile` 历史）；亮屏阅读期间内置 `90s` 轻量心跳防止电纸书误关 Wi-Fi（合盖休眠即刻注销定时器零耗电），翻页遇断网自动走纯内网安全唤醒重连，并展示清晰的黑白加载/重连重试面板，告别哑巴白屏。
 
 ---
 
-## 5. 在线流式 EPUB 移交与诊断上报
+## 5. 网络代理、外部远程翻页与在线 EPUB 移交
+
+### 纯 Lua HTTP / SOCKS5 网络代理与多网络自动回退（`v0.2.0` 新增）
+
+在 **设置 → 账户**（或首次配对页、`mangaalpha.txt`）中可直接配置标准 **HTTP / SOCKS5 / SOCKS5H（远端域名解析）** 网络代理，全连接池所有流量（书架、详情、阅读、封面与保活）统一收口，并物理隔离宿主全局代理与 `30x` 自动重定向防止凭据直连泄漏：
+
+- **关（默认）**：直连服务端，切换为「关」时保留已填代理地址不清空，方便随时再次启用；
+- **自动（推荐多网络环境）**：通过零凭据 `/health` 强指纹探活（校验 `service == "mangaalpha"`，免疫公共网络认证页假 200 响应），局域网直连可达时直连，外出切换网络或直连不可达时自动无感回退至代理；
+- **始终**：强制全部流量经代理发出，代理不可达时严格报错闭锁，绝不静默回退直连。
+
+点击账户页内置的 **「测试连接 / 代理探活」** 即可直观查看当前命中直连还是代理路由与响应延迟。
+
+### 可选外部远程翻页 / 遥控支持（兼容 Hugo 翻页器，零暗启 `:8080`）
+
+在 **设置 → 插件** 中新增本机开关 **「允许外部远程翻页 / 遥控」**（**默认关闭**，永不上云）：
+
+- 开启后，阅读器、书架、作品详情、内嵌设置与多页设置抽屉/弹窗响应标准 KOReader 远程事件（`GotoViewRel` 含 `GotoViewRel/0` 探活零副作用、`GotoView`、`GotoPage`、`FullRefresh`、`SetRotationMode`），兼容 [koreader_remote_turnpages](https://github.com/hugo1120/koreader_remote_turnpages) 等翻页控制软件；单页模态弹窗在栈顶时自动拦截防穿透，多步翻页触达卷首/卷尾自动中止。
+- 插件**绝不自动启动** KOReader HTTP Inspector（`:8080`），也绝不改写宿主 `httpinspector.autostart` 设置；需要时可在 **设置 → 插件** 查看实时端口状态并手动点击 **「启动 / 停止 8080 远程服务」**（建议仅在受信任局域网使用）。
 
 ### 在线 EPUB 无缝移交原生排版引擎
 

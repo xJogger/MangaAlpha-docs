@@ -21,7 +21,7 @@ MangaAlpha 同时提供内置网页端、电纸书专用壳、官方 Android 客
 | **官方 Android · 阅读器**<br>（远程连接） | Android 8.0+ ARM64 手机与平板 | 远端直连（免常驻） | 全屏标准书架 + 内置 Mihon `v0.21.3` 原生阅读器（6 种方向、抗摩尔纹 `stb_image_resize2`、双页拼合、滤镜） | 在线串流 | Komga REST 同步；支持 `/raw` 原图保存/分享、慢载省流提示，可切网页阅读器 |
 | **官方 Android · 本机服务** | Android 8.0+ ARM64 手机与平板 | `gomobile bind` 内嵌纯 Go 服务端 | 完整书架与原生阅读器（兼支持网页访问与可选局域网共享） | **支持离线**（SAF / 115 / WebDAV） | 自带独立后台与存储管理；移动蜂窝网络下对远程离线元数据包实施下载保护 |
 | **Kobo 无线同步 + `/kobo-send`** | Kobo 原生墨水屏（黑白 / 彩墨） | Kobo 原生系统直连 | 直接使用 Kobo 原生书架与阅读器；内置 19 款 KCC 预设与彩墨优化 | **支持**（同步后离线读） | 仅改 `Kobo eReader.conf` `api_endpoint`；纯 Go 转 KePub + 拆页进度双向映射、收藏同步与 EPUB 推送 |
-| **官方 KOReader 插件**<br>（`mangaalpha.koplugin`） | 已装 KOReader 的 Kindle / Kobo / PocketBook / Android 墨水屏 | 纯 Lua 独立插件（AGPL-3.0） | 顶部状态栏 + 6-Tab 书架（内嵌设置防误触）、多版本详情、全屏放大/保守裁边、256B LUT 净底、宽图切半 / 10 寸双页、四象限原图与休眠漫画封面锁屏 | 在线串流（EPUB 流式缓存移交原生 `ReaderUI`） | `mangaalpha.txt` 免打字配对即焚、Kobo NickelMenu / KUAL 一键直达、亮屏 Wi-Fi 保活与纯内网重连、脱敏诊断上报（备选亦可用 `opdsforcomic.koplugin` 接 `/api/opds/v1.2`） |
+| **官方 KOReader 插件**<br>（`mangaalpha.koplugin`） | 已装 KOReader 的 Kindle / Kobo / PocketBook / Android 墨水屏 | 纯 Lua 独立插件（AGPL-3.0） | 顶部状态栏 + 6-Tab 书架、白天/黑夜模式（防双反与零拷贝封面补偿）、协同 `v4.9.0+` 服务端算力卸载与三层云同步、256B LUT 净底、宽图切半 / 10 寸双页、四象限原图与休眠漫画封面锁屏 | 在线串流（EPUB 流式缓存移交原生 `ReaderUI`） | 纯 Lua HTTP/SOCKS5 网络代理与自动回退、可选外部远程翻页、`mangaalpha.txt` 配对即焚、NickelMenu / KUAL 一键直达、Wi-Fi 保活与脱敏诊断上报（备选 `opdsforcomic.koplugin`） |
 | **第三方 Komga 客户端**<br>（Koharia（Android） / Mihon（Android） / KMReader（iOS / macOS）等） | Android / iOS / macOS 等第三方客户端 | Basic Auth / API Key | 沿用第三方客户端原生书架与阅读器 | 视客户端支持 | 完整兼容 Komga `/api/v1`、`/api/v2`、Komga SSE（含根路径 `/sse/v1/events`）、On Deck、90 天进度重置墓碑与标准 OPDS（`/opds/v1.2/catalog`） |
 
 ---

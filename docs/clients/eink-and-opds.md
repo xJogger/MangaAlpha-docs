@@ -15,7 +15,7 @@ MangaAlpha 针对不同硬件形态与系统开放程度的墨水屏阅读器提
 | --- | --- | --- | --- |
 | **开放式 Android 墨水屏** | **官方 Android 客户端（电纸书模式）** | 启动直达 `/eink` 分页书架 + 原生 Mihon 阅读器、硬件反射 EPD 全刷 + `250ms` 白黑双闪回退、零滚动分页设置叠层、点击页码/实体键翻页、条漫 `85%` 步进与独立 `android.reader.eink.*` 配置（备选也可使用 Koharia 无动画模式） | [官方 Android 客户端](/clients/android) |
 | **Kobo 墨水屏阅读器** | **Kobo Store Sync + `/kobo-send`** | 原生系统书架同步，纯 Go 按机型分辨率生成定版 KePub（含裁边、拆页映射、防彩墨彩虹纹）与双向进度同步 | [Kobo 同步专题](/clients/kobo) |
-| **封闭式墨水屏（可安装 KOReader，如 Kindle / Kobo / PocketBook）** | **官方 KOReader 插件（`mangaalpha.koplugin`）** | 顶栏状态栏 + 6-Tab 内嵌设置书架、全屏放大/保守裁边、免打字配对即焚、NickelMenu / KUAL 直达、休眠封面锁屏、Wi-Fi 保活、宽图切半/双页/四象限原图、256B LUT 净底与在线 EPUB 移交（标准 OPDS 备选 `opdsforcomic.koplugin`） | [官方 KOReader 插件](/clients/koreader) |
+| **封闭式墨水屏（可安装 KOReader，如 Kindle / Kobo / PocketBook）** | **官方 KOReader 插件（`mangaalpha.koplugin`）** | 顶栏状态栏 + 6-Tab 内嵌设置书架、白天/黑夜模式（防双反与封面反底片补偿）、纯 Lua HTTP/SOCKS5 网络代理与自动回退、协同 `v4.9.0+` 服务端算力卸载与云同步、可选外部远程翻页、免打字配对即焚、NickelMenu / KUAL 直达、休眠封面锁屏、Wi-Fi 保活与在线 EPUB 移交（标准 OPDS 备选 `opdsforcomic.koplugin`） | [官方 KOReader 插件](/clients/koreader) |
 | **旧款内置浏览器 / 低性能墨水屏设备** | **Web `/eink` 零滚动电纸书壳** | 在 `/account` 将当前设备登记为电纸书后，访问 `/` 自动进入纯黑白 ES5 无动画分页界面，无需安装客户端 | 下文「Web `/eink` 壳设计约束」 |
 
 ## Web `/eink` 零滚动电纸书壳设计约束（v3.7.0）
