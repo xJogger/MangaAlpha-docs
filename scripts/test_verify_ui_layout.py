@@ -396,6 +396,25 @@ class FastSkipAndChangeDetectionTests(unittest.TestCase):
                     urllib.request.urlopen(f"{server.base_url}/assets/missing.js")
                 self.assertEqual(ctx.exception.code, 404)
 
+    def test_bilingual_default_routes_and_feedback_route_matching(self):
+        self.assertEqual(
+            verify_mod.DEFAULT_ROUTES,
+            (
+                "/",
+                "/feedback",
+                "/clients/koreader",
+                "/en/",
+                "/en/feedback",
+                "/en/clients/koreader",
+            ),
+        )
+        for fb_route in ("/feedback", "/feedback/", "/en/feedback", "/en/feedback/"):
+            with self.subTest(feedback_route=fb_route):
+                self.assertTrue(verify_mod._is_feedback_route(fb_route))
+        for non_fb_route in ("/", "/en/", "/clients/koreader", "/en/clients/koreader"):
+            with self.subTest(non_feedback_route=non_fb_route):
+                self.assertFalse(verify_mod._is_feedback_route(non_fb_route))
+
 
 class HeadlessChromiumE2ETests(unittest.TestCase):
     @classmethod
@@ -991,6 +1010,137 @@ class HeadlessChromiumE2ETests(unittest.TestCase):
             summary = _parse_last_json_line(proc.stdout)
             self.assertEqual(summary["status"], "pass")
             self.assertEqual(summary["checks"], 4)
+
+    def test_green_english_routes_and_en_feedback_maintainer_edit_button(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            (dist / "en" / "clients").mkdir(parents=True, exist_ok=True)
+            (dist / "en" / "index.html").write_text(
+                """<!doctype html>
+<html lang="en-US">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
+<body>
+  <main>
+    <h1>MangaAlpha</h1>
+    <p>Self-hosted multi-source manga server. Glob example: <code>**/*</code></p>
+    <pre><code>**kwargs</code></pre>
+  </main>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+            (dist / "en" / "clients" / "koreader.html").write_text(
+                """<!doctype html>
+<html lang="en-US">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
+<body><main><h1>Official KOReader Plugin</h1></main></body>
+</html>
+""",
+                encoding="utf-8",
+            )
+            (dist / "en" / "feedback.html").write_text(
+                """<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Feedback Center</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; font-family: sans-serif; }
+    .ma-fb-btn { height: 40px; padding: 8px 16px; }
+    .ma-fb-input { width: 100%; height: 38px; padding: 0 12px; }
+    .ma-fb-claim-toggle { background: none; border: none; padding: 0; font-size: 13px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main class="ma-fb-root" id="fb-app">
+    <div class="ma-fb-loading">Connecting…</div>
+  </main>
+  <script>
+    fetch('/api/feedback/v1/me').then((r) => r.json()).then(async (me) => {
+      const root = document.getElementById('fb-app');
+      if (!me.authenticated) {
+        root.innerHTML = '<button type="button" class="ma-fb-btn">Sign in with GitHub</button>';
+        return;
+      }
+      const codesResp = await fetch('/api/feedback/v1/maintainer/codes').then((r) => r.json());
+      const firstItem = (codesResp.items && codesResp.items[0]) || null;
+      root.innerHTML = `
+        <section>
+          <button type="button" class="ma-fb-claim-toggle" aria-expanded="false">▸ Claim feedback code</button>
+          <div id="claim-slot"></div>
+        </section>
+        <section class="ma-fb-maintainer-card">
+          <form class="ma-fb-m-form">
+            <input id="en-m-display" type="text" class="ma-fb-input" placeholder="Display name" />
+            <select id="en-m-telemetry" class="ma-fb-input"><option value="permanent">Permanent</option></select>
+            <button type="submit" class="ma-fb-btn">Issue Feedback Code</button>
+          </form>
+          ${firstItem ? '<div class="ma-fb-m-row"><button type="button" class="ma-fb-btn" data-ma-fb-action="edit" id="en-edit-btn">Edit</button><div id="edit-slot"></div></div>' : ''}
+        </section>
+      `;
+      root.querySelector('.ma-fb-claim-toggle').addEventListener('click', (ev) => {
+        ev.currentTarget.setAttribute('aria-expanded', 'true');
+        document.getElementById('claim-slot').innerHTML =
+          '<div class="ma-fb-claim-panel"><input id="en-claim-input" type="password" class="ma-fb-input" /></div>';
+      });
+      const editBtn = document.getElementById('en-edit-btn');
+      if (editBtn) {
+        editBtn.addEventListener('click', () => {
+          document.getElementById('edit-slot').innerHTML =
+            '<div class="ma-fb-m-edit"><input id="en-edit-display" type="text" class="ma-fb-input" /></div>';
+        });
+      }
+    });
+  </script>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+
+            proc = self._run_verify(dist, "--routes", "/en/,/en/feedback,/en/clients/koreader")
+            self.assertEqual(
+                proc.returncode,
+                0,
+                msg=f"Expected English routes to pass.\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+            )
+            summary = _parse_last_json_line(proc.stdout)
+            self.assertEqual(summary["status"], "pass")
+            # /en/ (4) + /en/feedback guest (4) + /en/feedback maintainer (4) + /en/clients/koreader (4)
+            self.assertEqual(summary["checks"], 16)
+            # 4 inputs/selects on /en/feedback [maintainer] (display, telemetry, claim, edit) * 4 = 16
+            self.assertEqual(summary["input_select_controls_checked"], 16)
+
+    def test_red_catches_leaked_raw_markdown_bold_markers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            shots = Path(tmp) / "shots"
+            (dist / "en").mkdir(parents=True, exist_ok=True)
+            (dist / "en" / "index.html").write_text(
+                """<!doctype html>
+<html lang="en-US">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
+<body>
+  <main>
+    <p id="leaked-prose">This has **unparsed bold** markers.</p>
+  </main>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+            proc = self._run_verify(dist, "--routes", "/en/", "--save-screenshots", str(shots))
+            self.assertNotEqual(proc.returncode, 0, msg="Expected leaked raw ** markers to fail")
+            summary = _parse_last_json_line(proc.stdout)
+            leaked = [
+                f
+                for f in summary["failures"]
+                if f["rule"] == "leaked_markdown_emphasis" and "leaked-prose" in f["selector"]
+            ]
+            self.assertEqual(len(leaked), 4)
 
 
 class HookWorkflowAndPrivacyStaticTests(unittest.TestCase):

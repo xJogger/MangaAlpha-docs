@@ -1,52 +1,54 @@
 ---
-title: 墨水屏选型、/eink 壳与 OPDS 指南
-description: 开放式 Android 墨水屏、Kobo 与封闭式墨水屏（KOReader）设备接入选型建议，Web /eink 零滚动电纸书壳约束及双入口 OPDS v1.2 + OPDS-PSE 规范。
+title: 墨水屏生态与双入口 OPDS 指南
+description: 开放式 Android 墨水屏（双 APK 原生电纸书书架）、封闭式墨水屏（官方 KOReader 插件）与 Kobo 无线同步选型建议，服务端网页 /eink 退役说明、/api/v1/eink/* 实时算力卸载及双入口 OPDS v1.2 + OPDS-PSE 规范。
 ---
 
-# 墨水屏选型、`/eink` 壳与 OPDS 指南
+# 墨水屏生态与双入口 OPDS 指南
 
-<PageMetaBar role="所有用户" entry="/eink · /api/opds/v1.2 · /opds/v1.2/catalog" since="v3.0.0" />
+<PageMetaBar role="所有用户" entry="/api/v1/eink/* · /api/opds/v1.2 · /opds/v1.2/catalog" since="v3.0.0" />
 
-MangaAlpha 针对不同硬件形态与系统开放程度的墨水屏阅读器提供了对应接入路径：从原生 Android 电纸书客户端、零动画 ES5 网页壳 `/eink`、Kobo 原生无线书库同步，到面向 KOReader 与标准阅读器的双入口 OPDS v1.2。
+MangaAlpha 针对不同硬件形态与系统开放程度的墨水屏阅读器提供了对应原生接入方案：覆盖开放式 Android 墨水屏双 APK 原生电纸书书架与阅读器、封闭式墨水屏官方 KOReader 插件、Kobo 原生无线书库同步、服务端实时算力卸载，以及面向第三方阅读器的双入口 OPDS v1.2。
+
+::: info 服务端网页 `/eink` 壳已退役
+早期的浏览器 `/eink` 零滚动 ES5 网页书架壳已正式退役。访问 `/eink` 现在仅展示纯黑白静态引导页，用于引导用户安装官方原生客户端或返回标准书架 `/`。请按下方硬件形态选择对应的原生客户端或 OPDS 接入方式。
+:::
 
 ## 墨水屏设备接入选型建议
 
 | 设备类型 | 推荐接入方案 | 核心特点与同步能力 | 参考文档 |
 | --- | --- | --- | --- |
-| **开放式 Android 墨水屏** | **官方 Android 客户端（电纸书模式）** | 启动直达 `/eink` 分页书架 + 原生 Mihon 阅读器、硬件反射 EPD 全刷 + `250ms` 白黑双闪回退、零滚动分页设置叠层、点击页码/实体键翻页、条漫 `85%` 步进与独立 `android.reader.eink.*` 配置（备选也可使用 Koharia 无动画模式） | [官方 Android 客户端](/clients/android) |
-| **Kobo 墨水屏阅读器** | **Kobo Store Sync + `/kobo-send`** | 原生系统书架同步，纯 Go 按机型分辨率生成定版 KePub（含裁边、拆页映射、防彩墨彩虹纹）与双向进度同步 | [Kobo 同步专题](/clients/kobo) |
-| **封闭式墨水屏（可安装 KOReader，如 Kindle / Kobo / PocketBook）** | **官方 KOReader 插件（`mangaalpha.koplugin`）** | 顶栏状态栏 + 6-Tab 内嵌设置书架、白天/黑夜模式（防双反与封面反底片补偿）、纯 Lua HTTP/SOCKS5 网络代理与自动回退、协同 `v4.9.0+` 服务端算力卸载与云同步、可选外部远程翻页、免打字配对即焚、NickelMenu / KUAL 直达、休眠封面锁屏、Wi-Fi 保活与在线 EPUB 移交（标准 OPDS 备选 `opdsforcomic.koplugin`） | [官方 KOReader 插件](/clients/koreader) |
-| **旧款内置浏览器 / 低性能墨水屏设备** | **Web `/eink` 零滚动电纸书壳** | 在 `/account` 将当前设备登记为电纸书后，访问 `/` 自动进入纯黑白 ES5 无动画分页界面，无需安装客户端 | 下文「Web `/eink` 壳设计约束」 |
+| **开放式 Android 墨水屏** | **官方 Android 标准版 APK / 墨水屏专版 APK** | 两版共用同一套纯黑白零闪烁原生电纸书书架与阅读器；**标准版**开启电纸书模式直接进入原生书架且保持本机内置服务端不断连，支持随时切回彩色模式；**墨水屏专版**约 20 MB、零 WebView 零模型、兼容 Android 6.0+；均支持硬件反射 EPD 全刷、`250ms` 白黑双闪回退、零滚动分页设置、实体键翻页与独立 `android.reader.eink.*` 配置 | [官方 Android 客户端](/clients/android) |
+| **封闭式墨水屏（Kindle / Kobo / PocketBook 等）** | **官方 KOReader 插件（`mangaalpha.koplugin`）** | 顶栏状态栏 + 6-Tab 内嵌设置书架、白天/黑夜模式（防双反与封面反底片补偿）、纯 Lua HTTP/SOCKS5 网络代理与自动回退、协同服务端 `eink=1` 算力卸载与云同步、免打字配对即焚、NickelMenu / KUAL 直达、休眠封面锁屏与在线 EPUB 移交（标准 OPDS 备选 `opdsforcomic.koplugin`） | [官方 KOReader 插件](/clients/koreader) |
+| **Kobo 原生系统书架** | **Kobo Store Sync + `/kobo-send`** | 原生系统书架同步，纯 Go 按机型分辨率生成定版 KePub（含裁边、拆页映射、抗摩尔纹、16 阶抖动与防彩墨彩虹纹）与双向进度同步 | [Kobo 同步专题](/clients/kobo) |
+| **其他标准 OPDS 阅读器** | **双入口 OPDS v1.2 + OPDS-PSE** | 完整遵循 `UserScope` 权限与 NSFW 隔离，支持 OpenSearch 检索、在线页流、按需 JPEG 转码与双向进度同步 | 下文「双入口 OPDS v1.2 + OPDS-PSE」 |
 
-## Web `/eink` 零滚动电纸书壳设计约束（v3.7.0）
+## 原生电纸书客户端与设备管理
 
-为适配墨水屏刷新特性与低性能嵌入式浏览器，`/eink` 采用独立构建的 **纯黑白零滚动 ES5 页面**，与常规 SPA 书架隔离运行：
+### 1. 开放式 Android 墨水屏：双 APK 共用原生电纸书体验
 
-### 1. 自动设备识别与双向切换
+- **同一套纯黑白零闪烁原生架构**：官方 Android **标准版 APK**（`mangaalpha-arm64.apk`）与**独立墨水屏专版 APK**（`mangaalpha-eink.apk`，约 20 MB 零模型）底层共用同一套纯黑白直角、零动画的原生电纸书书架与阅读器，彻底摆脱老旧系统浏览器 WebView 的兼容与残影限制。
+- **标准版无感切换且不断连**：在手机/平板或高性能开放式墨水屏上使用标准版时，开启电纸书模式会直接切入原生纯黑白电纸书书架；若正在运行本机内置服务端，切换模式期间**本机内置服务端保持在线不断连**，并可随时在设置中切回彩色标准模式。
+- **专版极致轻量**：面向低内存与旧版 Android 6.0+（`minSdk 23`）墨水屏设备，墨水屏专版物理剔除 WebView、内嵌 Go 服务端与 AI 模型体积，支持 `arm64-v8a` / `armeabi-v7a` 双架构与纯黑白日夜切换（与漫画反色解耦）。
 
-- **按账号设备登记（`user_devices`）**：用户可在「个人账号设置（`/account`）」通过 `/admin/api/me/devices` 将当前浏览器或终端登记为电纸书设备（配合 `fk115_device_id` Cookie 识别）。
-- **自动引导与切回**：已标记为电纸书的设备访问 `/` 时，服务端自动引导进入 `/eink`；普通浏览器可随时点击入口切回标准书架，官方 Android 客户端在 `/eink` 顶栏右上角可直接跳转至 `/__android/settings`「模式设置」。
+### 2. 封闭式墨水屏：官方 KOReader 插件（`mangaalpha.koplugin`）
 
-### 2. 界面排版、网格容量与交互约束
+在无法运行 Android 应用的 Kindle、Kobo、PocketBook 等封闭式墨水屏设备上，安装官方 **`mangaalpha.koplugin`** 即可直连 MangaAlpha 服务器，在纯黑白低内存界面中完成浏览、搜索、进度双向同步与流式阅读。
 
-- **精简导航结构与纯黑白日夜切换（`v4.9.0` 新增）**：底部采用贴近原生 App 的 **5 Tab 主导航栏（首页 / 书库 / 收藏 / 列表 / 历史）**，顶部固定 `36px` 精简单行顶栏并内置纯黑白（`#000000`/`#FFFFFF`）日夜切换（`localStorage` 记忆，与漫画反色解耦），全程无平滑滚动与过渡动画。
-- **服务端实时算力卸载（`eink_offload_v1`，`v4.9.0` 新增）**：`/api/v1` 与 `/opds/v1.2` 单页接口支持 `eink=1` 实时仿 KCC 切边、抗摩尔纹、色阶与 16 级抖动卸载（`balanced / crisp_bw / fast` 预设，`/raw` 永久保留无损原图），供官方 KOReader 插件与 Android 墨水屏专版按需开启。
-- **自适应 `4px` 净缝大封面网格**：按 `0.70` 竖版比例结合当前视口尺寸自动反推行列数与网格容量（手机竖屏 `3×4`、6 寸屏 `4×3`、8 寸屏 `5×4`、横屏 `8×3`），取消图片外框 `1px` 细边，原色等比居中展示并支持小图等比放大；每张卡片底部采用单行左右两端对齐展示作品标题与卷数/进度，支持底部页码直跳。
-- **`/eink/libraries` 直接展示书架与短编号直链（`v4.7.1` 优化）**：点击「书库」直接显示当前可见漫画网格，支持在顶部切换所属书库、调整排序、启用 Bangumi 同名合并，以及在作品详情页切换多书库版本；`v4.7.1` 同步优化墨水屏端短编号阅读直链，历史长 ID 书签访问自动 `307` 跳转至规范短编号地址。
-- **冷封面零拆包与取消保护**：`/eink` 请求缩略图时默认附带 `?placeholder=0` 与 `?defer=1`；尚在预热或无封面的条目统一渲染纯白 `1px` 虚线占位框，冷封面有限次自动重试并在用户翻页时立即取消残留请求，严守零隐式拆包铁律。
+<ThemedShot id="koreader-bookshelf" caption="官方 KOReader 插件（mangaalpha.koplugin）在 7.8 寸黑白墨水屏上的纯黑白直角 6-Tab 状态栏在线书架，无需浏览器即可流畅浏览并协同服务端算力卸载。" />
 
-<ThemedShot id="eink-libraries" caption="电纸书书库页（/eink/libraries）在纯黑白零滚动界面中直接展示可见漫画网格，支持书库筛选与合并同名切换。" />
+<ThemedShot id="koreader-reader-chrome" caption="KOReader 插件流式漫画阅读器支持底置 5 键控制栏、RTL 水平跳页条与服务端 eink=1 实时算力卸载。" />
 
-- **① 书库切换与排序控制栏**：在书架顶部紧凑排列「全部书库」与各可见书库切换标签、排序下拉框及「合并同名」勾选框。
+### 3. `/account` 统一设备与连接管理
 
-<details>
-<summary>展开查看：手机（360px）与平板（768px）尺寸下的 /eink 自适应网格对比</summary>
+所有网页会话、官方 Android 客户端、API Key / OPDS 第三方客户端与 Kobo 无线同步设备，均可在个人中心 `/account` 的「**我的设备与连接**」统一面板中查看、改名、清理或吊销；详见 [设备登记与原生电纸书](/manual/account/eink-mode)。
 
-<ThemedShot id="eink-home-phone" caption="360px 窄屏手机尺寸下，/eink 首页自动调整为更紧凑的封面网格与底部 5 Tab 导航。" />
+## 服务端实时算力卸载（`/api/v1/eink/*` 与 `eink=1`）
 
-<ThemedShot id="eink-library-tablet" caption="768px 平板尺寸下，/eink/libraries 书库页按 0.70 竖版封面比例自动扩展为更多列的大封面网格。" />
+自 `v4.9.0` 起，MangaAlpha 服务端内置纯 Go（`CGO_ENABLED=0`）低内存流式图像引擎 `internal/einkimg`，通过 `/api/v1/eink/*` 接口以及 `/api/v1`、`/opds/v1.2` 单页端点的 `eink=1` 查询参数，为官方 Android 原生电纸书客户端与 KOReader 插件提供实时画质卸载：
 
-</details>
+- **低内存抗摩尔纹与 16 阶抖动**：缩放比例低于 `0.5` 时先执行 `2× / 4×` 盒式面积平均预降采样，配合 `< 900 KiB` 环形滚动滑窗的高斯去网纹与 BT.709 USM 锐化，按需输出 16 阶 Floyd-Steinberg 无损 8-bit 灰度非隔行 PNG；
+- **三档预设与零解码缓存**：提供 `balanced`（均衡清晰）、`crisp_bw`（网点极致锐利 + 16 阶抖动）与 `fast`（极速省电）三档预设及可折叠高级微调；使用 `MAEINK01` 二进制信封页缓存实现二次命中零解码直返；
+- **并发护栏与优雅回退**：全局单页转码池同时感知 CPU 核数与宿主机 / 容器 cgroup 内存上限（单核或 `<= 1024 MiB` 窄容器硬限 `1` 并发防 OOM）；后台总开关 `eink_server_offload_enabled` 默认开启，遇开关关闭、像素超限或排队超时自动回退原图并标记 `private, no-store` 防缓存投毒；`/raw` 端点始终保留无损原图。
 
 ## 双入口 OPDS v1.2 + OPDS-PSE
 
@@ -54,14 +56,14 @@ MangaAlpha 同时开放两个职责明确、完全遵循 `UserScope` 权限与 N
 
 | 对比维度 | `/api/opds/v1.2`（KOReader 专用入口） | `/opds/v1.2/catalog`（标准 Komga OPDS 入口） |
 | --- | --- | --- |
-| **推荐客户端** | **KOReader** 搭配 [`opdsforcomic.koplugin`](https://github.com/hugo1120/opdsforcomic.koplugin/releases) | 各类标准 Komga OPDS v1.2 / OPDS-PSE 阅读客户端 |
+| **推荐客户端** | **KOReader** 搭配 [`opdsforcomic.koplugin`](https://github.com/hugo1120/opdsforcomic.koplugin/releases)（备选标准 OPDS 方案） | 各类标准 Komga OPDS v1.2 / OPDS-PSE 阅读客户端 |
 | **`pse:lastRead` 页码基准** | **`0-based`**（从 `0` 开始计页） | **`1-based`**（从 `1` 开始计页） |
 | **扫描与索引行为** | 零提前建索引，单章按需拉取 | 单册详情使用已落库页数；冷缓存通过独立阅读入口建索引 |
 | **专属扩展能力** | 章节直读、前后章节导航、章末切换下一章与双向阅读进度同步 | 支持 OpenSearch 检索、OPDS-PSE 在线页流与 `?convert=jpeg` 按需转码 |
 | **认证方式** | HTTP Basic Auth（账号密码） | HTTP Basic Auth（账号密码） |
 
-::: tip KOReader 插件配置提示
-在 KOReader 中安装 [`opdsforcomic.koplugin`](https://github.com/hugo1120/opdsforcomic.koplugin/releases) 后，进入 `OPDS catalog (Comic)` 新增目录，服务地址填写 `http://<服务器IP>:25600/api/opds/v1.2`（公网填入对应 HTTPS 反代地址），并填写自己的 MangaAlpha 用户名与密码即可浏览并同步进度。若接入后出现 404 或进度偏差，请核对是否误填了 `/opds/v1.2/catalog`。
+::: tip KOReader 标准 OPDS 备选配置提示
+在 KOReader 中优先推荐使用官方原生插件 [`mangaalpha.koplugin`](/clients/koreader)。如果你偏好标准 OPDS-PSE 协议，也可安装 [`opdsforcomic.koplugin`](https://github.com/hugo1120/opdsforcomic.koplugin/releases)，进入 `OPDS catalog (Comic)` 新增目录，服务地址填写 `http://<服务器IP>:25600/api/opds/v1.2`（公网填入对应 HTTPS 反代地址），并填写自己的 MangaAlpha 用户名与密码即可浏览并同步进度。若接入后出现 404 或进度偏差，请核对是否误填了 `/opds/v1.2/catalog`。
 :::
 
 ## 无损原图、转码与省流说明
@@ -75,6 +77,6 @@ MangaAlpha 同时开放两个职责明确、完全遵循 `UserScope` 权限与 N
 - [官方 KOReader 插件](/clients/koreader)
 - [官方 Android 客户端](/clients/android)
 - [Kobo 同步与 /kobo-send 专题](/clients/kobo)
-- [电纸书模式账号设置](/manual/account/eink-mode)
+- [设备登记与原生电纸书](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [第三方 Komga 客户端接入](/clients/third-party)

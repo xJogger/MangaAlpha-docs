@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { useData } from 'vitepress'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+
+const { lang } = useData()
+const isEn = computed(() => lang.value.startsWith('en'))
 
 interface TierLimits {
   tier: 'probation' | 'regular'
@@ -73,6 +77,7 @@ interface BadgeItem {
   nameZh: string
   nameEn: string
   descriptionZh: string
+  descriptionEn?: string
   tier: number
   iconKey: string
   awardedAt?: string
@@ -84,6 +89,7 @@ interface BadgeCatalogItem {
   nameZh: string
   nameEn: string
   descriptionZh: string
+  descriptionEn?: string
   category: 'feedback' | 'hardware' | 'contribution' | 'special'
   tier: number
   iconKey: string
@@ -202,41 +208,91 @@ const editTelemetryAllowed = ref(true)
 const editAutoTelemetryDefault = ref(true)
 const editNote = ref('')
 
-const statusLabelMap: Record<string, { text: string; cls: string }> = {
-  pending: { text: '待处理', cls: 'st-pending' },
-  triaging: { text: '排查中', cls: 'st-triaging' },
-  adopted: { text: '已采纳', cls: 'st-adopted' },
-  resolved: { text: '已解决', cls: 'st-resolved' },
-  rejected: { text: '未采纳', cls: 'st-rejected' },
-  spam: { text: '已拦截', cls: 'st-spam' },
+const statusLabelMap = computed<Record<string, { text: string; cls: string }>>(() =>
+  isEn.value
+    ? {
+        pending: { text: 'Pending', cls: 'st-pending' },
+        triaging: { text: 'Triaging', cls: 'st-triaging' },
+        adopted: { text: 'Adopted', cls: 'st-adopted' },
+        resolved: { text: 'Resolved', cls: 'st-resolved' },
+        rejected: { text: 'Not Adopted', cls: 'st-rejected' },
+        spam: { text: 'Blocked', cls: 'st-spam' },
+      }
+    : {
+        pending: { text: '待处理', cls: 'st-pending' },
+        triaging: { text: '排查中', cls: 'st-triaging' },
+        adopted: { text: '已采纳', cls: 'st-adopted' },
+        resolved: { text: '已解决', cls: 'st-resolved' },
+        rejected: { text: '未采纳', cls: 'st-rejected' },
+        spam: { text: '已拦截', cls: 'st-spam' },
+      }
+)
+
+const categoryLabelMap = computed<Record<string, string>>(() =>
+  isEn.value
+    ? {
+        bug: 'Bug Report',
+        eink: 'E-Ink Support',
+        metadata: 'Metadata Scraping',
+        perf: 'Performance',
+        feature: 'Feature Request',
+        other: 'Other',
+      }
+    : {
+        bug: 'Bug 报错',
+        eink: '墨水屏适配',
+        metadata: '元数据刮削',
+        perf: '性能与卡顿',
+        feature: '功能建议',
+        other: '其他问题',
+      }
+)
+
+const badgeDescEnFallback: Record<string, string> = {
+  maintainer: 'Core maintainer of MangaAlpha',
+  core_user: 'Recognized MangaAlpha core user certified by maintainers',
+  code_contributor: 'Contributed code or official documentation PRs to MangaAlpha',
+  first_blood: 'First feedback submission adopted by maintainers',
+  bug_hunter: 'Submitted multiple adopted bug reports',
+  eink_pioneer: 'Submitted adopted E-Ink hardware probe feedback',
 }
 
-const categoryLabelMap: Record<string, string> = {
-  bug: 'Bug 报错',
-  eink: '墨水屏适配',
-  metadata: '元数据刮削',
-  perf: '性能与卡顿',
-  feature: '功能建议',
-  other: '其他问题',
+function badgeName(b: { nameZh: string; nameEn?: string }): string {
+  return isEn.value ? (b.nameEn || b.nameZh) : b.nameZh
+}
+
+function badgeDesc(b: { slug: string; descriptionZh: string; descriptionEn?: string }): string {
+  if (!isEn.value) return b.descriptionZh
+  return b.descriptionEn || badgeDescEnFallback[b.slug] || b.descriptionZh
 }
 
 const authErrorText = computed(() => {
-  const map: Record<string, string> = {
-    denied: '你取消了 GitHub 授权登录，可随时重新点击登录。',
-    invalid_state: '登录态校验已过期或无效，请重新发起 GitHub 登录。',
-    token_exchange: '与 GitHub 交换授权令牌失败，请稍后重试。',
-    token_missing: 'GitHub 未返回有效授权令牌，请稍后重试。',
-    profile_fetch: '读取 GitHub 账号信息失败，请稍后重试。',
-    profile_invalid: 'GitHub 返回的账号资料不完整，请稍后重试。',
-  }
-  return authError.value ? map[authError.value] || 'GitHub 登录未完成，请重试。' : ''
+  if (!authError.value) return ''
+  const map: Record<string, string> = isEn.value
+    ? {
+        denied: 'You canceled GitHub authorization. You can sign in again anytime.',
+        invalid_state: 'Sign-in verification expired or is invalid. Please start GitHub sign-in again.',
+        token_exchange: 'Failed to exchange authorization token with GitHub. Please try again later.',
+        token_missing: 'GitHub did not return a valid authorization token. Please try again later.',
+        profile_fetch: 'Failed to fetch your GitHub profile. Please try again later.',
+        profile_invalid: 'GitHub returned incomplete profile information. Please try again later.',
+      }
+    : {
+        denied: '你取消了 GitHub 授权登录，可随时重新点击登录。',
+        invalid_state: '登录态校验已过期或无效，请重新发起 GitHub 登录。',
+        token_exchange: '与 GitHub 交换授权令牌失败，请稍后重试。',
+        token_missing: 'GitHub 未返回有效授权令牌，请稍后重试。',
+        profile_fetch: '读取 GitHub 账号信息失败，请稍后重试。',
+        profile_invalid: 'GitHub 返回的账号资料不完整，请稍后重试。',
+      }
+  return map[authError.value] || (isEn.value ? 'GitHub sign-in did not complete. Please try again.' : 'GitHub 登录未完成，请重试。')
 })
 
 function fmtTime(iso: string | null | undefined): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString('zh-CN', { hour12: false })
+  return d.toLocaleString(isEn.value ? 'en-US' : 'zh-CN', { hour12: false })
 }
 
 function fmtBytes(n: number): string {
@@ -297,17 +353,34 @@ function badgeProgress(item: BadgeCatalogItem): { text: string; pct: number | nu
     const cur = user.value?.adoptedCount ?? 0
     const clamped = Math.min(cur, item.targetCount)
     return {
-      text: `当前进度：${clamped} / ${item.targetCount} 条已采纳反馈`,
+      text: isEn.value
+        ? `Progress: ${clamped} / ${item.targetCount} adopted submissions`
+        : `当前进度：${clamped} / ${item.targetCount} 条已采纳反馈`,
       pct: Math.round((clamped / item.targetCount) * 100),
     }
   }
   if (item.ruleType === 'auto_condition') {
-    return { text: '达成方式：提交含墨水屏硬件探测快照的反馈并获采纳', pct: null }
+    return {
+      text: isEn.value
+        ? 'How to unlock: Submit adopted feedback with an E-Ink hardware probe snapshot'
+        : '达成方式：提交含墨水屏硬件探测快照的反馈并获采纳',
+      pct: null,
+    }
   }
   if (item.slug === 'core_user') {
-    return { text: '达成方式：由维护者认证授予的 MangaAlpha 核心用户', pct: null }
+    return {
+      text: isEn.value
+        ? 'How to unlock: Granted by maintainers to recognized MangaAlpha core users'
+        : '达成方式：由维护者认证授予的 MangaAlpha 核心用户',
+      pct: null,
+    }
   }
-  return { text: '达成方式：贡献代码 PR 或官方文档改进后由维护者授予', pct: null }
+  return {
+    text: isEn.value
+      ? 'How to unlock: Granted by maintainers for code or official documentation PRs'
+      : '达成方式：贡献代码 PR 或官方文档改进后由维护者授予',
+    pct: null,
+  }
 }
 
 async function selectFeaturedBadge(slug: string) {
@@ -325,16 +398,18 @@ async function selectFeaturedBadge(slug: string) {
     })
     const data = await resp.json()
     if (!resp.ok || !data.ok) {
-      throw new Error(data.message || '切换展示徽章失败')
+      throw new Error(data.message || (isEn.value ? 'Failed to update featured badge' : '切换展示徽章失败'))
     }
     if (Array.isArray(data.badges)) {
       badges.value = data.badges
     }
     featuredBadgeSlug.value = data.featuredBadgeSlug || slug
     const picked = ownedBadgeMap.value.get(slug)
-    infoMsg.value = picked ? `已将「${picked.nameZh}」设为展示徽章。` : '展示徽章已更新。'
+    infoMsg.value = picked
+      ? (isEn.value ? `"${badgeName(picked)}" is now your featured badge.` : `已将「${picked.nameZh}」设为展示徽章。`)
+      : (isEn.value ? 'Featured badge updated.' : '展示徽章已更新。')
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '切换展示徽章失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Failed to update featured badge' : '切换展示徽章失败')
   } finally {
     badgeSwitching.value = ''
   }
@@ -350,7 +425,7 @@ async function fetchMe() {
     })
     const data = await resp.json()
     if (!resp.ok || !data.ok) {
-      throw new Error(data.message || '加载反馈中心状态失败')
+      throw new Error(data.message || (isEn.value ? 'Failed to load Feedback Center status' : '加载反馈中心状态失败'))
     }
     authenticated.value = Boolean(data.authenticated)
     turnstileSiteKey.value = data.turnstileSiteKey || ''
@@ -381,7 +456,9 @@ async function fetchMe() {
       submissions.value = []
     }
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '网络异常，无法连接反馈中心接口'
+    errorMsg.value = err instanceof Error
+      ? err.message
+      : (isEn.value ? 'Network error: unable to reach the Feedback Center API' : '网络异常，无法连接反馈中心接口')
   } finally {
     loading.value = false
   }
@@ -394,7 +471,11 @@ function ensureTurnstileScript(): Promise<void> {
     const existing = document.querySelector<HTMLScriptElement>('script[data-ma-turnstile]')
     if (existing) {
       existing.addEventListener('load', () => resolve(), { once: true })
-      existing.addEventListener('error', () => reject(new Error('无法加载 Cloudflare Turnstile 验证脚本')), { once: true })
+      existing.addEventListener(
+        'error',
+        () => reject(new Error(isEn.value ? 'Failed to load Cloudflare Turnstile verification script' : '无法加载 Cloudflare Turnstile 验证脚本')),
+        { once: true }
+      )
       return
     }
     const script = document.createElement('script')
@@ -403,7 +484,13 @@ function ensureTurnstileScript(): Promise<void> {
     script.defer = true
     script.dataset.maTurnstile = '1'
     script.onload = () => resolve()
-    script.onerror = () => reject(new Error('无法加载 Cloudflare Turnstile 验证脚本，请检查网络或广告拦截插件'))
+    script.onerror = () => reject(
+      new Error(
+        isEn.value
+          ? 'Failed to load Cloudflare Turnstile script. Please check your network or ad blocker.'
+          : '无法加载 Cloudflare Turnstile 验证脚本，请检查网络或广告拦截插件'
+      )
+    )
     document.head.appendChild(script)
   })
 }
@@ -427,7 +514,9 @@ async function openCodeAction(mode: 'issue' | 'rotate') {
   showCodePanel.value = true
   cleanupTurnstile()
   if (!turnstileSiteKey.value) {
-    errorMsg.value = '人机验证配置缺失，请刷新页面重试'
+    errorMsg.value = isEn.value
+      ? 'Human verification config is missing. Please refresh the page and retry.'
+      : '人机验证配置缺失，请刷新页面重试'
     return
   }
   turnstileLoading.value = true
@@ -447,11 +536,13 @@ async function openCodeAction(mode: 'issue' | 'rotate') {
       },
       'error-callback': () => {
         turnstileToken.value = ''
-        errorMsg.value = '人机验证加载失败，请点击重试或刷新页面'
+        errorMsg.value = isEn.value
+          ? 'Human verification failed to load. Please retry or refresh the page.'
+          : '人机验证加载失败，请点击重试或刷新页面'
       },
     })
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '人机验证加载失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Human verification failed to load' : '人机验证加载失败')
   } finally {
     turnstileLoading.value = false
   }
@@ -459,7 +550,7 @@ async function openCodeAction(mode: 'issue' | 'rotate') {
 
 async function submitCodeAction() {
   if (!turnstileToken.value) {
-    errorMsg.value = '请先完成上方人机安全验证'
+    errorMsg.value = isEn.value ? 'Please complete the human verification above first.' : '请先完成上方人机安全验证'
     return
   }
   busy.value = true
@@ -479,25 +570,32 @@ async function submitCodeAction() {
         window.turnstile.reset(turnstileWidgetId.value)
       }
       turnstileToken.value = ''
-      throw new Error(data.message || '签发反馈码失败')
+      throw new Error(data.message || (isEn.value ? 'Failed to issue feedback code' : '签发反馈码失败'))
     }
     freshlyIssuedCode.value = data.code
     copied.value = false
     showCodePanel.value = false
     cleanupTurnstile()
     infoMsg.value = data.rotated
-      ? '新反馈码已生成，旧反馈码已立即失效。请立即复制并保存。'
-      : '专属反馈码已生成！请立即复制并粘贴到 MangaAlpha 管理后台绑定。'
+      ? (isEn.value
+          ? 'New feedback code generated. Your previous code has been revoked immediately. Copy and save it now.'
+          : '新反馈码已生成，旧反馈码已立即失效。请立即复制并保存。')
+      : (isEn.value
+          ? 'Your feedback code is ready! Copy and paste it into the MangaAlpha Admin Console to bind.'
+          : '专属反馈码已生成！请立即复制并粘贴到 MangaAlpha 管理后台绑定。')
     await fetchMe()
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '签发反馈码失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Failed to issue feedback code' : '签发反馈码失败')
   } finally {
     busy.value = false
   }
 }
 
 async function revokeCode() {
-  if (!window.confirm('确认吊销当前反馈码？吊销后已绑定的 MangaAlpha 实例将无法继续提交，需重新生成并绑定。')) {
+  const confirmMsg = isEn.value
+    ? 'Revoke your current feedback code? Bound MangaAlpha instances will no longer be able to submit until you issue and bind a new code.'
+    : '确认吊销当前反馈码？吊销后已绑定的 MangaAlpha 实例将无法继续提交，需重新生成并绑定。'
+  if (!window.confirm(confirmMsg)) {
     return
   }
   busy.value = true
@@ -510,15 +608,15 @@ async function revokeCode() {
     })
     const data = await resp.json()
     if (!resp.ok || !data.ok) {
-      throw new Error(data.message || '吊销失败')
+      throw new Error(data.message || (isEn.value ? 'Revocation failed' : '吊销失败'))
     }
     freshlyIssuedCode.value = ''
     showCodePanel.value = false
     cleanupTurnstile()
-    infoMsg.value = '当前反馈码已吊销。'
+    infoMsg.value = isEn.value ? 'Your feedback code has been revoked.' : '当前反馈码已吊销。'
     await fetchMe()
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '吊销失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Revocation failed' : '吊销失败')
   } finally {
     busy.value = false
   }
@@ -533,7 +631,9 @@ async function copyFreshCode() {
       copied.value = false
     }, 2500)
   } catch {
-    errorMsg.value = '浏览器拦截了自动复制，请手动选中上方反馈码复制。'
+    errorMsg.value = isEn.value
+      ? 'Browser blocked automatic copy. Please select and copy the code above manually.'
+      : '浏览器拦截了自动复制，请手动选中上方反馈码复制。'
   }
 }
 
@@ -579,7 +679,7 @@ async function toggleClaimPanel() {
       },
     })
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '人机验证加载失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Human verification failed to load' : '人机验证加载失败')
   } finally {
     claimTurnstileLoading.value = false
   }
@@ -588,11 +688,15 @@ async function toggleClaimPanel() {
 async function submitClaimCode() {
   const code = claimCodeInput.value.trim()
   if (!code) {
-    errorMsg.value = '请先粘贴维护者发放的 MAFB- 专属反馈码'
+    errorMsg.value = isEn.value
+      ? 'Please paste the maintainer-issued MAFB- feedback code first.'
+      : '请先粘贴维护者发放的 MAFB- 专属反馈码'
     return
   }
   if (turnstileSiteKey.value && !claimTurnstileToken.value) {
-    errorMsg.value = '请先完成认领面板中的人机安全验证'
+    errorMsg.value = isEn.value
+      ? 'Please complete the human verification inside the claim panel first.'
+      : '请先完成认领面板中的人机安全验证'
     return
   }
   claimBusy.value = true
@@ -614,15 +718,17 @@ async function submitClaimCode() {
         window.turnstile.reset(claimTurnstileWidgetId.value)
       }
       claimTurnstileToken.value = ''
-      throw new Error(data.message || '认领专属反馈码失败')
+      throw new Error(data.message || (isEn.value ? 'Failed to claim feedback code' : '认领专属反馈码失败'))
     }
     claimCodeInput.value = ''
     showClaimPanel.value = false
     cleanupClaimTurnstile()
-    infoMsg.value = '专属反馈码已成功认领并合并至当前 GitHub 账号！原反馈码哈希不变，软件端无需重新绑定。'
+    infoMsg.value = isEn.value
+      ? 'Feedback code claimed and merged into your GitHub account! The code hash is unchanged—no need to re-bind your MangaAlpha instance.'
+      : '专属反馈码已成功认领并合并至当前 GitHub 账号！原反馈码哈希不变，软件端无需重新绑定。'
     await fetchMe()
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '认领专属反馈码失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Failed to claim feedback code' : '认领专属反馈码失败')
   } finally {
     claimBusy.value = false
   }
@@ -673,7 +779,9 @@ async function submitMaintainerIssue() {
   const displayName = maintainerDisplayName.value.trim()
   const targetGithubLogin = maintainerTargetLogin.value.trim().replace(/^@+/, '')
   if (!targetGithubLogin && !displayName) {
-    errorMsg.value = '请填写在 MangaAlpha 界面显示的名称（或填写要关联的已有 GitHub 用户名）'
+    errorMsg.value = isEn.value
+      ? 'Enter a display name for MangaAlpha (or an existing GitHub username to update).'
+      : '请填写在 MangaAlpha 界面显示的名称（或填写要关联的已有 GitHub 用户名）'
     return
   }
   maintainerBusy.value = true
@@ -700,18 +808,24 @@ async function submitMaintainerIssue() {
     })
     const data = await resp.json()
     if (!resp.ok || !data.ok) {
-      throw new Error(data.message || '签发专属反馈码失败')
+      throw new Error(data.message || (isEn.value ? 'Failed to issue feedback code' : '签发专属反馈码失败'))
     }
     if (data.code) {
       maintainerFreshCode.value = data.code
       maintainerFreshLabel.value = data.displayName || (targetGithubLogin ? `@${targetGithubLogin}` : '')
       maintainerCopied.value = false
-      infoMsg.value = '专属反馈码已签发！请立即复制并私下发给对应核心用户（此明文仅展示一次）。'
+      infoMsg.value = isEn.value
+        ? 'Dedicated feedback code issued! Copy and share it privately with the user (plaintext is shown once).'
+        : '专属反馈码已签发！请立即复制并私下发给对应核心用户（此明文仅展示一次）。'
     } else {
       maintainerFreshCode.value = ''
       infoMsg.value = data.profileAndBadgesUpdated
-        ? `已更新 @${targetGithubLogin} 的显示名、徽章与遥测许可（安全策略：网页端不会替已有 GitHub 用户签发或换发明文码；对方可自行领码，或留空用户名走免 GitHub 签发供其认领）。`
-        : `已更新 @${targetGithubLogin} 的显示名、徽章与自动回传策略（现有激活码保持不变）。`
+        ? (isEn.value
+            ? `Updated display name, badges, and telemetry permissions for @${targetGithubLogin} (security policy: plaintext codes are not issued on behalf of existing GitHub users).`
+            : `已更新 @${targetGithubLogin} 的显示名、徽章与遥测许可（安全策略：网页端不会替已有 GitHub 用户签发或换发明文码；对方可自行领码，或留空用户名走免 GitHub 签发供其认领）。`)
+        : (isEn.value
+            ? `Updated display name, badges, and auto-telemetry policy for @${targetGithubLogin} (existing active code unchanged).`
+            : `已更新 @${targetGithubLogin} 的显示名、徽章与自动回传策略（现有激活码保持不变）。`)
     }
     maintainerDisplayName.value = ''
     maintainerNote.value = ''
@@ -720,7 +834,7 @@ async function submitMaintainerIssue() {
     maintainerTelemetryStrategy.value = 'permanent'
     await fetchMaintainerCodes()
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '签发专属反馈码失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Failed to issue feedback code' : '签发专属反馈码失败')
   } finally {
     maintainerBusy.value = false
   }
@@ -735,7 +849,9 @@ async function copyMaintainerFreshCode() {
       maintainerCopied.value = false
     }, 2500)
   } catch {
-    errorMsg.value = '浏览器拦截了自动复制，请手动选中反馈码复制。'
+    errorMsg.value = isEn.value
+      ? 'Browser blocked automatic copy. Please select and copy the code manually.'
+      : '浏览器拦截了自动复制，请手动选中反馈码复制。'
   }
 }
 
@@ -767,21 +883,24 @@ async function saveEditMaintainerCode(item: MaintainerCodeItem) {
     })
     const data = await resp.json()
     if (!resp.ok || !data.ok) {
-      throw new Error(data.message || '更新专属反馈码失败')
+      throw new Error(data.message || (isEn.value ? 'Failed to update feedback code' : '更新专属反馈码失败'))
     }
     editingCodeId.value = ''
-    infoMsg.value = '已保存该专属反馈码的配置变更。'
+    infoMsg.value = isEn.value ? 'Saved changes to this feedback code.' : '已保存该专属反馈码的配置变更。'
     await fetchMaintainerCodes()
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '更新专属反馈码失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Failed to update feedback code' : '更新专属反馈码失败')
   } finally {
     maintainerBusy.value = false
   }
 }
 
 async function revokeMaintainerCode(item: MaintainerCodeItem) {
-  const label = item.displayName || (item.githubLogin ? `@${item.githubLogin}` : `尾号 ${item.codeTail}`)
-  if (!window.confirm(`确认吊销「${label}」的反馈码（尾号 ${item.codeTail}）？吊销后该实例将无法继续提交或自动回传。`)) {
+  const label = item.displayName || (item.githubLogin ? `@${item.githubLogin}` : (isEn.value ? `ending ${item.codeTail}` : `尾号 ${item.codeTail}`))
+  const confirmMsg = isEn.value
+    ? `Revoke feedback code for "${label}" (ending ${item.codeTail})? The bound instance will stop submitting feedback and auto-telemetry.`
+    : `确认吊销「${label}」的反馈码（尾号 ${item.codeTail}）？吊销后该实例将无法继续提交或自动回传。`
+  if (!window.confirm(confirmMsg)) {
     return
   }
   maintainerBusy.value = true
@@ -796,12 +915,12 @@ async function revokeMaintainerCode(item: MaintainerCodeItem) {
     })
     const data = await resp.json()
     if (!resp.ok || !data.ok) {
-      throw new Error(data.message || '吊销失败')
+      throw new Error(data.message || (isEn.value ? 'Revocation failed' : '吊销失败'))
     }
-    infoMsg.value = `已吊销「${label}」的反馈码。`
+    infoMsg.value = isEn.value ? `Revoked feedback code for "${label}".` : `已吊销「${label}」的反馈码。`
     await fetchMaintainerCodes()
   } catch (err) {
-    errorMsg.value = err instanceof Error ? err.message : '吊销失败'
+    errorMsg.value = err instanceof Error ? err.message : (isEn.value ? 'Revocation failed' : '吊销失败')
   } finally {
     maintainerBusy.value = false
   }
@@ -872,21 +991,25 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="loading" class="ma-fb-card ma-fb-loading">
-      正在连接官方反馈中心…
+      {{ isEn ? 'Connecting to Feedback Center…' : '正在连接官方反馈中心…' }}
     </div>
 
     <!-- 未登录引导 -->
     <template v-else-if="!authenticated">
       <section class="ma-fb-card ma-fb-hero">
         <div class="ma-fb-hero-head">
-          <h2>使用 GitHub 账号领取专属反馈码</h2>
-          <p>
+          <h2>{{ isEn ? 'Get Your Feedback Code with GitHub' : '使用 GitHub 账号领取专属反馈码' }}</h2>
+          <p v-if="isEn">
+            Bind a feedback code in the MangaAlpha Admin Console to report bugs or device issues with
+            <strong>one-click sanitized diagnostic logs and screenshots</strong>—no manual log exports, and zero exposure of private library paths or credentials.
+          </p>
+          <p v-else>
             在 MangaAlpha 管理后台绑定反馈码后，遇到 Bug 或适配问题时可直接<strong>一键附带脱敏诊断日志与截图</strong>上报，无需手动复制导出，也不会泄露私人书库路径或凭据。
           </p>
         </div>
         <div class="ma-fb-hero-actions">
           <button type="button" class="ma-fb-btn ma-fb-btn-primary" @click="startGithubLogin">
-            使用 GitHub 登录
+            {{ isEn ? 'Sign in with GitHub' : '使用 GitHub 登录' }}
           </button>
           <a
             class="ma-fb-btn"
@@ -894,21 +1017,36 @@ onBeforeUnmount(() => {
             target="_blank"
             rel="noopener noreferrer"
           >
-            提交公开功能建议（GitHub Issues）↗
+            {{ isEn ? 'Public Feature Requests (GitHub Issues) ↗' : '提交公开功能建议（GitHub Issues）↗' }}
           </a>
         </div>
         <div class="ma-fb-rules-grid">
           <div class="ma-fb-rule-box">
-            <strong>🔒 最小权限授权</strong>
-            <p>仅读取 GitHub 公开身份与注册时间，<strong>绝不申请任何代码仓库读写权限</strong>；反馈截图与诊断日志保存在私有桶中，仅你本人登录此页与维护者可见。</p>
+            <strong>{{ isEn ? '🔒 Least-Privilege OAuth' : '🔒 最小权限授权' }}</strong>
+            <p v-if="isEn">
+              Only reads your public GitHub profile and account age—<strong>never requests repository access</strong>. Screenshots and diagnostic bundles stay in private storage visible only to you and maintainers.
+            </p>
+            <p v-else>
+              仅读取 GitHub 公开身份与注册时间，<strong>绝不申请任何代码仓库读写权限</strong>；反馈截图与诊断日志保存在私有桶中，仅你本人登录此页与维护者可见。
+            </p>
           </div>
           <div class="ma-fb-rule-box">
-            <strong>🛡️ 双轨防刷与即刻转正</strong>
-            <p>注册满 30 天自动享受正式额度（每小时 3 条 / 每日 5 条 / 每次最多 3 张 3 MiB 截图）；新注册账号先享 1 条待处理体验额度，首条反馈获采纳或满 30 天立即转正。</p>
+            <strong>{{ isEn ? '🛡️ Anti-Abuse & Fast Graduation' : '🛡️ 双轨防刷与即刻转正' }}</strong>
+            <p v-if="isEn">
+              GitHub accounts 30+ days old receive full quotas automatically (3/hour, 5/day, up to 3 screenshots of 3 MiB each). Newer accounts start with 1 pending slot and graduate immediately once their first report is adopted or after 30 days.
+            </p>
+            <p v-else>
+              注册满 30 天自动享受正式额度（每小时 3 条 / 每日 5 条 / 每次最多 3 张 3 MiB 截图）；新注册账号先享 1 条待处理体验额度，首条反馈获采纳或满 30 天立即转正。
+            </p>
           </div>
           <div class="ma-fb-rule-box">
-            <strong>🏅 贡献统计与社区勋章</strong>
-            <p>永久记录你的有效反馈与采纳次数，维护者采纳或修复你的问题时自动颁发「初露锋芒」「Bug 捕手」「墨水屏探测先锋」等社区勋章。</p>
+            <strong>{{ isEn ? '🏅 Contributions & Badges' : '🏅 贡献统计与社区勋章' }}</strong>
+            <p v-if="isEn">
+              Permanently tracks your submissions and adopted fixes, automatically awarding community badges such as First Blood, Bug Hunter, and E-Ink Pioneer.
+            </p>
+            <p v-else>
+              永久记录你的有效反馈与采纳次数，维护者采纳或修复你的问题时自动颁发「初露锋芒」「Bug 捕手」「墨水屏探测先锋」等社区勋章。
+            </p>
           </div>
         </div>
       </section>
@@ -936,44 +1074,61 @@ onBeforeUnmount(() => {
                   v-if="featuredBadge"
                   type="button"
                   :class="['ma-fb-badge-chip', 'ma-fb-badge-inline', badgeTierClass(featuredBadge)]"
-                  :title="`${featuredBadge.descriptionZh}（点击查看全部成就）`"
+                  :title="isEn ? `${badgeDesc(featuredBadge)} (click to view all achievements)` : `${featuredBadge.descriptionZh}（点击查看全部成就）`"
                   @click="showBadgeCatalog = !showBadgeCatalog"
                 >
                   <span v-if="badgeMonogram(featuredBadge)" class="ma-fb-badge-mono">{{ badgeMonogram(featuredBadge) }}</span>
                   <span v-else>{{ badgeIcon(featuredBadge.iconKey) }}</span>
-                  <span>{{ featuredBadge.nameZh }}</span>
+                  <span>{{ badgeName(featuredBadge) }}</span>
                 </button>
                 <span v-else :class="['ma-fb-pill', user.tier === 'regular' ? 'pill-ok' : 'pill-warn']">
-                  {{ user.tier === 'regular' ? '正式用户' : '新手观察期' }}
+                  {{
+                    user.tier === 'regular'
+                      ? (isEn ? 'Regular' : '正式用户')
+                      : (isEn ? 'Probation' : '新手观察期')
+                  }}
                 </span>
-                <span v-if="user.status === 'banned'" class="ma-fb-pill pill-err">已受限</span>
+                <span v-if="user.status === 'banned'" class="ma-fb-pill pill-err">{{ isEn ? 'Restricted' : '已受限' }}</span>
               </div>
-              <div class="ma-fb-user-sub">
+              <div v-if="isEn" class="ma-fb-user-sub">
+                GitHub age: {{ user.accountAgeDays }}d · Quotas: {{ user.limits.maxPending }} pending · {{ user.limits.maxPerDay }}/day · up to {{ user.limits.maxImages }} images (≤ {{ Math.round(user.limits.maxImageBytes / 1048576) }} MiB each)
+              </div>
+              <div v-else class="ma-fb-user-sub">
                 GitHub 账龄 {{ user.accountAgeDays }} 天 · 当前额度：待处理上限 {{ user.limits.maxPending }} 条 · 每日 {{ user.limits.maxPerDay }} 条 · 每次最多 {{ user.limits.maxImages }} 张截图（单张 ≤ {{ Math.round(user.limits.maxImageBytes / 1048576) }} MiB）
               </div>
             </div>
           </div>
-          <button type="button" class="ma-fb-btn" :disabled="busy" @click="logout">退出登录</button>
+          <button type="button" class="ma-fb-btn" :disabled="busy" @click="logout">{{ isEn ? 'Sign Out' : '退出登录' }}</button>
         </div>
 
         <div v-if="user.tier === 'probation' && user.status === 'active'" class="ma-fb-tip">
-          你的 GitHub 账号注册未满 30 天，当前处于<strong>新手观察期</strong>：可立即提交 1 条待处理反馈（含脱敏日志与 1 张 ≤ 1 MiB 截图）；一旦首条反馈被维护者采纳/解决，或账龄满 30 天，将自动升级为正式额度。
+          <template v-if="isEn">
+            Your GitHub account is under 30 days old and currently in <strong>probation</strong>: you can submit 1 pending report right away (including sanitized logs and 1 screenshot ≤ 1 MiB). Once your first submission is adopted/resolved or your account reaches 30 days, full quotas unlock automatically.
+          </template>
+          <template v-else>
+            你的 GitHub 账号注册未满 30 天，当前处于<strong>新手观察期</strong>：可立即提交 1 条待处理反馈（含脱敏日志与 1 张 ≤ 1 MiB 截图）；一旦首条反馈被维护者采纳/解决，或账龄满 30 天，将自动升级为正式额度。
+          </template>
         </div>
         <div v-if="user.status === 'banned'" class="ma-fb-alert ma-fb-alert-err" style="margin-top: 12px">
-          你的账号当前已被限制使用反馈中心{{ user.banReason ? `（原因：${user.banReason}）` : '' }}。
+          <template v-if="isEn">
+            Your account is currently restricted from using the Feedback Center{{ user.banReason ? ` (Reason: ${user.banReason})` : '' }}.
+          </template>
+          <template v-else>
+            你的账号当前已被限制使用反馈中心{{ user.banReason ? `（原因：${user.banReason}）` : '' }}。
+          </template>
         </div>
 
         <div class="ma-fb-kpi-grid">
           <div class="ma-fb-kpi">
-            <span class="k">累计提交</span>
+            <span class="k">{{ isEn ? 'Submitted' : '累计提交' }}</span>
             <strong class="v">{{ user.submittedCount }}</strong>
           </div>
           <div class="ma-fb-kpi">
-            <span class="k">已采纳贡献</span>
+            <span class="k">{{ isEn ? 'Adopted' : '已采纳贡献' }}</span>
             <strong class="v accent">{{ user.adoptedCount }}</strong>
           </div>
           <div class="ma-fb-kpi">
-            <span class="k">排队 / 排查中</span>
+            <span class="k">{{ isEn ? 'Pending / Triaging' : '排队 / 排查中' }}</span>
             <strong class="v">{{ user.activePending }} / {{ user.limits.maxPending }}</strong>
           </div>
           <button
@@ -983,8 +1138,10 @@ onBeforeUnmount(() => {
             @click="showBadgeCatalog = !showBadgeCatalog"
           >
             <span class="ma-fb-kpi-head">
-              <span class="k">已获勋章</span>
-              <span class="ma-fb-kpi-toggle">{{ showBadgeCatalog ? '收起 ▴' : '全部成就 ▾' }}</span>
+              <span class="k">{{ isEn ? 'Badges' : '已获勋章' }}</span>
+              <span class="ma-fb-kpi-toggle">
+                {{ showBadgeCatalog ? (isEn ? 'Hide ▴' : '收起 ▴') : (isEn ? 'All ▾' : '全部成就 ▾') }}
+              </span>
             </span>
             <strong class="v">
               {{ badges.length }}<span v-if="badgeCatalog.length" class="ma-fb-kpi-total"> / {{ badgeCatalog.length }}</span>
@@ -993,7 +1150,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="badges.length >= 2 && !showBadgeCatalog" class="ma-fb-badges">
-          <span class="ma-fb-badges-label">切换展示徽章：</span>
+          <span class="ma-fb-badges-label">{{ isEn ? 'Featured badge:' : '切换展示徽章：' }}</span>
           <button
             v-for="b in badges"
             :key="b.slug"
@@ -1005,24 +1162,30 @@ onBeforeUnmount(() => {
               { 'is-selected': featuredBadge?.slug === b.slug },
             ]"
             :disabled="Boolean(badgeSwitching)"
-            :title="featuredBadge?.slug === b.slug ? `${b.descriptionZh}（当前展示中）` : `${b.descriptionZh}（点击设为展示徽章）`"
+            :title="
+              featuredBadge?.slug === b.slug
+                ? (isEn ? `${badgeDesc(b)} (currently featured)` : `${b.descriptionZh}（当前展示中）`)
+                : (isEn ? `${badgeDesc(b)} (click to feature)` : `${b.descriptionZh}（点击设为展示徽章）`)
+            "
             @click="selectFeaturedBadge(b.slug)"
           >
             <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
             <span v-else>{{ badgeIcon(b.iconKey) }}</span>
-            <span>{{ b.nameZh }}</span>
-            <span v-if="featuredBadge?.slug === b.slug" class="ma-fb-badge-check" aria-label="当前展示">✓</span>
+            <span>{{ badgeName(b) }}</span>
+            <span v-if="featuredBadge?.slug === b.slug" class="ma-fb-badge-check" :aria-label="isEn ? 'Featured' : '当前展示'">✓</span>
           </button>
         </div>
 
         <div v-if="showBadgeCatalog && badgeCatalog.length" class="ma-fb-catalog">
           <div class="ma-fb-catalog-head">
             <div>
-              <strong>社区成就图鉴</strong>
-              <span class="ma-fb-catalog-sub">点击已解锁的成就即可设为用户名旁边的展示徽章</span>
+              <strong>{{ isEn ? 'Community Achievements' : '社区成就图鉴' }}</strong>
+              <span class="ma-fb-catalog-sub">
+                {{ isEn ? 'Click any unlocked badge to display it next to your name' : '点击已解锁的成就即可设为用户名旁边的展示徽章' }}
+              </span>
             </div>
             <button type="button" class="ma-fb-btn ma-fb-btn-sm" @click="showBadgeCatalog = false">
-              收起
+              {{ isEn ? 'Collapse' : '收起' }}
             </button>
           </div>
           <div class="ma-fb-catalog-grid">
@@ -1043,7 +1206,7 @@ onBeforeUnmount(() => {
                 <span :class="['ma-fb-badge-chip', badgeTierClass(item), { 'is-muted': !ownedBadgeMap.has(item.slug) }]">
                   <span v-if="badgeMonogram(item)" class="ma-fb-badge-mono">{{ badgeMonogram(item) }}</span>
                   <span v-else>{{ badgeIcon(item.iconKey) }}</span>
-                  <span>{{ item.nameZh }}</span>
+                  <span>{{ badgeName(item) }}</span>
                 </span>
                 <button
                   v-if="ownedBadgeMap.has(item.slug)"
@@ -1054,17 +1217,17 @@ onBeforeUnmount(() => {
                 >
                   {{
                     badgeSwitching === item.slug
-                      ? '保存中…'
+                      ? (isEn ? 'Saving…' : '保存中…')
                       : featuredBadge?.slug === item.slug
-                        ? '✓ 展示中'
-                        : '设为展示'
+                        ? (isEn ? '✓ Featured' : '✓ 展示中')
+                        : (isEn ? 'Feature' : '设为展示')
                   }}
                 </button>
-                <span v-else class="ma-fb-cat-lock">未解锁</span>
+                <span v-else class="ma-fb-cat-lock">{{ isEn ? 'Locked' : '未解锁' }}</span>
               </div>
-              <p class="ma-fb-cat-desc">{{ item.descriptionZh }}</p>
+              <p class="ma-fb-cat-desc">{{ badgeDesc(item) }}</p>
               <div v-if="ownedBadgeMap.has(item.slug)" class="ma-fb-cat-meta">
-                解锁于 {{ fmtTime(ownedBadgeMap.get(item.slug)?.awardedAt) }}
+                {{ isEn ? 'Unlocked' : '解锁于' }} {{ fmtTime(ownedBadgeMap.get(item.slug)?.awardedAt) }}
               </div>
               <div v-else class="ma-fb-cat-progress">
                 <span>{{ badgeProgress(item).text }}</span>
@@ -1080,7 +1243,7 @@ onBeforeUnmount(() => {
       <!-- 专属反馈码卡片 -->
       <section class="ma-fb-card">
         <div class="ma-fb-sec-head">
-          <h3>专属反馈码管理</h3>
+          <h3>{{ isEn ? 'Feedback Code Management' : '专属反馈码管理' }}</h3>
           <div v-if="user.status === 'active'" class="ma-fb-actions-row">
             <button
               v-if="!activeCode"
@@ -1089,7 +1252,7 @@ onBeforeUnmount(() => {
               :disabled="busy"
               @click="openCodeAction('issue')"
             >
-              生成专属反馈码
+              {{ isEn ? 'Generate Feedback Code' : '生成专属反馈码' }}
             </button>
             <template v-else>
               <button
@@ -1098,10 +1261,10 @@ onBeforeUnmount(() => {
                 :disabled="busy"
                 @click="openCodeAction('rotate')"
               >
-                换发新反馈码
+                {{ isEn ? 'Rotate Code' : '换发新反馈码' }}
               </button>
               <button type="button" class="ma-fb-btn ma-fb-btn-danger" :disabled="busy" @click="revokeCode">
-                吊销反馈码
+                {{ isEn ? 'Revoke Code' : '吊销反馈码' }}
               </button>
             </template>
           </div>
@@ -1109,14 +1272,23 @@ onBeforeUnmount(() => {
 
         <!-- 一次性明文展示 -->
         <div v-if="freshlyIssuedCode" class="ma-fb-fresh-box">
-          <div class="ma-fb-fresh-label">⚠️ 反馈码仅在此刻完整显示一次，服务端只保存不可逆哈希：</div>
+          <div class="ma-fb-fresh-label">
+            {{
+              isEn
+                ? '⚠️ Shown in full only once—the server stores an irreversible hash:'
+                : '⚠️ 反馈码仅在此刻完整显示一次，服务端只保存不可逆哈希：'
+            }}
+          </div>
           <div class="ma-fb-fresh-row">
             <code class="ma-fb-code-plain">{{ freshlyIssuedCode }}</code>
             <button type="button" class="ma-fb-btn ma-fb-btn-primary" @click="copyFreshCode">
-              {{ copied ? '已复制 ✓' : '一键复制' }}
+              {{ copied ? (isEn ? 'Copied ✓' : '已复制 ✓') : (isEn ? 'Copy Code' : '一键复制') }}
             </button>
           </div>
-          <div class="ma-fb-fresh-hint">
+          <div v-if="isEn" class="ma-fb-fresh-hint">
+            Open your MangaAlpha Admin Console → Cache &amp; Settings → <strong>Official Feedback Center</strong> card above Sanitized Diagnostics, and paste this code to bind.
+          </div>
+          <div v-else class="ma-fb-fresh-hint">
             打开你的 MangaAlpha 管理后台 →「缓存与设置」→「脱敏诊断日志」上方的<strong>官方反馈中心</strong>卡片，粘贴此码即可完成绑定。
           </div>
         </div>
@@ -1124,24 +1296,34 @@ onBeforeUnmount(() => {
         <!-- 现有反馈码掩码状态 -->
         <div v-if="activeCode" class="ma-fb-code-status">
           <div>
-            当前活跃反馈码：<code class="ma-fb-code-mask">{{ activeCode.maskedCode }}</code>
+            {{ isEn ? 'Active feedback code:' : '当前活跃反馈码：' }}<code class="ma-fb-code-mask">{{ activeCode.maskedCode }}</code>
           </div>
           <div class="ma-fb-code-meta">
-            <span>创建于 {{ fmtTime(activeCode.createdAt) }}</span>
-            <span v-if="activeCode.boundClientHint"> · 最近客户端：{{ activeCode.boundClientHint }}</span>
-            <span v-if="activeCode.lastSubmittedAt"> · 最近提交：{{ fmtTime(activeCode.lastSubmittedAt) }}</span>
+            <span>{{ isEn ? 'Created' : '创建于' }} {{ fmtTime(activeCode.createdAt) }}</span>
+            <span v-if="activeCode.boundClientHint"> · {{ isEn ? 'Last client:' : '最近客户端：' }} {{ activeCode.boundClientHint }}</span>
+            <span v-if="activeCode.lastSubmittedAt"> · {{ isEn ? 'Last submission:' : '最近提交：' }} {{ fmtTime(activeCode.lastSubmittedAt) }}</span>
           </div>
         </div>
         <div v-else class="ma-fb-empty">
-          你还没有生成专属反馈码。点击右上角「生成专属反馈码」，通过无感人机验证即可立即领取。
+          {{
+            isEn
+              ? 'You have not generated a feedback code yet. Click "Generate Feedback Code" above and complete verification to issue one.'
+              : '你还没有生成专属反馈码。点击右上角「生成专属反馈码」，通过无感人机验证即可立即领取。'
+          }}
         </div>
 
         <!-- Turnstile 人机验证面板 -->
         <div v-if="showCodePanel" class="ma-fb-turnstile-panel">
           <div class="ma-fb-turnstile-title">
-            {{ codeActionMode === 'rotate' ? '换发新反馈码（旧码将立即失效）' : '生成你的专属反馈码' }} · 请先完成人机安全验证：
+            {{
+              codeActionMode === 'rotate'
+                ? (isEn ? 'Rotate feedback code (previous code will be revoked immediately) · Complete verification:' : '换发新反馈码（旧码将立即失效） · 请先完成人机安全验证：')
+                : (isEn ? 'Generate your feedback code · Complete verification:' : '生成你的专属反馈码 · 请先完成人机安全验证：')
+            }}
           </div>
-          <div v-if="turnstileLoading" class="ma-fb-user-sub">正在加载安全验证组件…</div>
+          <div v-if="turnstileLoading" class="ma-fb-user-sub">
+            {{ isEn ? 'Loading verification widget…' : '正在加载安全验证组件…' }}
+          </div>
           <div ref="turnstileEl" class="ma-fb-turnstile-box"></div>
           <div class="ma-fb-actions-row" style="margin-top: 10px">
             <button
@@ -1150,7 +1332,7 @@ onBeforeUnmount(() => {
               :disabled="busy || !turnstileToken"
               @click="submitCodeAction"
             >
-              {{ busy ? '正在生成…' : '确认生成反馈码' }}
+              {{ busy ? (isEn ? 'Generating…' : '正在生成…') : (isEn ? 'Confirm & Generate' : '确认生成反馈码') }}
             </button>
             <button
               type="button"
@@ -1158,7 +1340,7 @@ onBeforeUnmount(() => {
               :disabled="busy"
               @click="showCodePanel = false; cleanupTurnstile()"
             >
-              取消
+              {{ isEn ? 'Cancel' : '取消' }}
             </button>
           </div>
         </div>
@@ -1171,10 +1353,17 @@ onBeforeUnmount(() => {
             :aria-expanded="showClaimPanel"
             @click="toggleClaimPanel"
           >
-            {{ showClaimPanel ? '▾ 收起专属反馈码认领入口' : '▸ 已有维护者发放的专属反馈码？点此认领绑定到当前 GitHub 账号' }}
+            {{
+              showClaimPanel
+                ? (isEn ? '▾ Hide feedback code claim form' : '▾ 收起专属反馈码认领入口')
+                : (isEn ? '▸ Have a maintainer-issued feedback code? Claim & link it to this GitHub account' : '▸ 已有维护者发放的专属反馈码？点此认领绑定到当前 GitHub 账号')
+            }}
           </button>
           <div v-if="showClaimPanel" class="ma-fb-claim-panel">
-            <p class="ma-fb-user-sub" style="margin: 0 0 10px">
+            <p v-if="isEn" class="ma-fb-user-sub" style="margin: 0 0 10px">
+              Claiming merges the code's display name, <strong>★ Core User</strong> badge, and submission history into your GitHub account. <strong>The code itself stays unchanged—no need to re-bind running MangaAlpha instances.</strong>
+            </p>
+            <p v-else class="ma-fb-user-sub" style="margin: 0 0 10px">
               认领后，该专属码对应的自定义名称、<strong>★ 核心用户</strong>徽章与历史记录会合并到当前 GitHub 账号下；<strong>原有反馈码保持不变，正在运行的 MangaAlpha 无需重新绑定</strong>。
             </p>
             <div class="ma-fb-claim-row">
@@ -1184,7 +1373,7 @@ onBeforeUnmount(() => {
                 class="ma-fb-input"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="粘贴维护者发放的 MAFB-... 专属反馈码"
+                :placeholder="isEn ? 'Paste maintainer-issued MAFB-... code' : '粘贴维护者发放的 MAFB-... 专属反馈码'"
               />
               <button
                 type="button"
@@ -1192,11 +1381,13 @@ onBeforeUnmount(() => {
                 :disabled="claimBusy || !claimCodeInput.trim() || (Boolean(turnstileSiteKey) && !claimTurnstileToken)"
                 @click="submitClaimCode"
               >
-                {{ claimBusy ? '正在认领…' : '确认认领并合并' }}
+                {{ claimBusy ? (isEn ? 'Claiming…' : '正在认领…') : (isEn ? 'Claim & Merge' : '确认认领并合并') }}
               </button>
             </div>
             <div v-if="turnstileSiteKey" style="margin-top: 10px">
-              <div v-if="claimTurnstileLoading" class="ma-fb-user-sub">正在加载安全验证组件…</div>
+              <div v-if="claimTurnstileLoading" class="ma-fb-user-sub">
+                {{ isEn ? 'Loading verification widget…' : '正在加载安全验证组件…' }}
+              </div>
               <div ref="claimTurnstileEl" class="ma-fb-turnstile-box"></div>
             </div>
           </div>
@@ -1208,76 +1399,90 @@ onBeforeUnmount(() => {
         <div class="ma-fb-sec-head">
           <div>
             <div class="ma-fb-m-title-row">
-              <h3>维护者专属签发台</h3>
-              <span class="ma-fb-pill">核心用户 &amp; 遥测</span>
+              <h3>{{ isEn ? 'Maintainer Issuance Console' : '维护者专属签发台' }}</h3>
+              <span class="ma-fb-pill">{{ isEn ? 'Core Users & Telemetry' : '核心用户 & 遥测' }}</span>
             </div>
-            <div class="ma-fb-user-sub">免 GitHub 一步签发专属反馈码，或为已有 GitHub 用户配置显示名、徽章与自动回传策略</div>
+            <div class="ma-fb-user-sub">
+              {{
+                isEn
+                  ? 'Issue GitHub-free feedback codes in one step, or configure display names, badges, and telemetry policies for existing GitHub users'
+                  : '免 GitHub 一步签发专属反馈码，或为已有 GitHub 用户配置显示名、徽章与自动回传策略'
+              }}
+            </div>
           </div>
           <button type="button" class="ma-fb-btn ma-fb-btn-sm" :disabled="maintainerLoading" @click="fetchMaintainerCodes">
-            {{ maintainerLoading ? '刷新中…' : '刷新列表' }}
+            {{ maintainerLoading ? (isEn ? 'Refreshing…' : '刷新中…') : (isEn ? 'Refresh' : '刷新列表') }}
           </button>
         </div>
 
         <div v-if="maintainerFreshCode" class="ma-fb-fresh-box">
           <div class="ma-fb-fresh-label">
-            ⚠️ 已为「{{ maintainerFreshLabel || '核心用户' }}」签发一次性专属反馈码（仅在此刻显示一次，服务端只存不可逆哈希）：
+            {{
+              isEn
+                ? `⚠️ One-time feedback code issued for "${maintainerFreshLabel || 'Core User'}" (shown once; server stores an irreversible hash):`
+                : `⚠️ 已为「${maintainerFreshLabel || '核心用户'}」签发一次性专属反馈码（仅在此刻显示一次，服务端只存不可逆哈希）：`
+            }}
           </div>
           <div class="ma-fb-fresh-row">
             <code class="ma-fb-code-plain">{{ maintainerFreshCode }}</code>
             <button type="button" class="ma-fb-btn ma-fb-btn-primary" @click="copyMaintainerFreshCode">
-              {{ maintainerCopied ? '已复制 ✓' : '一键复制' }}
+              {{ maintainerCopied ? (isEn ? 'Copied ✓' : '已复制 ✓') : (isEn ? 'Copy Code' : '一键复制') }}
             </button>
           </div>
           <div class="ma-fb-fresh-hint">
-            将该反馈码私下发送给对方后，对方粘贴到 MangaAlpha 管理后台即可直接点亮自定义显示名与专属徽章，并自动应用所选遥测策略。
+            {{
+              isEn
+                ? 'Share this code privately with the user. Pasting it into the MangaAlpha Admin Console activates their display name, badges, and telemetry policy.'
+                : '将该反馈码私下发送给对方后，对方粘贴到 MangaAlpha 管理后台即可直接点亮自定义显示名与专属徽章，并自动应用所选遥测策略。'
+            }}
           </div>
         </div>
 
         <form class="ma-fb-m-form" @submit.prevent="submitMaintainerIssue">
           <div class="ma-fb-m-grid">
             <label class="ma-fb-field">
-              <span>在 MA 界面显示的名称</span>
+              <span>{{ isEn ? 'Display name in MangaAlpha' : '在 MA 界面显示的名称' }}</span>
               <input
                 v-model="maintainerDisplayName"
                 type="text"
                 class="ma-fb-input"
                 maxlength="48"
-                placeholder="例如：老王-群晖NAS"
+                :placeholder="isEn ? 'e.g. Alex-NAS' : '例如：老王-群晖NAS'"
               />
             </label>
             <label class="ma-fb-field">
-              <span>关联已有 GitHub 用户名（可选，留空即签发免 GitHub 码）</span>
+              <span>{{ isEn ? 'Existing GitHub username (optional; leave blank for GitHub-free code)' : '关联已有 GitHub 用户名（可选，留空即签发免 GitHub 码）' }}</span>
               <input
                 v-model="maintainerTargetLogin"
                 type="text"
                 class="ma-fb-input"
                 maxlength="39"
-                placeholder="留空则直接免 GitHub 签发"
+                :placeholder="isEn ? 'Leave blank to issue a GitHub-free code' : '留空则直接免 GitHub 签发'"
               />
             </label>
             <label class="ma-fb-field">
-              <span>自动回传策略</span>
+              <span>{{ isEn ? 'Auto-telemetry policy' : '自动回传策略' }}</span>
               <select v-model="maintainerTelemetryStrategy" class="ma-fb-input">
-                <option value="permanent">默认开启每日自动回传（长期，用户可关）</option>
-                <option value="14d">默认开启每日自动回传（14 天）</option>
-                <option value="30d">默认开启每日自动回传（30 天）</option>
-                <option value="off">不默认开启自动回传</option>
+                <option value="permanent">{{ isEn ? 'Enable daily auto-telemetry by default (permanent, user can opt out)' : '默认开启每日自动回传（长期，用户可关）' }}</option>
+                <option value="14d">{{ isEn ? 'Enable daily auto-telemetry by default (14 days)' : '默认开启每日自动回传（14 天）' }}</option>
+                <option value="30d">{{ isEn ? 'Enable daily auto-telemetry by default (30 days)' : '默认开启每日自动回传（30 天）' }}</option>
+                <option value="off">{{ isEn ? 'Do not enable auto-telemetry by default' : '不默认开启自动回传' }}</option>
               </select>
             </label>
             <label class="ma-fb-field">
-              <span>内部备注（可选，仅维护者可见）</span>
+              <span>{{ isEn ? 'Internal note (optional, maintainers only)' : '内部备注（可选，仅维护者可见）' }}</span>
               <input
                 v-model="maintainerNote"
                 type="text"
                 class="ma-fb-input"
                 maxlength="120"
-                placeholder="例如：群晖万卷库核心内测"
+                :placeholder="isEn ? 'e.g. Large NAS library beta tester' : '例如：群晖万卷库核心内测'"
               />
             </label>
           </div>
 
           <div class="ma-fb-field" style="margin-top: 10px">
-            <span>授予徽章（多选，首枚设为展示徽章）</span>
+            <span>{{ isEn ? 'Grant badges (multi-select; first badge becomes featured)' : '授予徽章（多选，首枚设为展示徽章）' }}</span>
             <div class="ma-fb-m-badges">
               <button
                 v-for="b in availableBadges"
@@ -1293,7 +1498,7 @@ onBeforeUnmount(() => {
               >
                 <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
                 <span v-else>{{ badgeIcon(b.iconKey) }}</span>
-                <span>{{ b.nameZh }}</span>
+                <span>{{ badgeName(b) }}</span>
                 <span v-if="maintainerSelectedBadges.includes(b.slug)" class="ma-fb-badge-check">✓</span>
               </button>
             </div>
@@ -1301,28 +1506,28 @@ onBeforeUnmount(() => {
 
           <div class="ma-fb-actions-row" style="margin-top: 12px">
             <button type="submit" class="ma-fb-btn ma-fb-btn-primary" :disabled="maintainerBusy">
-              {{ maintainerBusy ? '签发中…' : '签发专属反馈码' }}
+              {{ maintainerBusy ? (isEn ? 'Issuing…' : '签发中…') : (isEn ? 'Issue Feedback Code' : '签发专属反馈码') }}
             </button>
           </div>
         </form>
 
         <div class="ma-fb-m-list-wrap">
           <div class="ma-fb-m-list-head">
-            <strong>已签发与受追踪反馈码（{{ maintainerCodes.length }}）</strong>
+            <strong>{{ isEn ? `Issued & Tracked Codes (${maintainerCodes.length})` : `已签发与受追踪反馈码（${maintainerCodes.length}）` }}</strong>
           </div>
           <div v-if="maintainerCodes.length === 0" class="ma-fb-empty">
-            暂无维护者签发的专属反馈码。
+            {{ isEn ? 'No maintainer-issued feedback codes yet.' : '暂无维护者签发的专属反馈码。' }}
           </div>
           <div v-else class="ma-fb-m-list">
             <div v-for="item in maintainerCodes" :key="item.codeId" class="ma-fb-m-row">
               <div class="ma-fb-m-row-top">
                 <div class="ma-fb-user-name">
-                  <strong>{{ item.displayName || (item.githubLogin ? `@${item.githubLogin}` : '未命名用户') }}</strong>
+                  <strong>{{ item.displayName || (item.githubLogin ? `@${item.githubLogin}` : (isEn ? 'Unnamed user' : '未命名用户')) }}</strong>
                   <span v-if="item.githubLogin" class="ma-fb-user-login-muted">@{{ item.githubLogin }}</span>
-                  <span v-else class="ma-fb-tag">免 GitHub 签发</span>
+                  <span v-else class="ma-fb-tag">{{ isEn ? 'GitHub-free' : '免 GitHub 签发' }}</span>
                   <code class="ma-fb-code-mask">····{{ item.codeTail }}</code>
                   <span :class="['ma-fb-pill', item.status === 'active' ? 'pill-ok' : 'pill-err']">
-                    {{ item.status === 'active' ? '有效' : '已吊销' }}
+                    {{ item.status === 'active' ? (isEn ? 'Active' : '有效') : (isEn ? 'Revoked' : '已吊销') }}
                   </span>
                   <span
                     v-for="b in item.badges"
@@ -1331,17 +1536,22 @@ onBeforeUnmount(() => {
                   >
                     <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
                     <span v-else>{{ badgeIcon(b.iconKey) }}</span>
-                    <span>{{ b.nameZh }}</span>
+                    <span>{{ badgeName(b) }}</span>
                   </span>
                 </div>
                 <div v-if="item.status === 'active'" class="ma-fb-actions-row" style="margin-top: 0">
                   <button
                     type="button"
                     class="ma-fb-btn ma-fb-btn-sm"
+                    data-ma-fb-action="edit"
                     :disabled="maintainerBusy"
                     @click="editingCodeId === item.codeId ? (editingCodeId = '') : startEditMaintainerCode(item)"
                   >
-                    {{ editingCodeId === item.codeId ? '取消编辑' : '编辑' }}
+                    {{
+                      editingCodeId === item.codeId
+                        ? (isEn ? 'Cancel Edit' : '取消编辑')
+                        : (isEn ? 'Edit' : '编辑')
+                    }}
                   </button>
                   <button
                     type="button"
@@ -1349,27 +1559,35 @@ onBeforeUnmount(() => {
                     :disabled="maintainerBusy"
                     @click="revokeMaintainerCode(item)"
                   >
-                    吊销
+                    {{ isEn ? 'Revoke' : '吊销' }}
                   </button>
                 </div>
               </div>
               <div class="ma-fb-code-meta">
-                <span>自动回传：{{ item.telemetryAllowed ? (item.autoTelemetryDefault ? '默认开启' : '允许用户自启') : '已停用' }}</span>
-                <span v-if="item.telemetryExpiresAt">（截止 {{ fmtTime(item.telemetryExpiresAt) }}）</span>
-                <span> · 累计遥测 {{ item.telemetryCount }} 包</span>
-                <span v-if="item.lastTelemetryAt"> · 最近回传 {{ fmtTime(item.lastTelemetryAt) }}</span>
-                <span v-if="item.boundClientHint"> · 客户端 {{ item.boundClientHint }}</span>
-                <span v-if="item.maintainerNote"> · 备注：{{ item.maintainerNote }}</span>
+                <span>
+                  {{ isEn ? 'Auto-telemetry: ' : '自动回传：' }}{{
+                    item.telemetryAllowed
+                      ? (item.autoTelemetryDefault ? (isEn ? 'Default on' : '默认开启') : (isEn ? 'Opt-in allowed' : '允许用户自启'))
+                      : (isEn ? 'Disabled' : '已停用')
+                  }}
+                </span>
+                <span v-if="item.telemetryExpiresAt">
+                  {{ isEn ? ` (until ${fmtTime(item.telemetryExpiresAt)})` : `（截止 ${fmtTime(item.telemetryExpiresAt)}）` }}
+                </span>
+                <span> · {{ isEn ? `${item.telemetryCount} telemetry bundles` : `累计遥测 ${item.telemetryCount} 包` }}</span>
+                <span v-if="item.lastTelemetryAt"> · {{ isEn ? 'Last upload' : '最近回传' }} {{ fmtTime(item.lastTelemetryAt) }}</span>
+                <span v-if="item.boundClientHint"> · {{ isEn ? 'Client' : '客户端' }} {{ item.boundClientHint }}</span>
+                <span v-if="item.maintainerNote"> · {{ isEn ? 'Note:' : '备注：' }} {{ item.maintainerNote }}</span>
               </div>
 
               <div v-if="editingCodeId === item.codeId" class="ma-fb-m-edit">
                 <div class="ma-fb-m-grid">
                   <label class="ma-fb-field">
-                    <span>显示名称</span>
+                    <span>{{ isEn ? 'Display name' : '显示名称' }}</span>
                     <input v-model="editDisplayName" type="text" class="ma-fb-input" maxlength="48" />
                   </label>
                   <label class="ma-fb-field">
-                    <span>内部备注</span>
+                    <span>{{ isEn ? 'Internal note' : '内部备注' }}</span>
                     <input v-model="editNote" type="text" class="ma-fb-input" maxlength="120" />
                   </label>
                 </div>
@@ -1388,17 +1606,17 @@ onBeforeUnmount(() => {
                   >
                     <span v-if="badgeMonogram(b)" class="ma-fb-badge-mono">{{ badgeMonogram(b) }}</span>
                     <span v-else>{{ badgeIcon(b.iconKey) }}</span>
-                    <span>{{ b.nameZh }}</span>
+                    <span>{{ badgeName(b) }}</span>
                   </button>
                 </div>
                 <div class="ma-fb-actions-row" style="margin-top: 10px">
                   <label class="ma-fb-check">
                     <input v-model="editTelemetryAllowed" type="checkbox" />
-                    <span>允许自动遥测</span>
+                    <span>{{ isEn ? 'Allow auto-telemetry' : '允许自动遥测' }}</span>
                   </label>
                   <label v-if="editTelemetryAllowed" class="ma-fb-check">
                     <input v-model="editAutoTelemetryDefault" type="checkbox" />
-                    <span>新绑定默认开启</span>
+                    <span>{{ isEn ? 'Default on for new bindings' : '新绑定默认开启' }}</span>
                   </label>
                   <button
                     type="button"
@@ -1406,7 +1624,7 @@ onBeforeUnmount(() => {
                     :disabled="maintainerBusy"
                     @click="saveEditMaintainerCode(item)"
                   >
-                    保存修改
+                    {{ isEn ? 'Save Changes' : '保存修改' }}
                   </button>
                 </div>
               </div>
@@ -1418,12 +1636,18 @@ onBeforeUnmount(() => {
       <!-- 我的反馈历史 -->
       <section class="ma-fb-card">
         <div class="ma-fb-sec-head">
-          <h3>我的反馈记录（{{ submissions.length }}）</h3>
-          <span class="ma-fb-user-sub">完整描述、私有截图与日志仅你本人登录此页可见</span>
+          <h3>{{ isEn ? `My Submissions (${submissions.length})` : `我的反馈记录（${submissions.length}）` }}</h3>
+          <span class="ma-fb-user-sub">
+            {{ isEn ? 'Full descriptions, screenshots, and logs are private to your account' : '完整描述、私有截图与日志仅你本人登录此页可见' }}
+          </span>
         </div>
 
         <div v-if="submissions.length === 0" class="ma-fb-empty">
-          暂无提交记录。绑定反馈码后，在 MangaAlpha 后台提交的问题都会在这里实时同步处理进度与维护者回复。
+          {{
+            isEn
+              ? 'No submissions yet. After binding your feedback code in MangaAlpha, all reports and maintainer replies will appear here in real time.'
+              : '暂无提交记录。绑定反馈码后，在 MangaAlpha 后台提交的问题都会在这里实时同步处理进度与维护者回复。'
+          }}
         </div>
 
         <div v-else class="ma-fb-sub-list">
@@ -1438,10 +1662,10 @@ onBeforeUnmount(() => {
                 <span :class="['ma-fb-pill', statusLabelMap[item.status]?.cls || '']">
                   {{ statusLabelMap[item.status]?.text || item.status }}
                 </span>
-                <span v-if="item.isAdopted" class="ma-fb-pill pill-ok">✓ 计入采纳</span>
+                <span v-if="item.isAdopted" class="ma-fb-pill pill-ok">{{ isEn ? '✓ Adopted' : '✓ 计入采纳' }}</span>
                 <span class="ma-fb-tag">{{ categoryLabelMap[item.category] || item.category }}</span>
                 <span class="ma-fb-tag">{{ item.appVersion }} · {{ item.os }}/{{ item.arch }}</span>
-                <span v-if="item.hasEinkProbe" class="ma-fb-tag">含 E-Ink 探测</span>
+                <span v-if="item.hasEinkProbe" class="ma-fb-tag">{{ isEn ? 'E-Ink Probe' : '含 E-Ink 探测' }}</span>
               </div>
               <span class="ma-fb-sub-id">{{ item.id }} · {{ fmtTime(item.createdAt) }}</span>
             </div>
@@ -1450,8 +1674,8 @@ onBeforeUnmount(() => {
             <p class="ma-fb-sub-desc">{{ item.description }}</p>
 
             <div v-if="item.maintainerReply || item.githubIssueUrl" class="ma-fb-reply">
-              <strong>维护者回复：</strong>
-              <span>{{ item.maintainerReply || '已关联追踪条目' }}</span>
+              <strong>{{ isEn ? 'Maintainer Reply: ' : '维护者回复：' }}</strong>
+              <span>{{ item.maintainerReply || (isEn ? 'Linked to tracking issue' : '已关联追踪条目') }}</span>
               <a
                 v-if="item.githubIssueUrl"
                 :href="item.githubIssueUrl"
@@ -1459,7 +1683,7 @@ onBeforeUnmount(() => {
                 rel="noopener noreferrer"
                 class="ma-fb-issue-link"
               >
-                查看关联 GitHub 追踪 ↗
+                {{ isEn ? 'View Linked GitHub Issue ↗' : '查看关联 GitHub 追踪 ↗' }}
               </a>
             </div>
 
@@ -1472,15 +1696,17 @@ onBeforeUnmount(() => {
                     target="_blank"
                     rel="noopener noreferrer"
                     class="ma-fb-thumb-link"
-                    :title="`查看原图 (${fmtBytes(att.sizeBytes)})`"
+                    :title="isEn ? `View full image (${fmtBytes(att.sizeBytes)})` : `查看原图 (${fmtBytes(att.sizeBytes)})`"
                   >
                     <img
                       :src="`${API_BASE}/me/submissions/${item.id}/attachments/${att.id}`"
-                      alt="反馈截图"
+                      :alt="isEn ? 'Feedback screenshot' : '反馈截图'"
                       loading="lazy"
                     />
                   </a>
-                  <span v-else class="ma-fb-tag">截图已满 180 天过期清理</span>
+                  <span v-else class="ma-fb-tag">
+                    {{ isEn ? 'Screenshot purged after 180-day retention' : '截图已满 180 天过期清理' }}
+                  </span>
                 </template>
               </div>
               <div class="ma-fb-diag-row">
@@ -1492,10 +1718,18 @@ onBeforeUnmount(() => {
                   rel="noopener noreferrer external"
                   class="ma-fb-btn ma-fb-btn-sm"
                 >
-                  下载当时附带的脱敏诊断包（{{ fmtBytes(item.diagGzBytes) }}）
+                  {{
+                    isEn
+                      ? `Download Sanitized Diagnostics (${fmtBytes(item.diagGzBytes)})`
+                      : `下载当时附带的脱敏诊断包（${fmtBytes(item.diagGzBytes)}）`
+                  }}
                 </a>
                 <span v-else-if="item.artifactsPurged" class="ma-fb-user-sub">
-                  该条反馈的云端日志与截图附件已随 180 天生命周期自动清理（文本记录与贡献统计永久保留）。
+                  {{
+                    isEn
+                      ? 'Cloud log and screenshot attachments were automatically purged after 180 days (text records and contribution stats are kept permanently).'
+                      : '该条反馈的云端日志与截图附件已随 180 天生命周期自动清理（文本记录与贡献统计永久保留）。'
+                  }}
                 </span>
               </div>
             </div>

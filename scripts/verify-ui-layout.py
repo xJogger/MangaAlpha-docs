@@ -37,7 +37,14 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-DEFAULT_ROUTES = ("/", "/feedback", "/clients/koreader")
+DEFAULT_ROUTES = (
+    "/",
+    "/feedback",
+    "/clients/koreader",
+    "/en/",
+    "/en/feedback",
+    "/en/clients/koreader",
+)
 
 VIEWPORTS: tuple[tuple[str, int, int], ...] = (
     ("desktop", 1440, 900),
@@ -366,6 +373,42 @@ _DOM_AUDIT_JS = r"""
           detail: problems.join('; '),
         });
       }
+    }
+  }
+
+  // 4. Leaked raw Markdown bold emphasis (**) in visible non-code prose
+  const skipEmphasisTags = new Set([
+    'CODE', 'PRE', 'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE',
+    'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'KBD', 'SAMP', 'SVG',
+  ]);
+  if (document.body) {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let textNode = walker.nextNode();
+    while (textNode) {
+      const textVal = textNode.nodeValue || '';
+      if (textVal.includes('**')) {
+        const parent = textNode.parentElement;
+        if (parent && isElementVisible(parent)) {
+          let cur = parent;
+          let insideSkipped = false;
+          while (cur && cur !== document.documentElement) {
+            if (skipEmphasisTags.has(cur.tagName)) {
+              insideSkipped = true;
+              break;
+            }
+            cur = cur.parentElement;
+          }
+          if (!insideSkipped) {
+            violations.push({
+              rule: 'leaked_markdown_emphasis',
+              selector: buildSelector(parent),
+              measured_rect: roundRect(parent.getBoundingClientRect()),
+              detail: `unparsed "**" marker in rendered text: ${JSON.stringify(textVal.trim().slice(0, 80))}`,
+            });
+          }
+        }
+      }
+      textNode = walker.nextNode();
     }
   }
 
@@ -938,7 +981,11 @@ def run_build(repo_root: Path) -> int:
 
 
 def _is_feedback_route(route_path: str) -> bool:
-    return route_path.rstrip("/") == "/feedback"
+    normalized = route_path.rstrip("/")
+    return (
+        normalized == "/feedback"
+        or re.fullmatch(r"/[a-z]{2}(?:-[A-Za-z]{2})?/feedback", normalized) is not None
+    )
 
 
 def _build_feedback_me_mock(*, authenticated: bool, is_maintainer: bool = False) -> dict[str, Any]:
@@ -1416,7 +1463,13 @@ def run_browser_checks(
                                                 )
                                             except Exception:
                                                 pass
-                                            edit_btn = page.locator(".ma-fb-m-row button").filter(has_text="编辑").first
+                                            edit_btn = page.locator(
+                                                '.ma-fb-m-row button[data-ma-fb-action="edit"]'
+                                            ).first
+                                            if edit_btn.count() == 0:
+                                                edit_btn = page.locator(".ma-fb-m-row button").filter(
+                                                    has_text=re.compile(r"^(?:编辑|Edit)$")
+                                                ).first
                                             if edit_btn.count() > 0 and page.locator(".ma-fb-m-edit").count() == 0:
                                                 try:
                                                     edit_btn.click(timeout=2000)
@@ -1496,8 +1549,8 @@ def run_browser_checks(
                                                     selector="input, select",
                                                     measured_rect={"inputSelectControlsChecked": 0},
                                                     detail=(
-                                                        "Expected >= 1 visible <input>/<select> form control "
-                                                        "on /feedback in authenticated maintainer state, got 0"
+                                                        f"Expected >= 1 visible <input>/<select> form control "
+                                                        f"on {route_path} in authenticated maintainer state, got 0"
                                                     ),
                                                 )
                                             )

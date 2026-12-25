@@ -1,28 +1,34 @@
 <script setup lang="ts">
+import { useData } from 'vitepress'
+import { computed } from 'vue'
+
 defineProps<{
   role?: string
   entry?: string
   since?: string
   prereq?: string
 }>()
+
+const { lang } = useData()
+const isEn = computed(() => lang.value.startsWith('en'))
 </script>
 
 <template>
-  <dl v-if="role || entry || since || prereq" class="page-meta" aria-label="页面信息">
+  <dl v-if="role || entry || since || prereq" class="page-meta" :aria-label="isEn ? 'Page metadata' : '页面信息'">
     <div v-if="role">
-      <dt>适用角色</dt>
+      <dt>{{ isEn ? 'Audience' : '适用角色' }}</dt>
       <dd>{{ role }}</dd>
     </div>
     <div v-if="entry">
-      <dt>操作入口</dt>
+      <dt>{{ isEn ? 'Entry' : '操作入口' }}</dt>
       <dd>{{ entry }}</dd>
     </div>
     <div v-if="since">
-      <dt>起始版本</dt>
+      <dt>{{ isEn ? 'Since' : '起始版本' }}</dt>
       <dd>{{ since }}</dd>
     </div>
     <div v-if="prereq">
-      <dt>前置条件</dt>
+      <dt>{{ isEn ? 'Prerequisites' : '前置条件' }}</dt>
       <dd>{{ prereq }}</dd>
     </div>
   </dl>

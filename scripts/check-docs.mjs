@@ -58,10 +58,29 @@ function privateKinds(line) {
 }
 
 function* menuLinks(items) {
+  if (!Array.isArray(items)) return
   for (const item of items) {
-    if (item.link) yield item.link
-    if (item.items) yield* menuLinks(item.items)
+    if (item?.link) yield item.link
+    if (item?.items) yield* menuLinks(item.items)
   }
+}
+
+function collectThemeMenus(themeConfig, prefix = '') {
+  if (!themeConfig || typeof themeConfig !== 'object') return []
+  const collected = []
+  const label = (name) => (prefix ? `${prefix}:${name}` : name)
+  if (Array.isArray(themeConfig.nav)) {
+    collected.push([label('导航'), themeConfig.nav])
+  }
+  if (Array.isArray(themeConfig.sidebar)) {
+    collected.push([label('侧栏'), themeConfig.sidebar])
+  } else if (themeConfig.sidebar && typeof themeConfig.sidebar === 'object') {
+    for (const [section, value] of Object.entries(themeConfig.sidebar)) {
+      const items = Array.isArray(value) ? value : Array.isArray(value?.items) ? value.items : []
+      collected.push([label(section), items])
+    }
+  }
+  return collected
 }
 
 function* markdownTokens(tokens) {
@@ -172,13 +191,19 @@ function checkLink(link, from, pageOnly = false) {
   errors.push(`${from}: missing ${pageOnly ? 'Markdown page' : 'link target'} for ${link}`)
 }
 
-const { nav, sidebar } = config.site.themeConfig
 const menuTargets = new Map()
-const menus = [['导航', nav], ...Object.entries(sidebar)]
+const menus = [...collectThemeMenus(config.site.themeConfig)]
+for (const [localeKey, localeConfig] of Object.entries(config.site.locales || {})) {
+  const prefix = localeKey === 'root' ? '' : localeKey
+  if (localeConfig?.link) {
+    menus.push([prefix ? `${prefix}:locale` : 'locale', [{ link: localeConfig.link }]])
+  }
+  menus.push(...collectThemeMenus(localeConfig?.themeConfig, prefix))
+}
 for (const [section, items] of menus) {
   for (const link of menuLinks(items)) {
     const sections = menuTargets.get(link) || []
-    sections.push(section)
+    if (!sections.includes(section)) sections.push(section)
     menuTargets.set(link, sections)
   }
 }

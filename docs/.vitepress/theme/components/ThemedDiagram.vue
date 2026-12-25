@@ -12,7 +12,8 @@ const props = defineProps<{
   height?: number
 }>()
 
-const { isDark } = useData()
+const { isDark, lang } = useData()
+const isEn = computed(() => lang.value.startsWith('en'))
 const dialog = ref<HTMLDialogElement | null>(null)
 
 const src = computed(() => {
@@ -31,7 +32,12 @@ function close() {
 
 <template>
   <figure :id="id" class="themed-diagram">
-    <button type="button" class="themed-diagram__zoom" :aria-label="`放大架构图：${alt}`" @click="open">
+    <button
+      type="button"
+      class="themed-diagram__zoom"
+      :aria-label="isEn ? `Zoom image: ${alt}` : `放大架构图：${alt}`"
+      @click="open"
+    >
       <img :src="src" :alt="alt" :width="width" :height="height" loading="lazy" decoding="async">
     </button>
     <figcaption v-if="caption">{{ caption }}</figcaption>
@@ -40,7 +46,7 @@ function close() {
       <div class="themed-diagram__lightbox">
         <div class="themed-diagram__bar">
           <span class="themed-diagram__title">{{ alt }}</span>
-          <button type="button" class="themed-diagram__close" autofocus @click="close">关闭</button>
+          <button type="button" class="themed-diagram__close" autofocus @click="close">{{ isEn ? 'Close' : '关闭' }}</button>
         </div>
         <img :src="src" :alt="alt" :width="width" :height="height" decoding="async">
       </div>

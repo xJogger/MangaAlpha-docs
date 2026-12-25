@@ -21,7 +21,8 @@ const caption = computed(() => props.caption ?? shot.value?.caption)
 const width = computed(() => props.width ?? shot.value?.width)
 const height = computed(() => props.height ?? shot.value?.height)
 
-const { isDark } = useData()
+const { isDark, lang } = useData()
+const isEn = computed(() => lang.value.startsWith('en'))
 const dialog = ref<HTMLDialogElement | null>(null)
 const src = computed(() => {
   const light = props.light ?? shot.value?.light
@@ -42,14 +43,19 @@ function close() {
 
 <template>
   <figure v-if="src" :id="id" class="themed-shot">
-    <button type="button" class="themed-shot__zoom" :aria-label="`放大截图：${alt}`" @click="open">
+    <button
+      type="button"
+      class="themed-shot__zoom"
+      :aria-label="isEn ? `Zoom image: ${alt}` : `放大截图：${alt}`"
+      @click="open"
+    >
       <img :src="src" :alt="alt" :width="width" :height="height" loading="lazy" decoding="async">
     </button>
     <figcaption v-if="caption">{{ caption }}</figcaption>
 
     <dialog ref="dialog" :aria-label="alt" @click.self="close">
       <div class="themed-shot__lightbox">
-        <button type="button" class="themed-shot__close" autofocus @click="close">关闭</button>
+        <button type="button" class="themed-shot__close" autofocus @click="close">{{ isEn ? 'Close' : '关闭' }}</button>
         <img :src="src" :alt="alt" :width="width" :height="height" loading="lazy" decoding="async">
       </div>
     </dialog>

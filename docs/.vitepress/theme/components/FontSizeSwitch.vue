@@ -1,17 +1,30 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useData } from 'vitepress'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 type FontSizePreset = 'small' | 'normal' | 'large' | 'xlarge'
 
 const STORAGE_KEY = 'ma-font-size'
 const SYNC_EVENT = 'ma-font-size-change'
 
-const PRESETS: readonly { id: FontSizePreset; label: string; desc: string }[] = [
-  { id: 'small', label: '小', desc: '小字号 (15.5px)' },
-  { id: 'normal', label: '标准', desc: '标准字号 (桌面 17px / 移动 16px)' },
-  { id: 'large', label: '大', desc: '大字号 (18.5px)' },
-  { id: 'xlarge', label: '特大', desc: '特大字号 (20px)' }
-]
+const { lang } = useData()
+const isEn = computed(() => lang.value.startsWith('en'))
+
+const presets = computed<readonly { id: FontSizePreset; label: string; desc: string }[]>(() =>
+  isEn.value
+    ? [
+        { id: 'small', label: 'S', desc: 'Small font size (15.5px)' },
+        { id: 'normal', label: 'M', desc: 'Default font size (Desktop 17px / Mobile 16px)' },
+        { id: 'large', label: 'L', desc: 'Large font size (18.5px)' },
+        { id: 'xlarge', label: 'XL', desc: 'Extra-large font size (20px)' }
+      ]
+    : [
+        { id: 'small', label: '小', desc: '小字号 (15.5px)' },
+        { id: 'normal', label: '标准', desc: '标准字号 (桌面 17px / 移动 16px)' },
+        { id: 'large', label: '大', desc: '大字号 (18.5px)' },
+        { id: 'xlarge', label: '特大', desc: '特大字号 (20px)' }
+      ]
+)
 
 defineProps<{
   screen?: boolean
@@ -111,11 +124,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="screen" class="ma-font-screen" role="group" aria-label="正文字号调节">
-    <span class="ma-font-screen__label">阅读字号</span>
+  <div v-if="screen" class="ma-font-screen" role="group" :aria-label="isEn ? 'Adjust reading font size' : '正文字号调节'">
+    <span class="ma-font-screen__label">{{ isEn ? 'Font Size' : '阅读字号' }}</span>
     <div class="ma-font-seg">
       <button
-        v-for="item in PRESETS"
+        v-for="item in presets"
         :key="item.id"
         type="button"
         class="ma-font-seg__btn"
@@ -132,10 +145,10 @@ onBeforeUnmount(() => {
 
   <div v-else ref="rootEl" class="ma-font-nav">
     <!-- Desktop inline segmented switcher (>= 1100px) -->
-    <div class="ma-font-seg ma-font-nav__inline" role="group" aria-label="正文字号调节">
+    <div class="ma-font-seg ma-font-nav__inline" role="group" :aria-label="isEn ? 'Adjust reading font size' : '正文字号调节'">
       <span class="ma-font-seg__icon" aria-hidden="true">Aa</span>
       <button
-        v-for="item in PRESETS"
+        v-for="item in presets"
         :key="item.id"
         type="button"
         class="ma-font-seg__btn"
@@ -156,15 +169,15 @@ onBeforeUnmount(() => {
         class="ma-font-trigger"
         aria-haspopup="true"
         :aria-expanded="popoverOpen"
-        aria-label="调整正文字号"
-        title="调整正文字号"
+        :aria-label="isEn ? 'Adjust font size' : '调整正文字号'"
+        :title="isEn ? 'Adjust font size' : '调整正文字号'"
         @click="popoverOpen = !popoverOpen"
       >
         <span class="ma-font-trigger__aa">Aa</span>
       </button>
-      <div v-if="popoverOpen" class="ma-font-popover" role="group" aria-label="正文字号预设">
+      <div v-if="popoverOpen" class="ma-font-popover" role="group" :aria-label="isEn ? 'Font size presets' : '正文字号预设'">
         <button
-          v-for="item in PRESETS"
+          v-for="item in presets"
           :key="item.id"
           type="button"
           class="ma-font-popover__btn"
