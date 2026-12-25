@@ -44,10 +44,10 @@ MangaAlpha 针对不同硬件形态与系统开放程度的墨水屏阅读器提
 
 ## 服务端实时算力卸载（`/api/v1/eink/*` 与 `eink=1`）
 
-自 `v4.9.0` 起，MangaAlpha 服务端内置纯 Go（`CGO_ENABLED=0`）低内存流式图像引擎 `internal/einkimg`，通过 `/api/v1/eink/*` 接口以及 `/api/v1`、`/opds/v1.2` 单页端点的 `eink=1` 查询参数，为官方 Android 原生电纸书客户端与 KOReader 插件提供实时画质卸载：
+自 `v4.9.0` 起（并在 **`v4.10.0` 升级至 `pipeline_rev: 2` / `einkimg-v2`**），MangaAlpha 服务端内置纯 Go（`CGO_ENABLED=0`）低内存流式图像引擎 `internal/einkimg`，通过 `/api/v1/eink/*` 接口以及 `/api/v1`、`/opds/v1.2` 单页端点的 `eink=1` 查询参数，为官方 Android 原生电纸书客户端与 KOReader 插件提供实时画质卸载：
 
-- **低内存抗摩尔纹与 16 阶抖动**：缩放比例低于 `0.5` 时先执行 `2× / 4×` 盒式面积平均预降采样，配合 `< 900 KiB` 环形滚动滑窗的高斯去网纹与 BT.709 USM 锐化，按需输出 16 阶 Floyd-Steinberg 无损 8-bit 灰度非隔行 PNG；
-- **三档预设与零解码缓存**：提供 `balanced`（均衡清晰）、`crisp_bw`（网点极致锐利 + 16 阶抖动）与 `fast`（极速省电）三档预设及可折叠高级微调；使用 `MAEINK01` 二进制信封页缓存实现二次命中零解码直返；
+- **倍率自适应抗摩尔纹与 16 阶抖动（新增 `atkinson16`）**：`v4.10.0` 废除常规阅读缩放比（`r >= 0.13`）下的盒式预缩小，补齐 6 种重采样核（`Mitchell` / `Lanczos3` / `Spline36` / `Catmull-Rom` / `Area` / `Bilinear`）并引入统一倍率自适应算法 `ResolveScaleAdaptiveSpatial`（`r >= 0.85` 自动零模糊直通，`1:1` 细笔画纯黑锐利），在 `< 900 KiB` 环形滑窗预算内支持 16 阶 `floyd16`、全新 `< 40 KiB` 3 行缓冲 **`atkinson16`** 与 `bayer16` 误差扩散抖动，按需输出无损 8-bit 灰度非隔行 PNG（彩墨设备显式传 `gray=0` 与可选 `anti_rainbow=1` 保色去彩虹纹）；
+- **三档预设与 `einkimg-v2` 自动缓存隔离**：保持 `ver: 1` 向下兼容并新增 `pipeline_rev: 2`，提供 `balanced`（均衡清晰 8-bit 灰度：Mitchell + 适度自适应去网纹与 USM 锐化、无抖动）、`crisp_bw`（网点极致锐利 + 自适应抗撞网 + 16 阶抖动）与 `fast`（极速省电）三档预设及四维高级微调；使用 `MAEINK01` 二进制信封页缓存实现二次命中零解码直返，升级 `einkimg-v2` 后自动隔离淘汰旧版模糊缓存条目；
 - **并发护栏与优雅回退**：全局单页转码池同时感知 CPU 核数与宿主机 / 容器 cgroup 内存上限（单核或 `<= 1024 MiB` 窄容器硬限 `1` 并发防 OOM）；后台总开关 `eink_server_offload_enabled` 默认开启，遇开关关闭、像素超限或排队超时自动回退原图并标记 `private, no-store` 防缓存投毒；`/raw` 端点始终保留无损原图。
 
 ## 双入口 OPDS v1.2 + OPDS-PSE

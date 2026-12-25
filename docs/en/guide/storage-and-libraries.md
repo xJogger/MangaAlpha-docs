@@ -1,17 +1,17 @@
 ---
 title: "Storage Sources & Union Libraries"
-description: "Connect local disks / SMB shares, 115 Cloud Drive, and WebDAV (CloudDrive2 / OpenList / NAS), and unify multi-replica libraries with failover using OverlayFS-style layered union libraries."
+description: "Connect Local/SMB, 115 Cloud Drive, WebDAV, and Google Drive (all physical sources support transparent Rclone Crypt decryption), mount remote MangaAlpha & Suwayomi libraries, and stack multi-replica sources with failover via OverlayFS-style union libraries."
 ---
 
 # Storage Sources & Union Libraries
 
-<PageMetaBar role="Admins" entry="/admin (Storage Sources / Libraries)" since="v3.0+" />
+<PageMetaBar role="Admins" entry="/admin (Storage Sources / Libraries)" since="v3.0+ (expanded in v4.10.0)" />
 
-MangaAlpha supports four library types (`provider_type`): three physical storage sources — **`local`** (local disk / SMB), **`115`** (115 Cloud Drive), and **`webdav`** (WebDAV) — plus logical merged **`union`** libraries (layered overlay libraries). All storage sources remain strictly **read-only** and enforce the Zero Implicit Unpacking invariant.
+MangaAlpha supports seven library types (`provider_type`) across three categories: four physical storage sources — **`local`** (local disk / SMB), **`115`** (115 Cloud Drive), **`webdav`** (WebDAV), and **`gdrive`** (Google Drive), all of which optionally support a transparent **`Rclone Crypt`** read-only decryption layer; two remote virtual mount sources — **`remote_ma`** (same-family MangaAlpha instance) and **`suwayomi`** (Suwayomi GraphQL category); plus logical merged **`union`** libraries (layered overlay libraries that can freely combine physical and remote mount members). All storage sources remain strictly **read-only** and enforce Zero Implicit Unpacking and zero cold-stage page fetching.
 
 ---
 
-## 1. Connecting the Three Physical Storage Sources
+## 1. Connecting the Four Physical Storage Sources & `Rclone Crypt`
 
 ### 1. Local Disk & SMB Mounted Directories (`local`)
 
@@ -52,7 +52,33 @@ Configure one or more WebDAV accounts under **Admin → Storage Sources**, then 
 - **Dual-channel token bucket**: A WebDAV account's rate limit governs both directory listing (`PROPFIND`) and on-demand page reads (`FetchRange`), protecting cloud-backed mounts from throttling.
 - **Transient-error & empty-root protection**: Built-in bounded backoff retries for transient drops and `429` / `5xx` responses, `Range` header preservation across redirects with cross-host credential stripping, size calibration when reported file size is `0`, empty-root deletion protection, and optional self-signed TLS certificate tolerance.
 
-### 4. Directory Organization: Standard Series vs. One-Shots
+### 4. Google Drive Direct Hybrid Source (`gdrive`, added in `v4.10.0`)
+
+Configure Google Drive accounts under **Admin → Storage Sources** using either onboarding flow (strictly requesting read-only `drive.readonly` scope, with zero external `rclone.conf` files and zero network calls on startup):
+
+1. **Custom Google Cloud OAuth**: Enter your own `client_id` / `client_secret` and complete web OAuth right inside the Admin Console;
+2. **Paste `rclone authorize "drive"` Token JSON**: Paste the Token JSON produced by local `rclone authorize "drive"`. Tokens refresh via a single SQLite `TokenStore` with `singleflight` deduplication and are never echoed back in API responses.
+
+**Read/write separation & zero-unpack characteristics**:
+- **Batch `ListR` scanning**: Lazily loads pure-Go `rclone` `drive` `ListR` during library scans, automatically skipping Google Docs native files and enforcing the empty-root deletion guard;
+- **`O(1)` `fileId` Range streaming**: Page reads completely bypass directory-tree lookups, streaming directly by persisted `fileId` (including `X-Goog-Drive-Resource-Keys`) via `netguard` and a per-account dual-channel token bucket.
+
+### 5. Universal `Rclone Crypt` Transparent Read-Only Decryption (added in `v4.10.0`)
+
+When creating or editing any physical library (`local` / `115` / `webdav` / `gdrive`, including physical members of a union library), expand the collapsed **Rclone Crypt Transparent Decryption** panel to read encrypted comic archives natively without FUSE or external decryption proxies:
+
+- **Full encoding & password compatibility**: Supports standard rclone `base32` as well as OpenList Crypt `base64` and `base32768` filename encodings, and automatically accepts plaintext passwords, `rclone obscure`, and OpenList `___Obfuscated___` passwords;
+- **Zero-byte scan decryption & ciphertext-only disk cache**: Scans decrypt folder/file names purely in memory with Unicode `NFC` normalization (fixing macOS `NFD` dakuten scraping mismatches) and defer `rawSize <= 32` calibration on cold mounts until the first real read. During reading, `DecryptDataSeek` decrypts purely in memory on top of the `1 MiB` ciphertext block disk cache — **100% of cached bytes on disk remain ciphertext with zero plaintext exposure**. Encrypted and unencrypted physical libraries can mix freely inside the same union library.
+
+### 6. Remote Nested Mount Libraries: `remote_ma` & `suwayomi` (added in `v4.10.0`)
+
+Add remote upstream accounts under **Admin → Storage Sources → Remote Mount Accounts** to mount virtual libraries without duplicating archive files:
+
+- **Same-family `MangaAlpha` mount (`remote_ma`)**: Mounts libraries from another MangaAlpha server via `X-API-Key`, Bearer, or Basic auth (upstream primary admins are always authorized; regular upstream accounts require explicit per-library `can_mount` authorization). Mirrors curated catalog and metadata incrementally via paginated `/api/v1/mount/libraries/{id}/snapshot?cursor=` and SSE events (skipped by default in downstream batch scrapes so upstream metadata stays intact). Page reads proxy on demand into the local LRU cache; reading progress stays independent per downstream user by default (with optional debounced `push_progress`). Built-in `X-MA-Instance-ID` blocks self-mounting and `X-MA-Mount-Chain` (`<= 3` hops) blocks mount cycles.
+- **`Suwayomi` GraphQL category mount (`suwayomi`)**: Supports `none`, `basic`, `simple_login`, and `bearer` authentication to mount `category:<id>` or `all` in-library titles via single-batch metadata GraphQL queries (**never calling `fetchChapterPages` during scans or background polling**, protecting upstream sources from IP bans). Multiple scanlators for the same chapter coexist cleanly as `[<scanlator>] <chapterName>`; pages are fetched on demand only when a reader actually opens a chapter; Bangumi tracking recognizes bare-number Suwayomi chapters as serialized episodes (`ep`) rather than tankobon volumes.
+- **Security & boundary rules**: All remote mount traffic routes through `netguard`'s pinned-origin client (permitting explicit LAN/Tailscale targets while permanently blocking `169.254.0.0/16` and `fe80::/10` metadata ranges and stripping auth headers on cross-origin redirects). Virtual mount sources disallow `Rclone Crypt`, real-time file watching, one-shot regrouping, and physical duplicate scans, while **stacking freely with physical sources inside Union Libraries**.
+
+### 7. Directory Organization: Standard Series vs. One-Shots
 
 Organize your main library with one dedicated subfolder per multi-volume series, and manage standalone one-shots or artbooks using a dedicated `_oneshots` subfolder or library-wide one-shot mode (`oneShot`):
 
@@ -70,7 +96,7 @@ Organize your main library with one dedicated subfolder per multi-volume series,
 
 ## 2. OverlayFS-Style Layered Union Libraries (`union`)
 
-When the same manga collection spans multiple sources — for example, high-resolution uncensored editions on local SSD/NAS combined with complete runs or backups on 115 or WebDAV — create a **Union Library (`union`)** to stack multiple physical libraries by priority into one logical library.
+When the same manga collection spans multiple sources — for example, high-resolution uncensored editions on local SSD/NAS combined with complete runs or backups on 115, WebDAV, Google Drive, or remote mounted `remote_ma` / `suwayomi` sources (encrypted or unencrypted) — create a **Union Library (`union`)** to stack multiple member libraries by priority into one logical library.
 
 <ThemedDiagram
   id="union-overlay"

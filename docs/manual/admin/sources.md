@@ -1,24 +1,27 @@
 ---
 title: 存储源管理
-description: MangaAlpha 支持的三类只读存储源接入规范：115 网盘开放平台授权与流式读取、本地目录/SMB 挂载直读与保护、多账号 WebDAV 接入及瞬断退避参数。
+description: MangaAlpha 全存储源接入规范：115 网盘、本地/SMB 直读、多账号 WebDAV、Google Drive 直连混合源、全物理源 Rclone Crypt 透明只读解密，以及同族 MangaAlpha / Suwayomi 远端套娃挂载与 CloudDrive2 实时订阅。
 ---
 
 # 存储源管理
 
-<PageMetaBar role="主管理员" entry="/admin" since="v2.0.0" />
+<PageMetaBar role="主管理员" entry="/admin" since="v2.0.0 (v4.10.0 扩展)" />
 
-MangaAlpha 通过统一存储抽象层将 **115 网盘**、**服务器本地 / SMB 挂载目录** 与 **WebDAV（CloudDrive2 / OpenList / NAS）** 汇入书库。无论接入哪种来源，服务端均严格遵守两项底层约束：
+MangaAlpha 通过统一存储抽象层将 **115 网盘**、**服务器本地 / SMB 挂载目录**、**WebDAV（CloudDrive2 / OpenList / NAS）**、**Google Drive 直连混合源**（以上四类物理源均原生支持可选 **`Rclone Crypt` 透明只读解密层**），以及 **同族 `MangaAlpha` / `Suwayomi` 远端虚拟套娃挂载源** 汇入书库。无论接入哪种来源，服务端均严格遵守两项底层约束：
 
-1. **全链路只读访问**：绝不向远程网盘或本地磁盘执行上传、删除、移动或重命名操作，保证漫画源文件完整安全。
-2. **零隐式拆包**：目录扫描与书架浏览阶段仅获取文件名、目录层级、文件大小与修改时间，绝不提前打开或下载漫画归档内部字节；仅当读者实际翻页阅读、管理员显式触发维护任务或主动触发 Kobo KePub 转换时才按需读取。
+1. **全链路只读访问**：绝不向远程网盘、远端实例或本地磁盘执行上传、删除、移动或重命名操作，保证漫画源文件完整安全。
+2. **零隐式拆包与冷阶段零拉页**：目录扫描与书架浏览阶段仅获取文件名、目录层级、文件大小与元数据摘要，绝不提前打开归档内部字节或向远端实例提前拉取页图；仅当读者实际翻页阅读、管理员显式触发维护任务或主动触发 Kobo KePub 转换时才按需读取。
 
 ## 存储源能力对照
 
-| 存储源 | 类型标识 | 读取方式 | Range 缓存 | 核心保护机制 |
+| 存储源 | 类型标识 | 读取方式 | Range / 页缓存 | 核心保护机制 |
 | --- | --- | --- | --- | --- |
-| 115 网盘 | `115` | 115 Open API `downurl` + HTTP `Range` | 启用（按 `range_block_size` 分块） | 请求限速、`downurl` TTL 缓存、空根目录防误删、非 Range 返回 `501` |
-| 本地 / SMB | `local` | `*os.File` 原生 `io.ReaderAt` 随机直读 | 自动跳过（免分块写盘） | 复用 `DirEntry.Info()` 降 `stat` 开销、忽略垃圾文件、空挂载点防误删 |
-| WebDAV | `webdav` | `PROPFIND` + HTTP `Range` 流式读取 | 启用（按 `range_block_size` 分块） | 令牌桶限速、瞬断 / `429` / `5xx` 退避重试、重定向保留 Range、空根保护 |
+| 115 网盘 | `115` | 115 Open API `downurl` + HTTP `Range` | 启用（按 `range_block_size` 分块） | 请求限速、`downurl` TTL 缓存、空根目录防误删、支持 `Rclone Crypt`、非 Range 返回 `501` |
+| 本地 / SMB | `local` | `*os.File` 原生 `io.ReaderAt` 随机直读 | 自动跳过（开启 Crypt 时缓存密文块） | 复用 `DirEntry.Info()` 降 `stat` 开销、忽略垃圾文件、空挂载点防误删、支持 `Rclone Crypt` |
+| WebDAV | `webdav` | `PROPFIND` + HTTP `Range` 流式读取 | 启用（按 `range_block_size` 分块） | 令牌桶限速、瞬断 / `429` / `5xx` 退避重试、重定向保留 Range、空根保护、支持 `Rclone Crypt` |
+| Google Drive（`v4.10.0`） | `gdrive` | 扫库 `rclone` `drive` `ListR` + 读页 `fileId` `O(1)` Range | 启用（按 `range_block_size` 分块） | `drive.readonly` 最小权限、SQLite `TokenStore` 单飞刷新、双通道限速、`netguard` 贯通、跳过 Google 在线文档、支持 `Rclone Crypt` |
+| 同族 MangaAlpha 挂载（`v4.10.0`） | `remote_ma` | 分页 `snapshot` 增量镜像 + SSE + 按需页代理 | 启用（按需代理页入本地 LRU 缓存） | `can_mount` 子账号授权门卫、冷阶段零拉页、`X-MA-Instance-ID` 防自挂载、`X-MA-Mount-Chain <= 3` 防环路、跨源重定向剥凭据 |
+| Suwayomi 挂载（`v4.10.0`） | `suwayomi` | 单次 GraphQL 批量元数据 + 读时 `fetchChapterPages` | 启用（按需代理页入本地 LRU 缓存） | 扫库/轮询禁调 `fetchChapterPages` 防封源、多汉化组共存、Bangumi 识别为连载「话」、跨源重定向剥凭据 |
 
 <ThemedShot id="admin-sources" caption="「存储源」标签页集中管理 115 开放平台令牌、本地/SMB 挂载说明以及多个 WebDAV 存储账号。" />
 
@@ -79,6 +82,28 @@ MangaAlpha 支持同时配置多个独立的 WebDAV 账号，分别挂载不同�
 - **Android 同机协作提示**：若在 Android 手机本机同时运行 CloudDrive2 与 MangaAlpha 本机服务模式，建议将两个应用在系统电池管理中的后台权限均设为「无限制」，避免扫描大库或长时阅读被系统省电策略中断。
 
 <ThemedShot id="admin-webdav-create" caption="点击「+ 新增 WebDAV 账号」打开配置弹窗，可填写连接地址、账号密码、请求限速与自签名 HTTPS 选项，并先测试连接后再保存。" />
+
+## Google Drive 直连混合源（`gdrive`，`v4.10.0` 新增）
+
+在「管理后台 → 存储源 → Google Drive 账号」支持同时配置多个 Google Drive 账号，内置纯 Go `rclone` 驱动（无需安装外部 `rclone` 二进制，零 `rclone.conf` 文件，启动零联网）：
+
+- **双模式接入**：支持填写自建 Google Cloud `client_id` / `client_secret` 发起网页 OAuth 授权，或直接粘贴本机 `rclone authorize "drive"` 产出的 Token JSON；全程仅申请只读范围 `drive.readonly`，由单一 SQLite `TokenStore` 单飞刷新并永不回传凭证明文。
+- **读写分离管线**：扫库按需懒加载 `drive` `ListR` 批量列目录并跳过 Google 在线文档；翻页读取完全绕开目录树寻址，直接凭持久化的 `fileId`（支持 `X-Goog-Drive-Resource-Keys`）通过 `internal/netguard` 客户端与账号双通道令牌桶按 HTTP `Range` `O(1)` 流式读取。
+
+## 全物理源通用 `Rclone Crypt` 透明只读解密（`v4.10.0` 新增）
+
+任意物理书库（`local` / `115` / `webdav` / `gdrive` 及联合书库物理成员层）均可在「书库管理 → 新建 / 编辑书库」底部展开默认折叠的 **Rclone Crypt 透明解密** 配置：
+
+- **编码与密码兼容**：支持标准 `base32` 与 OpenList Crypt `base64` / `base32768` 文件名编码，兼容明文、`rclone obscure` 与 OpenList `___Obfuscated___` 混淆密码（支持密码 2 / 盐值独立清空与安全保存）。
+- **零拆包与零明文缓存**：扫库期仅在内存中解密目录名与文件名（自动执行 Unicode `NFC` 归一化修复 macOS `NFD` 浊音假名偏差），`rawSize <= 32` 的冷挂载文件延迟至首次冷读时先校准底层大小再换算明文长度；翻页在 `1 MiB` 密文块缓存之上纯内存执行 `DecryptDataSeek`，**本地磁盘缓存 100% 仅存密文**。虚拟挂载源（`remote_ma` / `suwayomi`）与文件监听在开启 `Crypt` 时自动互斥保护。
+
+## 远端套娃挂载账号：`remote_ma` 与 `suwayomi`（`v4.10.0` 新增）
+
+在「管理后台 → 存储源 → 远端挂载账号」可管理同族 `MangaAlpha` 实例与 `Suwayomi` 上游账号（支持保存前连通性测试与远端书库/分类实时拉取）：
+
+- **同族 `MangaAlpha`（`kind = mangaalpha`）**：填写上游服务地址及认证凭据（支持 `api_key` / `bearer` / `basic`）。上游主管理员始终可被挂载；普通子账号须在上游「用户管理」中为对应书库显式勾选 `can_mount`（详见 [用户管理与权限](/manual/admin/users)）。支持增量游标快照（`/api/v1/mount/libraries/{id}/snapshot?cursor=`）与 SSE 实时事件同步，默认保留下游各账号独立阅读进度，亦可在账号设置中按需开启 `push_progress` 防抖回传至上游。内置 `X-MA-Instance-ID` 禁止自挂载与 `X-MA-Mount-Chain`（`<= 3` 跳）防环路阻断。
+- **`Suwayomi`（`kind = suwayomi`）**：支持 `none` / `basic` / `simple_login`（Cookie 自动重登） / `bearer`（GraphQL JWT 自动刷新）四种鉴权，建库时选择挂载指定 `category:<id>` 或 `all` 全部在库漫画。扫库与后台低频轮询仅拉取纯元数据 GraphQL，**绝不提前调用 `fetchChapterPages`**；同一话多汉化组以 `[<scanlator>] <chapterName>` 无损共存；仅在读者真正翻阅某话时才触发拉页并写入本地 LRU 缓存。
+- **源站锚定网络安全（`NewPinnedOriginClient`）**：支持管理员显式配置局域网 NAS / Tailscale 内网地址（可选自签 TLS），同时永久封死 `169.254.0.0/16`、`fe80::/10` 云元数据段，跨主机或降级重定向自动阻断控制面并剥离媒体流中的认证头。
 
 ## CloudDrive2 实时变动订阅（`v4.5.1` 新增）
 

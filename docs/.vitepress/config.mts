@@ -343,7 +343,8 @@ export default defineConfig({
             {
               text: '更新日志',
               items: [
-                { text: 'v4.9.0（最新稳定版）', link: '/changelog/v4.9.0' },
+                { text: 'v4.10.0（即将发布 · 草稿）', link: '/changelog/v4.10.0' },
+                { text: 'v4.9.0（当前稳定版）', link: '/changelog/v4.9.0' },
                 { text: 'v4.8.0', link: '/changelog/v4.8.0' },
                 { text: 'v4.7.2', link: '/changelog/v4.7.2' },
                 { text: 'v4.7.1', link: '/changelog/v4.7.1' },
@@ -483,6 +484,7 @@ export default defineConfig({
             {
               text: 'Changelog',
               items: [
+                { text: 'v4.10.0 (Upcoming Draft)', link: '/en/changelog/v4.10.0' },
                 { text: 'v4.9.0 (Latest Stable)', link: '/en/changelog/v4.9.0' },
                 { text: 'Release Milestones & Archive', link: '/en/changelog/milestones' }
               ]

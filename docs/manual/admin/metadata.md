@@ -35,8 +35,15 @@ MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/
 - **支持的源类型（`kind`）**：
   - `bangumi_archive`：Bangumi 离线档案快照；
   - `offline_sqlite`：支持 `mangaalpha_meta_v1`、`mangaalpha_meta_v2`、`komga_sqlite_v1` 与 `gallery_v1` 四表离线图库；
-  - `tag_dictionary`：标签中文翻译词典（`tag_translation_text_v1`，支持纯中文 `zh`、双语 `bilingual` 与原文 `raw` 三种显示模式）；
+  - `tag_dictionary`：标签中文翻译词典（`tag_translation_text_v1`，支持纯中文 `zh`、双语 `bilingual` 与原文 `raw` 三种显示模式；自 `v4.10.0` 起同时驱动外部图库 `EhTagTranslation` 画师/社团日文译名解析）；
   - `mapping_pack`：社区脱敏映射包（`mangaalpha_mapping_v1`）。
+
+### `EhTagTranslation` 画师/社团日文译名与三闸零碰 Bangumi 刷新（`v4.10.0` 新增）
+
+针对 `gallery_v1` 等外部社区图库源解析出的罗马音 `artist:` / `group:` 标签，系统内置三级解析与后台原地刷新能力：
+
+1. **三级安全解析回退**：优先查询已启用的 `TagDictionary`（`artist` / `group` 命名空间，自动剥离 Markdown 链接与 HTML 标签）转换为日文/原名；未装词典或词典未收录时，自动解析 `title_jpn` 头部 `[社团 (日文画师)]` 结构（智能跳过 `(C104)` 等展会括号与 `[DL版]` / `[Digital]` 版式后缀）；仍无结果时兜底保留原罗马音，绝不清空作者。
+2. **后台三闸零侵入 Bangumi 原地刷新**：在管理后台针对指定外部源触发「刷新画师/社团日文译名」（`POST /metadata/sources/{sourceID}/refresh-authors`，分批短事务同步更新 `series_metadata.authors_json` 与 `series_authors` 搜索索引）时，SQL 与事务层强制执行三道隔离闸门——**严禁触碰任何 Bangumi 已匹配作品（`COALESCE(bgm_subject_id, 0) > 0`）、更高优先级来源作品，以及人工绑定/锁定作者字段（`authors_lock = 1` 或 `match_origin = 'manual'`）**。
 
 仓库与数据源的完整 Schema 定义参见 [元数据仓库与格式规范](/reference/metadata-spec)。
 

@@ -1,24 +1,27 @@
 ---
 title: "Storage Sources Management"
-description: "Read-only onboarding rules for all three MangaAlpha storage backends: 115 Cloud Open Platform OAuth streaming, Local / SMB direct random I/O with mount guards, multi-account WebDAV with backoff throttling, and CloudDrive2 real-time push subscriptions."
+description: "Read-only onboarding rules for all MangaAlpha storage backends: 115 Cloud, Local / SMB, multi-account WebDAV, Google Drive hybrid source, universal Rclone Crypt transparent decryption, remote MangaAlpha & Suwayomi nested mounts, and CloudDrive2 real-time push subscriptions."
 ---
 
 # Storage Sources Management
 
-<PageMetaBar role="Primary Admin" entry="/admin" since="v2.0.0" />
+<PageMetaBar role="Primary Admin" entry="/admin" since="v2.0.0 (expanded in v4.10.0)" />
 
-MangaAlpha unifies **115 Cloud**, **Server Local / SMB Mount Directories**, and **WebDAV (CloudDrive2 / OpenList / NAS)** behind a single storage abstraction layer. Regardless of which source you connect, the server enforces two foundational invariants:
+MangaAlpha unifies **115 Cloud**, **Server Local / SMB Mount Directories**, **WebDAV (CloudDrive2 / OpenList / NAS)**, and **Google Drive Direct Hybrid Sources** (all four physical sources optionally support a transparent **`Rclone Crypt`** read-only decryption layer), alongside **same-family `MangaAlpha` & `Suwayomi` remote nested virtual mount sources**. Regardless of which source you connect, the server enforces two foundational invariants:
 
-1. **Strictly Read-Only Access**: MangaAlpha never uploads, deletes, moves, or renames anything on your cloud drive or local disks, keeping source comic files 100% untouched.
-2. **Zero Implicit Unpacking**: directory scanning and bookshelf browsing read only filenames, folder hierarchy, file sizes, and modification times—never opening or downloading archive interior bytes proactively. Bytes are fetched on demand only when a reader opens pages, an admin triggers explicit maintenance, or a Kobo KePub conversion is requested.
+1. **Strictly Read-Only Access**: MangaAlpha never uploads, deletes, moves, or renames anything on your cloud drive, upstream server, or local disks, keeping source comic files 100% untouched.
+2. **Zero Implicit Unpacking & Zero Cold-Stage Page Fetching**: directory scanning and bookshelf browsing read only filenames, folder hierarchy, file sizes, and metadata snapshots—never opening archive interior bytes or fetching remote pages proactively. Bytes and remote pages are fetched on demand only when a reader opens pages, an admin triggers explicit maintenance, or a Kobo KePub conversion is requested.
 
 ## Storage Backend Comparison
 
-| Storage Backend | Provider Type | Read Method | Range Disk Cache | Key Protection Mechanisms |
+| Storage Backend | Provider Type | Read Method | Range / Page Cache | Key Protection Mechanisms |
 | --- | --- | --- | --- | --- |
-| 115 Cloud | `115` | 115 Open API `downurl` + HTTP `Range` | Enabled (chunked by `range_block_size`) | Rate limiting, `downurl` TTL cache, empty-root deletion guard, `501` if upstream lacks Range |
-| Local / SMB | `local` | Native `*os.File` `io.ReaderAt` random reads | Auto-bypassed (zero duplicate disk writes) | Reuses `DirEntry.Info()` to cut `stat` overhead, ignores junk files, empty-mount guard |
-| WebDAV | `webdav` | `PROPFIND` + HTTP `Range` streaming | Enabled (chunked by `range_block_size`) | Per-account token bucket, transient / `429` / `5xx` backoff retries, Range preserved across redirects, empty-root guard |
+| 115 Cloud | `115` | 115 Open API `downurl` + HTTP `Range` | Enabled (chunked by `range_block_size`) | Rate limiting, `downurl` TTL cache, empty-root deletion guard, `Rclone Crypt` support, `501` if upstream lacks Range |
+| Local / SMB | `local` | Native `*os.File` `io.ReaderAt` random reads | Auto-bypassed (caches ciphertext blocks when Crypt enabled) | Reuses `DirEntry.Info()` to cut `stat` overhead, ignores junk files, empty-mount guard, `Rclone Crypt` support |
+| WebDAV | `webdav` | `PROPFIND` + HTTP `Range` streaming | Enabled (chunked by `range_block_size`) | Per-account token bucket, transient / `429` / `5xx` backoff retries, Range preserved across redirects, empty-root guard, `Rclone Crypt` support |
+| Google Drive (`v4.10.0`) | `gdrive` | `rclone` `drive` `ListR` scan + `fileId` `O(1)` Range reads | Enabled (chunked by `range_block_size`) | Read-only `drive.readonly` scope, single SQLite `TokenStore` singleflight refresh, dual-channel limiter, `netguard` client, skips Google Docs, `Rclone Crypt` support |
+| Same-Family MangaAlpha Mount (`v4.10.0`) | `remote_ma` | Paginated `snapshot` incremental mirror + SSE + on-demand page proxy | Enabled (on-demand proxied pages cached in local LRU) | `can_mount` upstream user gate, zero cold-stage page fetches, `X-MA-Instance-ID` self-mount block, `X-MA-Mount-Chain <= 3` cycle guard, cross-origin redirect header stripping |
+| Suwayomi Mount (`v4.10.0`) | `suwayomi` | Single-batch GraphQL metadata + on-read `fetchChapterPages` | Enabled (on-demand proxied pages cached in local LRU) | Never calls `fetchChapterPages` during scan/poll, multi-scanlator coexistence, Bangumi serialized episode tracking, cross-origin redirect header stripping |
 
 <ThemedShot id="admin-sources" alt="Storage Sources tab in Admin Panel" caption="The Storage Sources tab centrally manages 115 Open Platform tokens, Local / SMB mount notes, and multiple WebDAV accounts." />
 
@@ -79,6 +82,28 @@ MangaAlpha allows adding multiple independent WebDAV accounts to connect differe
 - **Co-Located Android Tip**: when running both CloudDrive2 and MangaAlpha Local Server Mode on the same Android device, set both apps to **Unrestricted** battery background usage to prevent Android power management from interrupting long scans or reading sessions.
 
 <ThemedShot id="admin-webdav-create" alt="Add WebDAV Storage Account modal" caption="Clicking + Add WebDAV Account opens the configuration modal for endpoint URL, credentials, request rate limit, self-signed TLS, and connection testing before saving." />
+
+## Google Drive Direct Hybrid Source (`gdrive`, added in `v4.10.0`)
+
+Add one or more Google Drive accounts under **Admin → Storage Sources → Google Drive Accounts**, powered by a pure-Go embedded `rclone` drive backend (no external `rclone` binary, zero `rclone.conf` files, zero network calls at startup):
+
+- **Dual Onboarding Flows**: Authorize via your own Google Cloud `client_id` / `client_secret` web OAuth flow, or paste Token JSON generated by local `rclone authorize "drive"`. Strictly requests read-only `drive.readonly` scope, refreshes tokens via a single SQLite `TokenStore` with `singleflight` deduplication, and never returns plaintext credentials in API responses.
+- **Read/Write Separated Pipeline**: Scans lazily invoke `drive` `ListR` to enumerate directories in batches while skipping Google Docs native files; page reads completely skip directory-tree resolution and stream directly by persisted `fileId` (with `X-Goog-Drive-Resource-Keys` support) via `internal/netguard` and a per-account dual-channel token bucket over HTTP `Range`.
+
+## Universal `Rclone Crypt` Transparent Read-Only Decryption (added in `v4.10.0`)
+
+Any physical library (`local`, `115`, `webdav`, `gdrive`, or physical member of a Union Library) can enable transparent decryption by expanding the collapsed **Rclone Crypt Transparent Decryption** section inside the Create / Edit Library modal:
+
+- **Encoding & Password Compatibility**: Supports standard rclone `base32` as well as OpenList Crypt `base64` and `base32768` filename encodings, and accepts plaintext, `rclone obscure`, and OpenList `___Obfuscated___` passwords (with independent salt/password2 clearing).
+- **Zero Implicit Unpacking & Ciphertext-Only Cache**: Scans decrypt folder/file names solely in memory (applying Unicode `NFC` normalization to eliminate macOS `NFD` kana scraping drift), deferring `rawSize <= 32` cold-mount entries until the first real read to calibrate underlying byte length. Page reading runs `DecryptDataSeek` purely in memory above the `1 MiB` ciphertext block disk cache — **100% of cached bytes on disk remain ciphertext**. Virtual mount sources (`remote_ma` / `suwayomi`) and real-time file watching are safely guarded against incompatible `Crypt` toggles.
+
+## Remote Nested Mount Accounts: `remote_ma` & `suwayomi` (added in `v4.10.0`)
+
+Manage same-family `MangaAlpha` instances and `Suwayomi` upstream accounts under **Admin → Storage Sources → Remote Mount Accounts** (including pre-save connectivity tests and live remote library/category pickers):
+
+- **Same-Family `MangaAlpha` (`kind = mangaalpha`)**: Enter the upstream URL and credentials (`api_key`, `bearer`, or `basic`). Upstream primary admins are always allowed; regular upstream accounts require explicit per-library `can_mount` authorization in upstream **Users** settings (see [Multi-User Management & Permissions](/en/manual/admin/users)). Syncs incrementally via `/api/v1/mount/libraries/{id}/snapshot?cursor=` and SSE events, keeping downstream user reading progress independent by default (with optional debounced `push_progress`). Built-in `X-MA-Instance-ID` prevents self-mounting and `X-MA-Mount-Chain` (`<= 3` hops) blocks mount loops.
+- **`Suwayomi` (`kind = suwayomi`)**: Supports `none`, `basic`, `simple_login` (auto cookie re-login), and `bearer` (GraphQL JWT refresh) authentication, mounting either a specific `category:<id>` or `all` in-library titles. Scans and low-frequency polling issue pure metadata GraphQL queries and **never call `fetchChapterPages` proactively**; multiple scanlators coexist as `[<scanlator>] <chapterName>`; pages are fetched on demand into the local LRU cache only when a reader opens a chapter.
+- **Pinned-Origin Network Guard (`NewPinnedOriginClient`)**: Permits admin-configured LAN / NAS / Tailscale addresses (with optional self-signed TLS) while permanently blocking `169.254.0.0/16` and `fe80::/10` metadata ranges, rejecting cross-origin or downgrade redirects on control APIs, and stripping auth headers on cross-origin media redirects.
 
 ## CloudDrive2 Real-Time Change Subscription (added in `v4.5.1`)
 

@@ -1,17 +1,17 @@
 ---
 title: "存储源与联合书库"
-description: "接入本地磁盘 / SMB、115 网盘与 WebDAV（CloudDrive2 / OpenList / NAS），并通过 OverlayFS 风格分层叠加联合书库统一管理多副本与容灾回退。"
+description: "接入本地磁盘 / SMB、115 网盘、WebDAV、Google Drive（全物理源支持 Rclone Crypt 透明只读解密），以及同族 MangaAlpha / Suwayomi 远端套娃挂载书库，并通过 OverlayFS 分层联合书库统一管理多副本与容灾回退。"
 ---
 
 # 存储源与联合书库
 
-<PageMetaBar role="管理员" entry="/admin (存储源 / 书库管理)" since="v3.0+" />
+<PageMetaBar role="管理员" entry="/admin (存储源 / 书库管理)" since="v3.0+ (v4.10.0 扩展)" />
 
-MangaAlpha 支持四类书库类型（`provider_type`）：物理存储源 **`local`**（本地 / SMB）、**`115`**（115 网盘）、**`webdav`**（WebDAV），以及逻辑合并书库 **`union`**（分层叠加联合库）。所有存储源均严格保持**只读访问**，严守零隐式拆包原则。
+MangaAlpha 支持三类共七种书库类型（`provider_type`）：四类物理存储源 **`local`**（本地 / SMB）、**`115`**（115 网盘）、**`webdav`**（WebDAV）与 **`gdrive`**（Google Drive，四类物理源均可选叠加 **`Rclone Crypt` 透明只读解密层**）；两类远端虚拟套娃挂载源 **`remote_ma`**（同族 MangaAlpha 实例）与 **`suwayomi`**（Suwayomi GraphQL 分类）；以及逻辑合并书库 **`union`**（分层叠加联合库，支持物理源与远端挂载源自由混编）。所有存储源均严格保持**只读访问**，严守零隐式拆包与冷阶段零拉页原则。
 
 ---
 
-## 一、三类物理存储源接入
+## 一、四类物理存储源接入与 `Rclone Crypt` 透明解密
 
 ### 1. 本地磁盘与 SMB 挂载目录（`local`）
 
@@ -52,7 +52,33 @@ MangaAlpha 支持四类书库类型（`provider_type`）：物理存储源 **`lo
 - **双通道令牌桶限速**：同一 WebDAV 账号的限速配置同时约束目录遍历（`PROPFIND`）与按需读页（`FetchRange`），挂载云盘时平稳防风控。
 - **瞬断与空根目录保护**：内置瞬断及 `429` / `5xx` 有限退避重试、重定向保留 `Range` 头并对跨主机跳转脱敏、文件大小为 `0` 时的校准，以及空根目录防清空保护；可选启用自签 TLS 证书兼容。
 
-### 4. 目录组织规范：标准连载 vs 单篇（One-shot）
+### 4. Google Drive 直连混合源（`gdrive`，`v4.10.0` 新增）
+
+支持在「管理后台 → 存储源」通过两种方式接入 Google Drive（均采用最小只读权限 `drive.readonly`，零 `rclone.conf` 外部文件、启动零联网）：
+
+1. **自建 Google Cloud OAuth 网页授权**：填写自有 `client_id` / `client_secret` 后在后台一键完成网页授权；
+2. **直接粘贴 `rclone authorize "drive"` Token JSON**：复用本地 `rclone` 授权产出的 Token JSON，凭据经单一 SQLite `TokenStore` 单飞刷新，管理接口永不回传明文。
+
+**读写分离与零拆包特性**：
+- **扫库 `ListR` 批量列目录**：扫库时按需懒加载纯 Go `rclone` `drive` `ListR` 遍历目录，自动跳过 Google 在线文档并具备空根目录防删空保护；
+- **翻页 `fileId` `O(1)` 直读**：阅读阶段完全绕开目录树寻址，直接凭持久化 `fileId`（支持 `X-Goog-Drive-Resource-Keys`）经 `netguard` 安全客户端与账号双通道令牌桶执行 HTTP `Range` 分块流式直读。
+
+### 5. 全物理源通用 `Rclone Crypt` 透明只读解密（`v4.10.0` 新增）
+
+在新建或编辑任意物理书库（`local` / `115` / `webdav` / `gdrive` 及联合库物理子库）时，可展开默认折叠的 **「Rclone Crypt 透明解密」** 开关，无需外挂 FUSE 或解密代理即可直接阅读加密归档库：
+
+- **编码与密码全兼容**：原生支持原版 rclone `base32` 以及 OpenList Crypt `base64` / `base32768` 文件名编码，自动识别明文密码、`rclone obscure` 与 OpenList `___Obfuscated___` 混淆密码；
+- **扫库零字节解密与零明文落盘**：扫库仅在内存中解密目录/文件名并做 Unicode `NFC` 归一化（解决 macOS `NFD` 浊音假名刮削偏差），对冷挂载上报 `rawSize <= 32` 的条目延迟至首次冷读时先校准底层大小再换算明文大小；翻页时在 `1 MiB` 密文块缓存之上纯内存流式解密（`DecryptDataSeek`），**本地缓存盘 100% 仅存密文，零明文泄露**。加密与未加密物理库可自由混编进同一联合书库。
+
+### 6. 远端套娃挂载书库：`remote_ma` 与 `suwayomi`（`v4.10.0` 新增）
+
+无需重复下载原文件，可在「管理后台 → 存储源 → 远端挂载账号」接入两类虚拟书库源：
+
+- **同族 `MangaAlpha` 挂载（`remote_ma`）**：通过 `X-API-Key` / Bearer / Basic 挂载另一台 MangaAlpha 实例的指定书库（上游主管理员默认允许，普通子账号须上游管理员显式开启该库 `can_mount` 授权）；通过分页增量快照（`/api/v1/mount/libraries/{id}/snapshot?cursor=`）与 SSE 实时事件镜像上游已刮削完备的目录与元数据（默认跳过下游重复刮削），下游翻页按需代理并写入本地 LRU 缓存，默认各账号独立维护阅读进度（亦可在账号上按需开启 `push_progress` 防抖回传）；内置 `X-MA-Instance-ID` 禁止自挂载与 `X-MA-Mount-Chain`（`<= 3` 跳）防环路阻断。
+- **`Suwayomi` GraphQL 分类挂载（`suwayomi`）**：支持 `none` / `basic` / `simple_login` / `bearer` 鉴权，按 `category:<id>` 或 `all` 单次 GraphQL 批量拉取在库漫画与章节元数据（**扫库与轮询阶段绝不调用 `fetchChapterPages`**，防触发上游图源封 IP）；同一话多汉化组自动以 `[<scanlator>] <chapterName>` 无损共存；仅在读者真正打开某话时按需拉取页列表与页图；Bangumi 追踪器自动识别 Suwayomi 裸数字章节为连载「话」（`ep`）而非单行本「卷」。
+- **安全与边界约束**：远端挂载账号统一经 `netguard` 源站锚定客户端通信（允许管理员显式配置私网 NAS/Tailscale 地址，但永久封死 `169.254.0.0/16` 与 `fe80::/10` 元数据段且跨源重定向自动剥离认证头）；虚拟源不可叠加 `Rclone Crypt`、实时目录监听、单篇重组或物理重复文件扫描，但**支持直接编入联合书库与本地/网盘源混合容灾**。
+
+### 7. 目录组织规范：标准连载 vs 单篇（One-shot）
 
 建议按「一部多卷连载对应一个独立子目录」组织主书库，并通过专用 `_oneshots` 子目录或整库单篇模式（`oneShot`）管理独立短篇与画集：
 
@@ -70,7 +96,7 @@ MangaAlpha 支持四类书库类型（`provider_type`）：物理存储源 **`lo
 
 ## 二、OverlayFS 风格分层叠加联合库（`union`）
 
-当同一套漫画分散存放在多个来源（例如：本地 SSD / NAS 存高清无修，115 或 WebDAV 存全量连载或备份）时，可创建一个 **联合书库（`union`）** 将多个物理子库按优先级叠合为单一逻辑书库。
+当同一套漫画分散存放在多个来源（例如：本地 SSD / NAS 存高清无修，115、WebDAV、Google Drive 或远端套娃挂载源 `remote_ma` / `suwayomi` 存全量连载或备份，含加密与未加密物理库）时，可创建一个 **联合书库（`union`）** 将多个成员子库按优先级叠合为单一逻辑书库。
 
 <ThemedDiagram
   id="union-overlay"

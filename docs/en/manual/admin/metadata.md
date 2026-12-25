@@ -35,8 +35,15 @@ Beyond built-in Bangumi, MangaAlpha subscribes to open metadata marketplaces adh
 - **Supported Source Kinds (`kind`)**:
   - `bangumi_archive`: Bangumi offline archive snapshots;
   - `offline_sqlite`: offline metadata databases supporting `mangaalpha_meta_v1`, `mangaalpha_meta_v2`, `komga_sqlite_v1`, and four-table `gallery_v1` schemas;
-  - `tag_dictionary`: tag translation dictionaries (`tag_translation_text_v1`, supporting Chinese-only `zh`, bilingual `bilingual`, and original `raw` display modes);
+  - `tag_dictionary`: tag translation dictionaries (`tag_translation_text_v1`, supporting Chinese-only `zh`, bilingual `bilingual`, and original `raw` display modes; since `v4.10.0` also powers `EhTagTranslation` Japanese artist/group name translation for external gallery sources);
   - `mapping_pack`: community redacted mapping packs (`mangaalpha_mapping_v1`).
+
+### `EhTagTranslation` Japanese Artist/Group Translation & 3-Gate Bangumi-Safe Refresh (added in `v4.10.0`)
+
+For romaji `artist:` and `group:` tags parsed from external gallery sources such as `gallery_v1`, MangaAlpha provides three-tier name resolution and an in-place background refresh workflow:
+
+1. **Three-Tier Safe Fallback**: First looks up `artist` / `group` entries in the active `TagDictionary` (automatically stripping Markdown links and HTML tags) to resolve native Japanese names; if no dictionary is installed or the entry is absent, falls back to parsing `[Group (Japanese Artist)]` headers from `title_jpn` (skipping event tags like `(C104)` and edition tags like `[DL版]` / `[Digital]`); finally preserves the original romaji so authors are never cleared.
+2. **Three-Gate Bangumi-Safe In-Place Refresh**: Triggering an author/group translation refresh for an external source in the Admin Console (`POST /metadata/sources/{sourceID}/refresh-authors`, updating both `series_metadata.authors_json` and `series_authors` in chunked short transactions) enforces three hard isolation gates at both SQL and transaction layers — **never touching Bangumi-matched series (`COALESCE(bgm_subject_id, 0) > 0`), higher-priority sources, or manually bound/locked author entries (`authors_lock = 1` or `match_origin = 'manual'`)**.
 
 See [Metadata Repository & Mapping Specification](/en/reference/metadata-spec) for complete schema definitions.
 
