@@ -9,9 +9,10 @@ description: Official universal MangaAlpha KOReader plugin (mangaalpha.koplugin)
 
 **`mangaalpha.koplugin`** is the official, independently maintained pure Lua plugin for **KOReader** (released separately under **AGPL-3.0**). It brings MangaAlpha's zero-animation, pure black-and-white E-Ink bookshelf and full-screen streaming manga reader to **Kindle, Kobo, PocketBook, and Android E-Ink** devices capable of running KOReader. The latest **`v0.3.0`** release adds zero-host-pollution **instant Chinese / English UI switching**, full alignment with `v4.10.0` `pipeline_rev=2` 4-dimension server-side compute offload (scale-adaptive anti-moiré, `Atkinson` 16-level dithering, soft/hard dithering mutual exclusion, and automatic anti-blur fallback for older servers), and unified shared settings layout matching the Android native E-Ink app — while remaining 100% plug-and-play with `v4.8.0+` servers.
 
-::: tip Downloads & Repository
-- **Permanent Latest Zip URL**: [`mangaalpha.koplugin.zip`](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip)
-- **All Releases & `SHA256SUMS`**: [mangaalpha/mangaalpha.koplugin Releases](https://github.com/mangaalpha/mangaalpha.koplugin/releases)
+::: tip Downloads & Repository (Official Accelerated Direct Link + GitHub Releases Fallback)
+- **Official Accelerated Direct Link (Proxy-Free Worldwide & Mainland China)**: [`mangaalpha.koplugin.zip`](https://dl.malpha.cc/koplugin/latest/mangaalpha.koplugin.zip) (latest metadata pointer: [`latest.json`](https://dl.malpha.cc/koplugin/latest.json))
+- **GitHub Releases Official Fallback**: [`mangaalpha.koplugin.zip`](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip) · [All Releases](https://github.com/mangaalpha/mangaalpha.koplugin/releases)
+- **Checksums & `Ed25519` Offline Signature**: [`SHA256SUMS`](https://dl.malpha.cc/koplugin/latest/SHA256SUMS) + [`SHA256SUMS.sig`](https://dl.malpha.cc/koplugin/latest/SHA256SUMS.sig) (bound to `mangaalpha/mangaalpha.koplugin` and exact release `tag` to prevent cross-repo or cross-version downgrade replay)
 - **Open-Source Repository (AGPL-3.0)**: [github.com/mangaalpha/mangaalpha.koplugin](https://github.com/mangaalpha/mangaalpha.koplugin)
 :::
 
@@ -35,7 +36,7 @@ The plugin adapts its layout automatically by physical screen diagonal, probed s
 
 ### Step 1: Download and Extract the Plugin
 
-Download [`mangaalpha.koplugin.zip`](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip) (optionally verify `SHA256SUMS`), extract it, and copy the entire **`mangaalpha.koplugin/`** directory into your device's KOReader plugins folder:
+Download [`mangaalpha.koplugin.zip`](https://dl.malpha.cc/koplugin/latest/mangaalpha.koplugin.zip) via the official accelerated direct mirror (or fall back to [GitHub Releases](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip); optionally verify against [`SHA256SUMS`](https://dl.malpha.cc/koplugin/latest/SHA256SUMS) and its `Ed25519` detached signature [`SHA256SUMS.sig`](https://dl.malpha.cc/koplugin/latest/SHA256SUMS.sig)), extract it, and copy the entire **`mangaalpha.koplugin/`** directory into your device's KOReader plugins folder:
 
 | Platform | KOReader Plugins Directory |
 | --- | --- |

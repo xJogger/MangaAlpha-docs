@@ -9,9 +9,18 @@ description: "在 Windows、Linux、macOS、Docker 或源码环境部署 MangaAl
 
 MangaAlpha 为纯 Go（`CGO_ENABLED=0`）单文件产物，无任何外部数据库或系统运行时依赖。你可以根据运行环境选择以下四种部署方式之一。
 
+::: tip 官方加速直链（`dl.malpha.cc`）+ GitHub Releases 双源下载与 `Ed25519` 离线验签
+- **双渠道下载**：所有官方安装包均提供 **官方加速直链**（`dl.malpha.cc`，国内与全球免代理直连）与 **GitHub Releases 官方源兜底**，可按网络环境任选其一；最新版本元数据可查询 [`https://dl.malpha.cc/releases/latest.json`](https://dl.malpha.cc/releases/latest.json)。
+- **离线 `Ed25519` 验签与校验**：版本目录同址提供 [`SHA256SUMS`](https://dl.malpha.cc/releases/latest/SHA256SUMS) 与 `Ed25519` 离线签名 [`SHA256SUMS.sig`](https://dl.malpha.cc/releases/latest/SHA256SUMS.sig)（`v4.10.0+` 起随发布产物提供，绑定仓库与精确版本号防止跨版本降级重放），下载后可离线核对完整性。
+- **托管范围声明**：`dl.malpha.cc` **仅托管 MangaAlpha 官方自有服务端包、双签名 Android APK 与官方 KOReader 插件**（严格文件白名单，单文件 `<= 160 MiB`），绝不包含任何第三方大型离线标签数据库或社区归档包。
+:::
+
 ## 方式一：Windows 下载即用
 
-1. 前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.9.0) 下载 `mangaalpha_v4.9.0_windows_amd64.zip` 并解压到独立目录（例如磁盘空间充足的非系统盘文件夹）。
+1. 下载 Windows 桌面便携包（`x86_64`）并解压到独立目录（例如磁盘空间充足的非系统盘文件夹）：
+   - **官方加速直链（免代理直连）**：按版本号下载 `https://dl.malpha.cc/releases/v4.10.0/mangaalpha_v4.10.0_windows_amd64.zip`（或按 [`latest.json`](https://dl.malpha.cc/releases/latest.json) 指向的 `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_windows_amd64.zip`）
+   - **GitHub Releases 官方源兜底**：前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest)（当前已发布版本如 [v4.9.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.9.0)）下载 `mangaalpha_v<X.Y.Z>_windows_amd64.zip`
+   - **完整性校验**：同目录提供 `SHA256SUMS` 与 `SHA256SUMS.sig`（`Ed25519` 离线签名），可用 `certutil -hashfile <压缩包> SHA256` 比对摘要或使用官方 `releasesign verify` 离线验签。
 2. 双击运行 **`mangaalpha.exe`**：
    - 程序以无控制台窗口模式启动并常驻系统托盘，默认自动在浏览器打开 `http://127.0.0.1:25600/` 引导首次管理员设置。
    - 单击托盘小鱼图标可随时打开网页书架；右键托盘菜单可快捷进入管理后台、打开数据目录、查看运行日志（`mangaalpha.log`）或安全退出服务。
@@ -29,7 +38,10 @@ MangaAlpha 为纯 Go（`CGO_ENABLED=0`）单文件产物，无任何外部数据
 
 ## 方式二：Linux / macOS 单二进制运行
 
-1. 从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.9.0) 下载对应系统与架构的 `mangaalpha_v4.9.0_<os>_<arch>` 压缩包并解压得到 `mangaalpha`。
+1. 下载对应系统与架构的单二进制压缩包（支持 `linux` / `darwin` × `amd64` / `arm64`）并解压得到 `mangaalpha`：
+   - **官方加速直链（免代理直连）**：`https://dl.malpha.cc/releases/v4.10.0/mangaalpha_v4.10.0_<os>_<arch>.tar.gz`（亦可从 `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz` 获取最新版本，最新版本号见 [`latest.json`](https://dl.malpha.cc/releases/latest.json)）
+   - **GitHub Releases 官方源兜底**：前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest)（当前已发布版本如 [v4.9.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.9.0)）下载对应 `mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz`
+   - **完整性校验**：同目录下载 `SHA256SUMS` 与 `SHA256SUMS.sig`（`Ed25519` 离线签名），可执行 `sha256sum -c --ignore-missing SHA256SUMS` 校验文件摘要，或通过官方 `releasesign verify` 完成离线公钥验签。
 2. 赋予执行权限并启动：
 
 ```bash

@@ -9,9 +9,10 @@ description: 官方通用 MangaAlpha KOReader 插件（mangaalpha.koplugin）v0.
 
 **`mangaalpha.koplugin`** 是 MangaAlpha 官方独立维护的通用 **KOReader** 纯 Lua 插件（基于 **AGPL-3.0** 协议独立发布），将 MangaAlpha 零动画纯黑白墨水屏书架与全屏流式漫画阅读体验带到 **Kindle / Kobo / PocketBook / Android 墨水屏** 等全部可运行 KOReader 的设备上。最新 **`v0.3.0`** 带来纯插件零宿主污染的 **中文 / English 实时切换**、全面对齐 `v4.10.0` `pipeline_rev=2` 的四维服务端算力卸载控制（支持倍率自适应抗摩尔纹、`Atkinson` 16 阶抖动、软硬抖动互斥及旧服自动防糊兼容）与 Android 原生电纸书共同项 UI 排布，同时保持对 `v4.8.0+` 服务端开箱即用。
 
-::: tip 下载与仓库直达
-- **永久固定最新包直链**：[`mangaalpha.koplugin.zip`](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip)
-- **全部历史版本与 `SHA256SUMS`**：[mangaalpha/mangaalpha.koplugin Releases](https://github.com/mangaalpha/mangaalpha.koplugin/releases)
+::: tip 下载与仓库直达（官方加速直链 + GitHub Releases 双源）
+- **官方加速直链（国内/全球免代理直连）**：[`mangaalpha.koplugin.zip`](https://dl.malpha.cc/koplugin/latest/mangaalpha.koplugin.zip)（最新版本指针：[`latest.json`](https://dl.malpha.cc/koplugin/latest.json)）
+- **GitHub Releases 官方源兜底**：[`mangaalpha.koplugin.zip`](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip) · [全部历史版本 Releases](https://github.com/mangaalpha/mangaalpha.koplugin/releases)
+- **校验清单与 `Ed25519` 离线签名**：[`SHA256SUMS`](https://dl.malpha.cc/koplugin/latest/SHA256SUMS) + [`SHA256SUMS.sig`](https://dl.malpha.cc/koplugin/latest/SHA256SUMS.sig)（绑定 `mangaalpha/mangaalpha.koplugin` 与目标版本 `tag`，支持离线验签与防降级重放校验）
 - **开源仓库（AGPL-3.0）**：[github.com/mangaalpha/mangaalpha.koplugin](https://github.com/mangaalpha/mangaalpha.koplugin)
 :::
 
@@ -35,7 +36,7 @@ description: 官方通用 MangaAlpha KOReader 插件（mangaalpha.koplugin）v0.
 
 ### 第一步：下载并解压插件包
 
-下载 [`mangaalpha.koplugin.zip`](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip)（可选核对 `SHA256SUMS`），将解压得到的 **`mangaalpha.koplugin/`** 整个文件夹拷入设备的 KOReader 插件目录：
+优先通过官方加速直链下载 [`mangaalpha.koplugin.zip`](https://dl.malpha.cc/koplugin/latest/mangaalpha.koplugin.zip)（或使用 [GitHub Releases 官方源](https://github.com/mangaalpha/mangaalpha.koplugin/releases/latest/download/mangaalpha.koplugin.zip) 兜底，建议核对同目录 [`SHA256SUMS`](https://dl.malpha.cc/koplugin/latest/SHA256SUMS) 与 `Ed25519` 离线签名 [`SHA256SUMS.sig`](https://dl.malpha.cc/koplugin/latest/SHA256SUMS.sig)），将解压得到的 **`mangaalpha.koplugin/`** 整个文件夹拷入设备的 KOReader 插件目录：
 
 | 设备平台 | KOReader 插件目录路径 |
 | --- | --- |

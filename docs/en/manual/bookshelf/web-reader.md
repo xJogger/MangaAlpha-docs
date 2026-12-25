@@ -7,7 +7,7 @@ description: "Deep dive into the MangaAlpha built-in web reader (/reader, based 
 
 <PageMetaBar role="All signed-in users" entry="/reader/*" since="v2.0+ (enhanced in v4.7.1)" />
 
-MangaAlpha includes an integrated web reader (`/reader/*`) adapted from upstream [Suwayomi-WebUI](https://github.com/Suwayomi/Suwayomi-WebUI) (`MPL-2.0`, pinned to `r3592`) for a pure REST host architecture (no GraphQL or WebSocket) and bundled on the same origin. Entry data is prefetched in parallel at launch to minimize cold-open latency.
+MangaAlpha includes an integrated bilingual (Chinese / English, defaulting to Simplified Chinese) web reader (`/reader/*`) adapted from upstream [Suwayomi-WebUI](https://github.com/Suwayomi/Suwayomi-WebUI) (`MPL-2.0`, pinned to `r3592`) for a pure REST host architecture (no GraphQL or WebSocket) and bundled on the same origin. Entry data is prefetched in parallel at launch to minimize cold-open latency.
 
 Since `v4.7.1`, with unified 13-character uppercase Komga-style TSID short IDs across the entire system, the web reader address bar directly preserves canonical 47-character permalinks (`/reader/series/<shortID>/book/<shortID>`), eliminating ephemeral ID mappings so page reloads and cross-device direct links work seamlessly. Visiting legacy long-ID bookmarks automatically returns a `307` redirect to the corresponding short-ID route.
 
@@ -22,6 +22,7 @@ The reader ships with an eye-friendly **pure black canvas** out of the box (with
 | **Paging / Reading Direction** | Right-to-left double-page spread (wide spreads automatically display solo) | Single-page fit | Supports single page, double-page spread, vertical paged, continuous webtoon, and seamless cross-volume reading |
 | **Auto-Crop White / Black Margins** | Off by default (preserves original print aspect ratio) | On by default (full-bleed immersive reading) | Toggle globally or override per series at any time |
 | **Theme Following** | Follows bookshelf light / dark theme live | Follows bookshelf light / dark theme live | Settings page and tab favicon stay in sync; fullscreen toggle sits inside the reader settings modal |
+| **Interface Language** | Follows bookshelf `语言 / Language` live (defaults to Simplified Chinese) | Follows bookshelf `语言 / Language` live (defaults to Simplified Chinese) | Shares `fk115_ui_lang`, driving both upstream reader UI and all host extension panels |
 | **Double-Page Offset** | Off by default | — | Toggleable globally and per series to align cover / title-page spreads |
 
 <ThemedShot id="showcase-reader" alt="Desktop RTL double-page spread vs. mobile client-side auto margin cropping" caption="Side-by-side comparison of desktop RTL double-page spreads and mobile client-side auto whitespace cropping: desktop preserves tankobon margins while mobile trims borders for full-screen immersion." />
@@ -35,6 +36,12 @@ The reader ships with an eye-friendly **pure black canvas** out of the box (with
 Reading direction strictly follows the three-tier priority chain **`Per-Series Manual Override > Explicit Server Metadata Direction > Global Default / Auto-Webtoon Detection`**:
 - Server-side series metadata supports 5 semantic values: `""` (unset, follows reader default), `RIGHT_TO_LEFT`, `LEFT_TO_RIGHT`, `VERTICAL`, and `WEBTOON`;
 - When no explicit direction is set, auto-webtoon detection analyzes page aspect ratios and automatically switches long vertical strips into continuous webtoon scrolling.
+
+### Interface Language Sync (`语言 / Language`)
+
+Starting in `v4.10.0`, the built-in web reader directly follows the web bookshelf's **`语言 / Language`** setting (sharing `localStorage` key `fk115_ui_lang` directly without resetting or mutating the bookshelf preference):
+- **Full Upstream & Host Extension Coverage**: upstream Suwayomi reader components automatically load the matching `zh-Hans` or `en` catalog, while all MangaAlpha host overlays — including Manga Filter / Anti-Moiré panels, Smart Bubble Magnifier and Local Magnifier controls, the Low-Bandwidth toggle, the Encrypted Archive password dialog, and streaming load-status indicators — switch seamlessly in lockstep;
+- **Instant Cross-Tab Sync**: after toggling the language in the bookshelf top bar or `/account`, opening `/reader/*` or returning to an already-open reader tab automatically updates the interface and tab title (e.g., `Reader · MangaAlpha`) with zero extra configuration.
 
 <ThemedShot id="web-reader-webtoon" alt="Continuous vertical webtoon in the desktop web reader" caption="Desktop continuous webtoon mode: automatically engages seamless vertical scrolling based on series classification or vertical page aspect ratio." />
 

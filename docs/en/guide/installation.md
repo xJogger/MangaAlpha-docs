@@ -9,9 +9,18 @@ description: "Deploy MangaAlpha v4.9.0 on Windows, Linux, macOS, Docker, or from
 
 MangaAlpha is a pure Go (`CGO_ENABLED=0`) single-binary release with no external database or runtime dependencies. Choose one of the four deployment methods below based on your environment.
 
+::: tip Official Accelerated Direct Mirror (`dl.malpha.cc`) + GitHub Releases Dual Links & `Ed25519` Offline Verification
+- **Dual Download Channels**: Every official release provides both an **Official Accelerated Direct Link** (`dl.malpha.cc`, direct proxy-free access worldwide and in mainland China) and a **GitHub Releases official origin fallback**. Check [`https://dl.malpha.cc/releases/latest.json`](https://dl.malpha.cc/releases/latest.json) for the latest release pointer.
+- **Offline `Ed25519` Signature & Checksums**: Each release folder ships [`SHA256SUMS`](https://dl.malpha.cc/releases/latest/SHA256SUMS) alongside a detached `Ed25519` signature [`SHA256SUMS.sig`](https://dl.malpha.cc/releases/latest/SHA256SUMS.sig) (published starting in `v4.10.0+`, binding the repository and exact version tag to prevent cross-version downgrade replay) for offline verification.
+- **Hosting Scope**: `dl.malpha.cc` hosts **only MangaAlpha's own official server archives, signed Android APKs, and the official KOReader plugin** (strict asset allowlist, single file `<= 160 MiB`), and never mirrors third-party large offline tag databases or external archive dumps.
+:::
+
 ## Method 1: Windows Ready-to-Run
 
-1. Download `mangaalpha_v4.9.0_windows_amd64.zip` from [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.9.0) and extract it to a dedicated folder (for example, a folder on a non-system drive with plenty of free space).
+1. Download the portable Windows (`x86_64`) archive and extract it to a dedicated folder (for example, a folder on a non-system drive with plenty of free space):
+   - **Official Accelerated Direct Link (Proxy-Free)**: `https://dl.malpha.cc/releases/v4.10.0/mangaalpha_v4.10.0_windows_amd64.zip` (or the latest release path `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_windows_amd64.zip` per [`latest.json`](https://dl.malpha.cc/releases/latest.json))
+   - **GitHub Releases Official Fallback**: download `mangaalpha_v<X.Y.Z>_windows_amd64.zip` from [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) (e.g., current stable [v4.9.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.9.0))
+   - **Integrity Verification**: download `SHA256SUMS` and `SHA256SUMS.sig` (`Ed25519` offline signature) from the same directory, then verify via `certutil -hashfile <archive> SHA256` or offline with `releasesign verify`.
 2. Double-click **`mangaalpha.exe`**:
    - The app starts windowless in the system tray and automatically opens `http://127.0.0.1:25600/` in your default browser to guide you through initial administrator setup.
    - Left-click the tray fish icon at any time to open the web bookshelf; right-click the tray menu for quick access to the admin panel, data directory, runtime log (`mangaalpha.log`), or clean shutdown.
@@ -29,7 +38,10 @@ To migrate legacy C: drive data to a portable directory, see [Upgrade & Data Dir
 
 ## Method 2: Linux / macOS Single Binary
 
-1. Download the `mangaalpha_v4.9.0_<os>_<arch>` archive matching your OS and architecture from [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.9.0), then extract the `mangaalpha` binary.
+1. Download the single-binary archive matching your OS and architecture (`linux` / `darwin` × `amd64` / `arm64`), then extract the `mangaalpha` binary:
+   - **Official Accelerated Direct Link (Proxy-Free)**: `https://dl.malpha.cc/releases/v4.10.0/mangaalpha_v4.10.0_<os>_<arch>.tar.gz` (or the latest release at `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz`; see [`latest.json`](https://dl.malpha.cc/releases/latest.json))
+   - **GitHub Releases Official Fallback**: download `mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz` from [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) (e.g., current stable [v4.9.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.9.0))
+   - **Integrity Verification**: fetch `SHA256SUMS` and `SHA256SUMS.sig` (`Ed25519` offline signature) from the same directory, then check with `sha256sum -c --ignore-missing SHA256SUMS` or verify offline via `releasesign verify`.
 2. Mark it executable and start the server:
 
 ```bash

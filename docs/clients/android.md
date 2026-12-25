@@ -11,7 +11,10 @@ MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个�
 
 - **标准版（`mangaalpha-arm64.apk`，`io.github.xjogger.mangaalpha`）**：面向 **Android 8.0+（`minSdk 26`）ARM64** 手机与平板（`v4.9.0` 正式版 `versionCode=4090099`）。全新安装默认直入远端连接网页书架（手机端内置底部固定 5-Tab 导航）+ 原生阅读器（含零 AI 普通局部放大镜、三档放大模式与顶栏固定页面操作入口），支持 24 小时非计费网络后台无感更新检查，可在「手机端设置」随时切换至**本机内嵌服务模式**或**电纸书模式**；旧版服务器模式原地覆盖升级自动保留原运行模式。
 - **独立墨水屏专版（`mangaalpha-eink.apk`，`io.github.xjogger.mangaalpha.eink`）**：面向开放式 Android 墨水屏设备，向下兼容 **Android 6.0+（`minSdk 23`）** 及 **`arm64-v8a` + `armeabi-v7a` 双架构**（`v4.9.0` 正式版 `versionCode=4090099`）。**物理级零 WebView、零内嵌 Go 服务、零 AI 模型体积负担**，全套书架、详情与设置采用纯黑白（`#000000`/`#FFFFFF`）无动画分页原生界面（`v4.9.0` 新增与漫画反色独立解耦的纯黑白黑夜模式与可选 `eink_offload_v1` 服务端实时算力卸载）与高对比纯黑白图标，内置 Google `GTS Root R1/R4` 与 Let's Encrypt `ISRG Root X1/X2` 根证书及按源 TOFU 自签证书钉扎、VeraDroid 硬件全刷、免 ADB 硬件水波纹探测、纯黑白异形气泡贴纸及 24 小时自动检查独立自更新。
-- **获取安装包与覆盖升级**：从 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) 按需下载对应正式签名包；同风味、同签名且 `versionCode` 更高的 APK 可直接覆盖升级并保留全部数据与设置（卸载会清除应用内部数据）。正式包均校验 `16 KB` ELF 页对齐。
+- **获取安装包与覆盖升级（官方加速直链 + GitHub Releases 双源）**：同风味、同签名且 `versionCode` 更高的 APK 可直接覆盖升级并保留全部数据与设置（卸载会清除应用内部数据）；正式包均校验 `16 KB` ELF 页对齐：
+  - **标准版（`mangaalpha-arm64.apk`）**：[官方加速直链（免代理直连）](https://dl.malpha.cc/releases/latest/mangaalpha-arm64.apk) · [GitHub Releases 官方源兜底](https://github.com/xJogger/MangaAlpha/releases/latest)
+  - **独立墨水屏专版（`mangaalpha-eink.apk`）**：[官方加速直链（免代理直连）](https://dl.malpha.cc/releases/latest/mangaalpha-eink.apk) · [GitHub Releases 官方源兜底](https://github.com/xJogger/MangaAlpha/releases/latest)
+  - **校验清单与离线 `Ed25519` 签名**：[`SHA256SUMS`](https://dl.malpha.cc/releases/latest/SHA256SUMS) 与 [`SHA256SUMS.sig`](https://dl.malpha.cc/releases/latest/SHA256SUMS.sig)（`v4.10.0+` 起提供，绑定仓库与精确版本号防止跨版本降级重放）
 
 ## 运行架构与模式切换（v4.3.0 精简）
 
@@ -79,12 +82,20 @@ MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个�
 - **硬件反射 EPD 全刷、掌阅水波纹与免 ADB 硬件探测（v4.1.0+）**：`EinkRefreshHelper` 在运行时通过反射探测并调用设备硬件全刷接口（覆盖 Onyx `EpdController` / `ViewUpdateHelper`、Rockchip `requestEpdMode`、NTX 及通用 `EinkManager` 等）；若硬件接口不可用或调用失败，自动回退为 **`250ms` 白黑双闪**（`125ms` 纯白 + `125ms` 纯黑）软件消残影；默认每 `5` 次翻页全刷一次（可在设置中自定义 `1–10` 页）。具备 `EPDCDevice` 的掌阅 iReader SmartOS 4+ 设备支持全局 `水波纹翻页`（`关闭 / 慢 / 标准 / 快`，默认 `标准` 档位，`v4.1.0` 补发刷新提级指令修复关闭全刷后约 15 页退化问题）。电纸书模式同时内置一键只读「记录基线 / 探测并上报墨水屏硬件信息」（零隐私白名单采集），上报后随服务端诊断日志一并导出，便于无真机场景下适配更多墨水屏机型。
 - **实体键翻页与条漫 `85%` 步进**：支持 `PageUp` / `PageDown`、方向键与音量键翻页（电纸书模式下默认启用音量键翻页并支持上下反转，原生电纸书书架同样支持实体键翻页）；条漫模式下禁用平滑滚动与滑动惯性，上滑/下滑手势与点击翻页热区统一按 **`85%` 视口高度**步进（接近切卷过渡页时精确补齐剩余距离），消除拖动残影。
 
+## 界面语言切换（`语言 / Language`）
+
+自 `v4.10.0` 起，双风味客户端原生支持 **简体中文**（默认）与 **English** 两档显式界面语言切换（采用母语自命名并持久化于应用内部 `SharedPreferences`），无需重启系统或修改手机系统语言：
+
+- **标准版（`mangaalpha-arm64.apk`）**：在「手机端设置」顶部第一张卡片提供 **`语言 / Language`** 切换按钮（`简体中文` / `English`），切换后不仅立即重绘原生设置页，还与内嵌 WebView 书架（`fk115_ui_lang`）以及本机内嵌服务常驻通知栏（`ReaderService`）**双向实时零延迟同步**——无论在网页顶栏还是手机端设置中切换，两端始终保持一致。
+- **原生电纸书书架（独立墨水屏专版 & 标准版电纸书模式）**：底部 5 主标签切为精简短词 **`Home | Library | Saved | Lists | History`**（设置顶栏 5 子页为 **`Account | Display | Offload | Device | Update`**）；在 **设置 → `显示 / Display`** 页内置 **`语言 / Language`** 切换行，全界面经纯 Kotlin `CompositionLocal` 零闪烁瞬时刷新，不依赖 WebView、绝不污染系统全局 `Locale`，并在 `1.30x` 超大字号窄屏下通过零溢出与自适应分页门禁验证。
+
 ## 手机端设置、应用内更新与脱敏诊断
 
 - **多入口直达「手机端设置」**：应用内的 `/account`、`/admin`、`/login`、`/setup` 顶栏、原生电纸书设置页、断连状态页以及桌面长按应用图标快捷方式均可打开「手机端设置」；本机模式下还可通过常驻通知进入（MIUI / HyperOS 等系统下拉或长按折叠通知即可展开设置与停止按钮）。
-- **应用内更新与蜂窝流量二次确认**：
-  - 两种运行架构均可在「手机端设置」检查 GitHub Releases、查看更新说明与下载进度（远端模式由原生层请求，本机模式可复用内嵌服务的更新检测与元数据代理）。
-  - 移动蜂窝计量网络下自动跳过非手动后台更新检查；用户手动点击下载更新 APK 前弹出流量确认框；下载完成后强制校验 **`SHA256SUMS`**，自 `v4.1.0` 起优先经标准 `ACTION_VIEW` + `FileProvider` 兼容系统已设定的 **Shizuku / 第三方安装器**（如 InstallerX；未设默认时提供应用内选择框绕过国产 ROM 截胡，异常静默回退内置系统 `PackageInstaller`）。
+- **应用内更新、`dl.malpha.cc` 自动验签回退与蜂窝流量二次确认**：
+  - 两种运行架构均可在「手机端设置」（或独立墨水屏专版「设置 → 更新」）检查新版本、查看更新说明与下载进度（远端模式由原生层请求，本机模式可复用内嵌服务的更新检测与元数据代理）；仅版本发现阶段在 GitHub 不可达时回退 `https://malpha.cc/releases/latest.json`，**裸 `malpha.cc` 永不提供任何二进制 APK 或校验文件下载**。
+  - **自动镜像回退与强制 `Ed25519` 离线验签（`v4.10.0+`）**：安装包下载优先请求 GitHub Releases；当国内直连超时、连接重置、TLS 阻断或返回 `403`/`429`/`5xx` 时，自动回退至 `https://dl.malpha.cc/releases/<tag>/`。走镜像通道时，客户端通过内嵌纯标准库（零第三方依赖、原生兼容 `minSdk 23` Android 6.0）RFC 8032 `Ed25519` 验签器与编译内置公钥，**强制校验 `SHA256SUMS.sig`（绑定 `xJogger/MangaAlpha` 仓库与精确目标版本 `tag`，彻底杜绝跨版本降级重放）+ APK `SHA-256`**；凡缺签、公钥不匹配或版本重放一律 Fail-Closed 阻断安装。
+  - 移动蜂窝计量网络下自动跳过非手动后台更新检查；用户手动点击下载更新 APK 前弹出流量确认框；校验通过后，自 `v4.1.0` 起优先经标准 `ACTION_VIEW` + `FileProvider` 兼容系统已设定的 **Shizuku / 第三方安装器**（如 InstallerX；未设默认时提供应用内选择框绕过国产 ROM 截胡，异常静默回退内置系统 `PackageInstaller`）。
   - 本机内嵌服务模式同时通过 `mobile.SetNetworkMetered` 将计量网络状态实时桥接至 Go 服务（`internal/netguard`），使 Bangumi 与扩展元数据远程离线包同步在蜂窝网络下要求二次确认（`409 CELLULAR_CONFIRM_REQUIRED`）并在定时自动同步时跳过。
 - **脱敏诊断日志与导出**：在「手机端设置 → 脱敏诊断日志与导出」可导出或分享排障报告（本机模式支持开启详细模式）。日志按白名单在本地限量轮转，不自动上传，导出时自动过滤凭据、下载链接、原始地址与私人文件路径。
 

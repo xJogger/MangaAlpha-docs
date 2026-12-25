@@ -1,6 +1,6 @@
 ---
 title: "Account Preferences & NSFW View Boundaries"
-description: "Change your password, customize home and bookshelf pagination preferences, hide personal visible libraries in MangaAlpha Account Settings (/account), and understand dual-gate NSFW permission control and cache boundaries."
+description: "Change your password, switch interface language (语言 / Language), customize home and bookshelf pagination preferences, hide personal visible libraries in MangaAlpha Account Settings (/account), and understand dual-gate NSFW permission control and cache boundaries."
 ---
 
 # Account Preferences & NSFW View Boundaries
@@ -32,6 +32,13 @@ In `/account`, you can customize the following view preferences per account (per
 
 - **Admin Authorization Ceiling (Fail-Closed)**: the primary admin assigns each regular user a **Visible Library Allowlist** (if empty, the server strictly follows fail-closed semantics and exposes zero libraries).
 - **Personal Hide Filter**: within the libraries granted by the admin, each user can hide rarely browsed libraries directly in `/account` to keep the home page and **All Libraries** view focused. This affects only your personal frontend view and never alters admin grants or other users' visibility.
+
+### 3. Interface Language (`语言 / Language`)
+
+- **Explicit Bilingual Modes with Self-Named Labels (`v4.10.0+`)**: the web interface supports explicit **`简体中文`** (default) and **`English`** switching with self-named autonym labels, immune to browser or OS locale drift.
+- **Zero-Reload Switching Everywhere (Including Unauthenticated Pages)**: the web top bar, `/login`, and first-run `/setup` pages place a compact language toggle (**`EN`** in Chinese mode / **`中`** in English mode) right next to the day/night theme button, letting you switch to English before signing in with a **`0ms` in-place redraw** that preserves the active route and query parameters. The first row of the Display & Interface Preferences card in `/account` provides the full **`语言 / Language`** selector synchronized with the top-bar button.
+- **Cross-Tab & Android Standard Edition Bidirectional Sync**: your language preference persists in browser `localStorage` (`fk115_ui_lang`) and syncs automatically across same-origin tabs (including the built-in web reader `/reader/*`). Inside the **Android Standard Edition** embedded WebView, it also syncs bidirectionally in real time with native Mobile Settings and the background local-server notification.
+- **Canonical Error-Code Mapping & Zero Overflow at `360px`**: in English mode, API errors automatically map from canonical machine error codes to concise, friendly English messages (while keeping machine error codes intact); the `360px` mobile bottom 5-tab bar (`Home | Libraries | Lists | History | Admin`, or `Account` for regular users) enforces compact labels with zero horizontal overflow.
 
 ---
 
