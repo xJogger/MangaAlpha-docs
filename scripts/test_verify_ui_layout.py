@@ -1142,6 +1142,129 @@ class HeadlessChromiumE2ETests(unittest.TestCase):
             ]
             self.assertEqual(len(leaked), 4)
 
+    def test_red_catches_english_midword_break_on_buttons_nav_and_badges(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            shots = Path(tmp) / "shots"
+            (dist / "en").mkdir(parents=True, exist_ok=True)
+            (dist / "en" / "index.html").write_text(
+                """<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { margin: 0; padding: 16px; font-family: sans-serif; }
+    header nav { display: flex; gap: 12px; }
+    #bad-nav { width: 52px; word-break: break-all; display: inline-block; }
+    #bad-btn { width: 56px; min-height: 36px; padding: 6px; word-break: break-all; }
+    #bad-badge { display: inline-block; width: 54px; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header><nav><a id="bad-nav" href="/en/guide">Documentation</a></nav></header>
+  <main>
+    <button id="bad-btn" type="button">Settings</button>
+    <span id="bad-badge" class="VPBadge">Contributor</span>
+  </main>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+            proc = self._run_verify(dist, "--routes", "/en/", "--save-screenshots", str(shots))
+            self.assertNotEqual(proc.returncode, 0, msg="Expected English mid-word break to fail")
+            summary = _parse_last_json_line(proc.stdout)
+            midword_failures = [f for f in summary["failures"] if f["rule"] == "en_midword_break"]
+            selectors = {f["selector"] for f in midword_failures}
+            for expected_id in ("bad-nav", "bad-btn", "bad-badge"):
+                self.assertTrue(
+                    any(expected_id in sel for sel in selectors),
+                    msg=f"Expected en_midword_break for #{expected_id}, got: {midword_failures}",
+                )
+
+    def test_red_catches_wrapped_topnav_item_badge_and_overwrapped_action_button(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            shots = Path(tmp) / "shots"
+            (dist / "en").mkdir(parents=True, exist_ok=True)
+            (dist / "en" / "index.html").write_text(
+                """<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { margin: 0; padding: 16px; font-family: sans-serif; }
+    header nav a { display: inline-block; width: 64px; }
+    .VPBadge { display: inline-block; width: 72px; }
+    #crushed-btn { width: 76px; padding: 6px 8px; }
+  </style>
+</head>
+<body>
+  <header><nav><a id="wrapped-nav" href="/en/guide">User Manual Guide</a></nav></header>
+  <main>
+    <span id="wrapped-badge" class="VPBadge">Core Maintainer</span>
+    <button id="crushed-btn" type="button">Download Accelerated Release Bundle</button>
+  </main>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+            proc = self._run_verify(dist, "--routes", "/en/", "--save-screenshots", str(shots))
+            self.assertNotEqual(proc.returncode, 0, msg="Expected wrapped nav/badge/button to fail")
+            summary = _parse_last_json_line(proc.stdout)
+            rules_hit = {f["rule"] for f in summary["failures"]}
+            self.assertIn("nav_item_line_budget", rules_hit, msg=f"Missing nav_item_line_budget: {summary['failures']}")
+            self.assertIn("badge_line_budget", rules_hit, msg=f"Missing badge_line_budget: {summary['failures']}")
+            self.assertIn("button_line_budget", rules_hit, msg=f"Missing button_line_budget: {summary['failures']}")
+
+    def test_green_clean_bilingual_nav_badges_and_buttons(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "dist"
+            (dist / "en").mkdir(parents=True, exist_ok=True)
+            (dist / "en" / "index.html").write_text(
+                """<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; font-family: sans-serif; }
+    header nav { display: flex; gap: 16px; }
+    header nav a { white-space: nowrap; }
+    .VPBadge { display: inline-block; white-space: nowrap; padding: 2px 8px; }
+    button.primary { height: 40px; padding: 8px 16px; white-space: nowrap; }
+    .ma-fb-kpi-btn { display: flex; flex-direction: column; gap: 4px; width: 180px; height: 72px; padding: 10px 12px; text-align: left; }
+    .ma-fb-kpi-head { display: flex; justify-content: space-between; width: 100%; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header><nav><a href="/en/guide">Guide</a><a href="/en/clients">Clients</a></nav></header>
+  <main>
+    <span class="VPBadge">Core User</span>
+    <button class="primary" type="button">Download APK</button>
+    <button class="ma-fb-kpi ma-fb-kpi-btn" type="button">
+      <span class="ma-fb-kpi-head"><span>Badges</span><span>All ▾</span></span>
+      <strong>2 / 3</strong>
+    </button>
+  </main>
+</body>
+</html>
+""",
+                encoding="utf-8",
+            )
+            proc = self._run_verify(dist, "--routes", "/en/")
+            self.assertEqual(
+                proc.returncode,
+                0,
+                msg=f"Expected clean English typography fixture to pass.\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
+            )
+            summary = _parse_last_json_line(proc.stdout)
+            self.assertEqual(summary["failure_count"], 0)
+
 
 class HookWorkflowAndPrivacyStaticTests(unittest.TestCase):
     def test_pre_push_hook_chains_verify_ui_layout_changed_only(self):

@@ -9,10 +9,12 @@ Features:
 - Local ephemeral-port (127.0.0.1:0) static HTTP server with VitePress cleanUrls support.
 - Offline API & third-party request interception with zero tolerance for same-origin
   static resource HTTP >= 400 errors.
-- Three hard assertions:
+- Four hard assertions:
   1. Zero runtime errors (console.error == 0, pageerror == 0, same-origin HTTP >= 400 == 0)
   2. Zero horizontal overflow (documentElement.scrollWidth <= innerWidth + 2)
   3. Form control bounding-box geometry sanity (inputs/selects, textareas, buttons)
+  4. Bilingual typography polish (no leaked "**", no English mid-word breaks on interactive
+     controls/nav/badges, and line-count budgets for top-bar nav items, badges, and action buttons)
 """
 
 from __future__ import annotations
@@ -222,6 +224,109 @@ _DOM_AUDIT_JS = r"""
     };
   }
 
+  function countDistinctTextLines(rects) {
+    const tops = [];
+    for (const r of rects) {
+      if (r.width <= 0.5 || r.height <= 0.5) continue;
+      if (!tops.some((t) => Math.abs(t - r.top) <= 2)) {
+        tops.push(r.top);
+      }
+    }
+    return tops.length;
+  }
+
+  function isSkippedTypographyNode(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const tag = el.tagName;
+    if (tag === 'SVG' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') {
+      return true;
+    }
+    return !isElementVisible(el);
+  }
+
+  function measureElementTextLines(el) {
+    const allRects = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node) {
+      if ((node.nodeValue || '').trim()) {
+        const parent = node.parentElement;
+        if (parent && !isSkippedTypographyNode(parent)) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const r of range.getClientRects()) {
+            allRects.push(r);
+          }
+        }
+      }
+      node = walker.nextNode();
+    }
+    return countDistinctTextLines(allRects);
+  }
+
+  function findSplitEnglishWords(el) {
+    const splitWords = [];
+    const skipWordTags = new Set(['CODE', 'PRE', 'KBD', 'SAMP', 'SVG']);
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node) {
+      const val = node.nodeValue || '';
+      const parent = node.parentElement;
+      if (val && parent && !isSkippedTypographyNode(parent)) {
+        let cur = parent;
+        let inCode = false;
+        while (cur && cur !== el.parentElement) {
+          if (skipWordTags.has(cur.tagName)) {
+            inCode = true;
+            break;
+          }
+          cur = cur.parentElement;
+        }
+        if (!inCode) {
+          const wordRe = /[A-Za-z]{2,}/g;
+          let m;
+          while ((m = wordRe.exec(val)) !== null) {
+            const range = document.createRange();
+            range.setStart(node, m.index);
+            range.setEnd(node, m.index + m[0].length);
+            const lines = countDistinctTextLines(range.getClientRects());
+            if (lines > 1) {
+              splitWords.push(`${m[0]}(${lines}L)`);
+            }
+          }
+        }
+      }
+      node = walker.nextNode();
+    }
+    return splitWords;
+  }
+
+  function hasForbiddenEnglishWrapStyle(el) {
+    const checkOne = (node) => {
+      const st = window.getComputedStyle(node);
+      if (st.wordBreak === 'break-all') return 'word-break: break-all';
+      if (st.overflowWrap === 'anywhere' || st.wordWrap === 'anywhere') {
+        return 'overflow-wrap: anywhere';
+      }
+      return '';
+    };
+    const own = checkOne(el);
+    if (own) return own;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node) {
+      if (/[A-Za-z]{2,}/.test(node.nodeValue || '')) {
+        const parent = node.parentElement;
+        if (parent && parent !== el && !isSkippedTypographyNode(parent)) {
+          const childStyle = checkOne(parent);
+          if (childStyle) return childStyle;
+        }
+      }
+      node = walker.nextNode();
+    }
+    return '';
+  }
+
   let overflowCulprit = null;
   if (scrollWidth > innerWidth + 2) {
     let worstRight = innerWidth + 2;
@@ -358,6 +463,20 @@ _DOM_AUDIT_JS = r"""
           detail: problems.join('; '),
         });
       }
+      const isStructuredCardBtn =
+        el.classList.contains('ma-fb-kpi-btn') || el.classList.contains('ma-fb-kpi');
+      if (!isStructuredCardBtn) {
+        const maxBtnLines = innerWidth >= 768 ? 1 : 2;
+        const btnLines = measureElementTextLines(el);
+        if (btnLines > maxBtnLines) {
+          violations.push({
+            rule: 'button_line_budget',
+            selector: buildSelector(el),
+            measured_rect: measured,
+            detail: `primary action button wrapped to ${btnLines} lines (max ${maxBtnLines} on ${innerWidth}px viewport): ${JSON.stringify(text.slice(0, 60))}`,
+          });
+        }
+      }
     } else {
       if (rect.width < 20) {
         problems.push(`width ${measured.width}px < 20px`);
@@ -409,6 +528,78 @@ _DOM_AUDIT_JS = r"""
         }
       }
       textNode = walker.nextNode();
+    }
+  }
+
+  // 5. Top navbar primary items & badges/pills line-count budget (single visual line)
+  const navSeen = new Set();
+  const navSelector =
+    '.VPNavBarMenu a, .VPNavBarMenu button, .VPNavBar .VPNavBarMenuLink, .VPNavBar .VPNavBarMenuGroup > button, header nav a, header nav button';
+  for (const el of document.querySelectorAll(navSelector)) {
+    if (navSeen.has(el)) continue;
+    navSeen.add(el);
+    if (el.closest('.VPNavScreen, .VPMenu, .VPSidebar')) continue;
+    if (!isElementVisible(el)) continue;
+    const text = (el.innerText || el.textContent || '').trim();
+    if (!text) continue;
+    const lines = measureElementTextLines(el);
+    if (lines > 1) {
+      violations.push({
+        rule: 'nav_item_line_budget',
+        selector: buildSelector(el),
+        measured_rect: roundRect(el.getBoundingClientRect()),
+        detail: `top navbar item wrapped to ${lines} lines (max 1): ${JSON.stringify(text.slice(0, 60))}`,
+      });
+    }
+  }
+
+  const badgeSeen = new Set();
+  const badgeSelector =
+    '.VPBadge, .ma-fb-badge, .ma-fb-badge-chip, .ma-fb-status-pill, .ma-fb-cat-tag, [role="tab"]';
+  for (const el of document.querySelectorAll(badgeSelector)) {
+    if (badgeSeen.has(el)) continue;
+    badgeSeen.add(el);
+    if (!isElementVisible(el)) continue;
+    const text = (el.innerText || el.textContent || '').trim();
+    if (!text) continue;
+    const lines = measureElementTextLines(el);
+    if (lines > 1) {
+      violations.push({
+        rule: 'badge_line_budget',
+        selector: buildSelector(el),
+        measured_rect: roundRect(el.getBoundingClientRect()),
+        detail: `badge/tab wrapped to ${lines} lines (max 1): ${JSON.stringify(text.slice(0, 60))}`,
+      });
+    }
+  }
+
+  // 6. English UI anti-midword-break check on visible interactive buttons, nav items, tabs, and badges
+  const isEnglishPage =
+    Boolean(docEl && (docEl.lang || '').toLowerCase().startsWith('en')) ||
+    /^\/en(?:\/|$)/.test(window.location.pathname || '');
+  if (isEnglishPage) {
+    const enControlSeen = new Set();
+    const enControlSelector =
+      'button, a.VPNavBarMenuLink, .VPNavBarMenu a, .VPNavBarMenu button, .VPNavBar a, .VPNavScreenMenu a, .VPNavScreenMenuGroup button, header nav a, header nav button, .VPBadge, .ma-fb-badge, .ma-fb-badge-chip, .ma-fb-status-pill, .ma-fb-cat-tag, [role="tab"]';
+    for (const el of document.querySelectorAll(enControlSelector)) {
+      if (enControlSeen.has(el)) continue;
+      enControlSeen.add(el);
+      if (!isElementVisible(el)) continue;
+      const text = (el.innerText || el.textContent || '').trim();
+      if (!text || !/[A-Za-z]{2,}/.test(text)) continue;
+      const forbiddenCss = hasForbiddenEnglishWrapStyle(el);
+      const splitWords = findSplitEnglishWords(el);
+      if (forbiddenCss || splitWords.length > 0) {
+        const reasons = [];
+        if (forbiddenCss) reasons.push(`forbidden CSS (${forbiddenCss})`);
+        if (splitWords.length > 0) reasons.push(`mid-word break in [${splitWords.slice(0, 4).join(', ')}]`);
+        violations.push({
+          rule: 'en_midword_break',
+          selector: buildSelector(el),
+          measured_rect: roundRect(el.getBoundingClientRect()),
+          detail: `English interactive control typography violation: ${reasons.join('; ')} (${JSON.stringify(text.slice(0, 60))})`,
+        });
+      }
     }
   }
 

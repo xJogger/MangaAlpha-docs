@@ -12,6 +12,14 @@ from common import DOCS
 
 SETTINGS_PAGE = Path("manual/admin/settings.md")
 CLI_PAGE = Path("reference/cli-and-env.md")
+LOCALE_SPECS = (
+    ("zh", Path(".")),
+    ("en", Path("en")),
+)
+TRUSTED_PROXY_HEADING_PATTERNS = {
+    "zh": r"(?m)^### .*可信反向代理默认范围[^\n]*\n([\s\S]*?)(?=^#{1,3} |\Z)",
+    "en": r"(?m)^### .*Default Trusted Reverse-Proxy Ranges[^\n]*\n([\s\S]*?)(?=^#{1,3} |\Z)",
+}
 UNLISTED_DATABASE_DEFAULTS = {
     "page_prefetch_count", "rar_index_block_size", "rar_max_dictionary_size", "show_nsfw",
     "volume_index_prefetch_enabled", "volume_index_prefetch_remaining_pages",
@@ -214,7 +222,21 @@ class Report:
             self.errors.append(f"{name}: no source option for {extra}")
 
 
-def check_settings(repo, markdown, report):
+def _low_bandwidth_cache_age_candidates(minutes_str, locale):
+    if locale == "zh":
+        expected = f"{minutes_str} 分钟"
+        return expected, {expected}
+    if locale == "en":
+        expected = f"{minutes_str} minutes" if minutes_str != "1" else "1 minute"
+        accepted = {f"{minutes_str} minutes", f"{minutes_str} min"}
+        if minutes_str == "1":
+            accepted.add("1 minute")
+        return expected, accepted
+    raise ValueError(f"unsupported locale for low-bandwidth cache age check: {locale!r}")
+
+
+def check_settings(repo, markdown, report, locale="zh"):
+    prefix = f"[{locale}] "
     documented = keyed_table(markdown, r"[a-z][a-z0-9_]+", 4)
     store = source(repo, "internal/database/store.go")
     defaults = {key: value for key, value in go_map(store, "defaults").items()
@@ -242,14 +264,14 @@ def check_settings(repo, markdown, report):
         defaults[cp_key] = cp_def
         defaults[offload_key] = "true"
 
-    report.same_keys("settings", documented, defaults)
+    report.same_keys(f"{prefix}settings", documented, defaults)
     for key in sorted(documented.keys() & defaults.keys()):
         values = code_spans(documented[key][0])
-        report.compare(f"settings {key}", literal(values[0]) if len(values) == 1 else None, defaults[key])
+        report.compare(f"{prefix}settings {key}", literal(values[0]) if len(values) == 1 else None, defaults[key])
     if policy_key in documented:
         branches = re.findall(r"\bcase\s+([^:]+):", switch)
         policies = {policy, *(literal(value) for branch in branches for value in re.findall(GO_STRING, branch))}
-        report.compare("settings low bandwidth policies", sorted(code_spans(documented[policy_key][1])),
+        report.compare(f"{prefix}settings low bandwidth policies", sorted(code_spans(documented[policy_key][1])),
                        sorted(policies))
 
     low = source(repo, "internal/httpserver/low_bandwidth.go")
@@ -267,20 +289,24 @@ def check_settings(repo, markdown, report):
             raise ValueError("could not locate low bandwidth worker bounds in source")
         min_workers, max_workers = min_w[1], max_w[1]
     claims = {f"{literal(width)}px", f"{int(literal(pixels)):,}", f"{literal(quality)}%",
-              f"{literal(minutes)} 分钟", f"{min_workers}~{max_workers}"}
+              f"{min_workers}~{max_workers}"}
     policy_rows = [row for row in table_rows(markdown) if len(row) == 3 and row[0] == "`default_on`"]
     spans = set(code_spans(policy_rows[0][2])) if policy_rows else set()
     for claim in sorted(claims):
-        report.compare(f"settings low bandwidth policy contains `{claim}`", claim if claim in spans else None, claim)
+        report.compare(f"{prefix}settings low bandwidth policy contains `{claim}`", claim if claim in spans else None, claim)
+    age_expected, age_accepted = _low_bandwidth_cache_age_candidates(literal(minutes), locale)
+    matched_age = age_expected if any(cand in spans for cand in age_accepted) else None
+    report.compare(f"{prefix}settings low bandwidth policy cache age (`{age_expected}`)", matched_age, age_expected)
 
 
-def check_cli(repo, markdown, report, internal_env_vars=None):
+def check_cli(repo, markdown, report, internal_env_vars=None, locale="zh"):
+    prefix = f"[{locale}] "
     if internal_env_vars is None:
         internal_env_vars = UNLISTED_INTERNAL_ENV_VARS
     main = source(repo, "cmd/server/main.go")
     options = cli_options(main)
     documented = keyed_table(markdown, r"--[a-z][a-z0-9-]*", 4)
-    report.same_keys("CLI", documented, options)
+    report.same_keys(f"{prefix}CLI", documented, options)
     cli_envs = {env for env, _ in options.values() if env}
     datadir_info = None
     if "--data-dir" in options and options["--data-dir"] == ("", ""):
@@ -301,25 +327,28 @@ def check_cli(repo, markdown, report, internal_env_vars=None):
 
         if option == "--data-dir" and datadir_info is not None:
             env, expected_defaults = datadir_info
-            report.compare(f"CLI {option} defaults", spans, expected_defaults)
+            report.compare(f"{prefix}CLI {option} defaults", spans, expected_defaults)
         elif option == "--open-browser" and default.replace(" ", "") == 'runtime.GOOS=="windows"':
-            report.compare(f"CLI {option} default", spans, ["true", "false"])
+            report.compare(f"{prefix}CLI {option} default", spans, ["true", "false"])
         elif option == "--trusted-proxies" and default == "":
             security = source(repo, "internal/httpserver/security.go")
             raw = find(r"\bdefaultTrustedProxyCIDRs\s*=\s*\[\]string\s*\{([^}]+)\}", security,
                        "default trusted proxy CIDRs")
             actual_cidrs = sorted(literal(value) for value in re.findall(GO_STRING, raw))
-            proxy_section = re.search(r"(?m)^### .*可信反向代理默认范围[^\n]*\n([\s\S]*?)(?=^#{1,3} |\Z)", markdown)
+            heading_pattern = TRUSTED_PROXY_HEADING_PATTERNS.get(locale)
+            if not heading_pattern:
+                raise ValueError(f"unsupported locale for trusted proxy heading: {locale!r}")
+            proxy_section = re.search(heading_pattern, markdown)
             doc_cidrs = sorted(value for line in (proxy_section[1].splitlines() if proxy_section else [])
                                if line.startswith("- ") for value in code_spans(line))
-            report.compare("CLI trusted proxy CIDRs", doc_cidrs, actual_cidrs)
+            report.compare(f"{prefix}CLI trusted proxy CIDRs", doc_cidrs, actual_cidrs)
         else:
             doc_value = spans[0] if len(spans) == 1 else None
             if option == "--version" and doc_default == "—":
                 doc_value = "false"
-            report.compare(f"CLI {option} default", doc_value, default)
+            report.compare(f"{prefix}CLI {option} default", doc_value, default)
         env_values = code_spans(doc_env)
-        report.compare(f"CLI {option} environment",
+        report.compare(f"{prefix}CLI {option} environment",
                        env_values[0] if len(env_values) == 1 else "" if doc_env == "—" else None, env)
 
     supplementary = keyed_table(markdown, rf"{ENV_VAR_PATTERN}|TZ", 3)
@@ -332,21 +361,27 @@ def check_cli(repo, markdown, report, internal_env_vars=None):
         if name in internal_env_vars and name not in supplementary:
             continue
         actual_env[name] = True
-    report.same_keys("environment", supplementary, actual_env)
+    report.same_keys(f"{prefix}environment", supplementary, actual_env)
 
 
-def check_drift(source_repo, docs=DOCS, internal_env_vars=None):
+def check_drift(source_repo, docs=DOCS, internal_env_vars=None, locales=LOCALE_SPECS):
     report = Report()
-    checks = (
-        (SETTINGS_PAGE, lambda repo, md, rep: check_settings(repo, md, rep)),
-        (CLI_PAGE, lambda repo, md, rep: check_cli(repo, md, rep, internal_env_vars=internal_env_vars)),
-    )
-    for path, check in checks:
-        try:
-            check(source_repo, (docs / path).read_text(encoding="utf-8"), report)
-        except (OSError, ValueError) as error:
-            detail = error.filename if isinstance(error, OSError) and error.filename else str(error)
-            report.errors.append(f"{path.as_posix()}: {detail}")
+    for locale, rel_root in locales:
+        checks = (
+            (rel_root / SETTINGS_PAGE, lambda repo, md, rep, loc=locale: check_settings(repo, md, rep, locale=loc)),
+            (
+                rel_root / CLI_PAGE,
+                lambda repo, md, rep, loc=locale: check_cli(
+                    repo, md, rep, internal_env_vars=internal_env_vars, locale=loc
+                ),
+            ),
+        )
+        for path, check in checks:
+            try:
+                check(source_repo, (docs / path).read_text(encoding="utf-8"), report)
+            except (OSError, ValueError) as error:
+                detail = error.filename if isinstance(error, OSError) and error.filename else str(error)
+                report.errors.append(f"[{locale}] {path.as_posix()}: {detail}")
     return report
 
 
@@ -379,17 +414,21 @@ def self_test():
         if passing.errors:
             return print_report(passing)
 
-        # 2. Mutating a Go database default is detected.
+        # 2. Mutating a Go database default is detected across both zh and en docs.
         store_path = repo / "internal/database/store.go"
         original_store = store_path.read_text(encoding="utf-8")
         store_path.write_text(original_store.replace('"1200"', '"999"'), encoding="utf-8")
         failing = check_drift(repo, docs)
-        if len(failing.errors) != 1 or "settings downurl_ttl_seconds" not in failing.errors[0]:
-            return fail("failed to detect the changed Go default", failing)
+        if (
+            len(failing.errors) != 2
+            or not any("[zh] settings downurl_ttl_seconds" in e for e in failing.errors)
+            or not any("[en] settings downurl_ttl_seconds" in e for e in failing.errors)
+        ):
+            return fail("failed to detect the changed Go default in both zh and en", failing)
         store_path.write_text(original_store, encoding="utf-8")
 
         # 3. Recursive subdirectory discovery under internal/foo/bar.go catches undocumented
-        #    FK115_* reads & Env* constants, while preserving // and /* inside strings and runes.
+        #    FK115_* reads & Env* constants across both zh and en, while preserving // and /* inside strings and runes.
         foo_dir = repo / "internal/foo"
         foo_dir.mkdir(parents=True, exist_ok=True)
         bar_go = foo_dir / "bar.go"
@@ -405,12 +444,17 @@ def self_test():
             encoding="utf-8",
         )
         subdir_report = check_drift(repo, docs)
+        missing_vars = (
+            "FK115_SUBDIR_CONST",
+            "FK115_SUBDIR_UNLISTED",
+            "FK115_AFTER_URL_SLASH",
+            "FK115_AFTER_RAW_BLOCK",
+            "FK115_AFTER_QUOTE_RUNE",
+        )
         expected_missing = {
-            "environment: missing documentation for FK115_SUBDIR_CONST",
-            "environment: missing documentation for FK115_SUBDIR_UNLISTED",
-            "environment: missing documentation for FK115_AFTER_URL_SLASH",
-            "environment: missing documentation for FK115_AFTER_RAW_BLOCK",
-            "environment: missing documentation for FK115_AFTER_QUOTE_RUNE",
+            f"[{loc}] environment: missing documentation for {name}"
+            for loc in ("zh", "en")
+            for name in missing_vars
         }
         if set(subdir_report.errors) != expected_missing:
             return fail("recursive subdirectory FK115_* scan mismatch", subdir_report)
@@ -443,7 +487,7 @@ def self_test():
             return fail("*_test.go file caused false positive FK115_* drift", test_file_report)
 
         # 6. Whitelisted internal-only variables in UNLISTED_INTERNAL_ENV_VARS are exempted,
-        #    while non-whitelisted variables still fail.
+        #    while non-whitelisted variables fail in both locales.
         handshake_go = foo_dir / "handshake.go"
         handshake_go.write_text(
             'package foo\n'
@@ -451,8 +495,11 @@ def self_test():
             encoding="utf-8",
         )
         unlisted_report = check_drift(repo, docs)
-        if unlisted_report.errors != ["environment: missing documentation for FK115_INTERNAL_HANDSHAKE"]:
-            return fail("non-whitelisted FK115_INTERNAL_HANDSHAKE did not trigger drift", unlisted_report)
+        if unlisted_report.errors != [
+            "[zh] environment: missing documentation for FK115_INTERNAL_HANDSHAKE",
+            "[en] environment: missing documentation for FK115_INTERNAL_HANDSHAKE",
+        ]:
+            return fail("non-whitelisted FK115_INTERNAL_HANDSHAKE did not trigger drift in both locales", unlisted_report)
         whitelisted_report = check_drift(
             repo,
             docs,
@@ -463,8 +510,51 @@ def self_test():
         )
         if whitelisted_report.errors:
             return fail("whitelisted internal variable was not exempted", whitelisted_report)
+        handshake_go.unlink()
 
-    print("Drift checker self-test passed (matching and drifted Go defaults, recursive FK115_* scan, comment stripping, whitelist, and *_test.go exclusion).")
+        # 7. English-only setting default drift is caught under [en].
+        en_settings_path = docs / "en" / SETTINGS_PAGE
+        original_en_settings = en_settings_path.read_text(encoding="utf-8")
+        en_settings_path.write_text(original_en_settings.replace("`1200`", "`999`"), encoding="utf-8")
+        en_default_drift = check_drift(repo, docs)
+        if len(en_default_drift.errors) != 1 or "[en] settings downurl_ttl_seconds" not in en_default_drift.errors[0]:
+            return fail("failed to detect English-only settings default drift", en_default_drift)
+        en_settings_path.write_text(original_en_settings, encoding="utf-8")
+
+        # 8. English-only low-bandwidth cache duration drift is caught under [en].
+        en_settings_path.write_text(original_en_settings.replace("`5 minutes`", "`10 minutes`"), encoding="utf-8")
+        en_age_drift = check_drift(repo, docs)
+        if len(en_age_drift.errors) != 1 or "[en] settings low bandwidth policy cache age" not in en_age_drift.errors[0]:
+            return fail("failed to detect English-only low-bandwidth cache age drift", en_age_drift)
+        # Alternate accepted English wording (`5 min`) passes cleanly.
+        en_settings_path.write_text(original_en_settings.replace("`5 minutes`", "`5 min`"), encoding="utf-8")
+        if check_drift(repo, docs).errors:
+            return fail("valid English shorthand `5 min` caused false positive drift")
+        en_settings_path.write_text(original_en_settings, encoding="utf-8")
+
+        # 9. English-only missing trusted proxy CIDR is caught under [en].
+        en_cli_path = docs / "en" / CLI_PAGE
+        original_en_cli = en_cli_path.read_text(encoding="utf-8")
+        en_cli_path.write_text(original_en_cli.replace("- Loopback: `127.0.0.0/8`", "- Loopback: none"), encoding="utf-8")
+        en_cidr_drift = check_drift(repo, docs)
+        if len(en_cidr_drift.errors) != 1 or "[en] CLI trusted proxy CIDRs" not in en_cidr_drift.errors[0]:
+            return fail("failed to detect missing English trusted proxy CIDR", en_cidr_drift)
+        en_cli_path.write_text(original_en_cli, encoding="utf-8")
+
+        # 10. English-only missing FK115_* environment variable is caught under [en].
+        en_cli_path.write_text(
+            "\n".join(line for line in original_en_cli.splitlines() if "FK115_IN_DOCKER" not in line) + "\n",
+            encoding="utf-8",
+        )
+        en_env_drift = check_drift(repo, docs)
+        if en_env_drift.errors != ["[en] environment: missing documentation for FK115_IN_DOCKER"]:
+            return fail("failed to detect English-only missing FK115_* env var", en_env_drift)
+        en_cli_path.write_text(original_en_cli, encoding="utf-8")
+
+    print(
+        "Drift checker self-test passed (bilingual zh+en matching/drifted defaults, "
+        "English CIDR/cache-age/env drift, recursive FK115_* scan, comment stripping, whitelist, and *_test.go exclusion)."
+    )
     return 0
 
 
