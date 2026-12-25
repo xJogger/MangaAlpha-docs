@@ -251,19 +251,34 @@ const categoryLabelMap = computed<Record<string, string>>(() =>
 const badgeDescEnFallback: Record<string, string> = {
   maintainer: 'Core maintainer of MangaAlpha',
   core_user: 'Recognized MangaAlpha core user certified by maintainers',
-  code_contributor: 'Contributed code or official documentation PRs to MangaAlpha',
-  first_blood: 'First feedback submission adopted by maintainers',
-  bug_hunter: 'Submitted multiple adopted bug reports',
-  eink_pioneer: 'Submitted adopted E-Ink hardware probe feedback',
+  code_contributor: 'Contributed code PRs or official documentation improvements to MangaAlpha',
+  first_adopted: 'First official feedback submission adopted by maintainers',
+  first_blood: 'First official feedback submission adopted by maintainers',
+  bug_hunter: '3 adopted bug reports or feedback submissions',
+  alpha_guardian: '10 adopted high-quality feedback submissions',
+  eink_pioneer: 'Submitted an adopted report with an E-Ink hardware probe snapshot',
 }
 
 function badgeName(b: { nameZh: string; nameEn?: string }): string {
   return isEn.value ? (b.nameEn || b.nameZh) : b.nameZh
 }
 
-function badgeDesc(b: { slug: string; descriptionZh: string; descriptionEn?: string }): string {
+function badgeDesc(b: {
+  slug: string
+  descriptionZh: string
+  descriptionEn?: string
+  iconKey?: string
+  targetMetric?: string | null
+  targetCount?: number | null
+}): string {
   if (!isEn.value) return b.descriptionZh
-  return b.descriptionEn || badgeDescEnFallback[b.slug] || b.descriptionZh
+  if (b.descriptionEn) return b.descriptionEn
+  if (badgeDescEnFallback[b.slug]) return badgeDescEnFallback[b.slug]
+  if (b.targetMetric === 'adopted_count' && typeof b.targetCount === 'number' && b.targetCount > 0) {
+    return `${b.targetCount} adopted feedback ${b.targetCount === 1 ? 'submission' : 'submissions'}`
+  }
+  if (b.iconKey === 'shield') return 'Recognized high-impact MangaAlpha community guardian'
+  return b.descriptionZh
 }
 
 const authErrorText = computed(() => {

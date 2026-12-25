@@ -211,6 +211,42 @@ for (const [link, sections] of menuTargets) {
   checkLink(link, `docs/.vitepress/config.mts (${sections.join(', ')})`, true)
 }
 
+// Validate per-page locale switcher targets (every page's opposite locale path MUST either exist
+// as a Markdown page or be covered by an explicit redirect rule in docs/public/_redirects).
+const redirectsMap = new Map()
+if (files.has('public/_redirects')) {
+  const redirectText = await readFile(path.join(docs, 'public/_redirects'), 'utf8')
+  for (const [idx, rawLine] of redirectText.split(/\r?\n/).entries()) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const parts = line.split(/\s+/)
+    if (parts.length < 2) {
+      errors.push(`docs/public/_redirects:${idx + 1}: invalid redirect rule`)
+      continue
+    }
+    const [fromPath, toPath] = parts
+    redirectsMap.set(fromPath, toPath)
+    checkLink(toPath, `docs/public/_redirects:${idx + 1}`, true)
+  }
+}
+
+const localeKeys = Object.keys(config.site.locales || {})
+if (localeKeys.includes('root') && localeKeys.includes('en')) {
+  for (const file of pages.keys()) {
+    const isEn = file.startsWith('en/')
+    const peerFile = isEn ? file.slice(3) : `en/${file}`
+    if (pages.has(peerFile)) continue
+    const peerRoute = peerFile === 'index.md'
+      ? '/'
+      : peerFile.endsWith('/index.md')
+        ? `/${peerFile.slice(0, -'index.md'.length)}`
+        : `/${peerFile.replace(/\.md$/i, '')}`
+    if (!redirectsMap.has(peerRoute)) {
+      errors.push(`docs/${file}: locale switcher target ${peerRoute} missing (add docs/${peerFile} or redirect in docs/public/_redirects)`)
+    }
+  }
+}
+
 let shotsManifest = {}
 if (files.has('.vitepress/shots-manifest.json')) {
   try {

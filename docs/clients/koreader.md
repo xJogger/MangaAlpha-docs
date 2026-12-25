@@ -169,7 +169,7 @@ fk_你的个人APIKey
 ## 相关页面
 
 - [客户端选型指南](/guide/clients-choice)
-- [墨水屏选型、/eink 壳与 OPDS 指南](/clients/eink-and-opds)
+- [墨水屏生态与双入口 OPDS](/clients/eink-and-opds)
 - [官方 Android 客户端](/clients/android)
 - [Kobo 同步与 /kobo-send 专题](/clients/kobo)
 - [API Key 与 Bangumi 追踪](/manual/account/api-and-bangumi)

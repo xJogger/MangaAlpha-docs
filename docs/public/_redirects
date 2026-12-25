@@ -1,0 +1,24 @@
+# Asymmetric changelog locale switch fallbacks (Cloudflare Pages)
+/changelog/milestones /changelog/history 302
+/en/changelog/history /en/changelog/milestones 302
+/en/changelog/v3.7.0 /en/changelog/milestones 302
+/en/changelog/v3.8.0 /en/changelog/milestones 302
+/en/changelog/v3.8.1 /en/changelog/milestones 302
+/en/changelog/v3.8.2 /en/changelog/milestones 302
+/en/changelog/v3.8.3 /en/changelog/milestones 302
+/en/changelog/v3.8.4 /en/changelog/milestones 302
+/en/changelog/v3.9.0 /en/changelog/milestones 302
+/en/changelog/v4.0.0 /en/changelog/milestones 302
+/en/changelog/v4.1.0 /en/changelog/milestones 302
+/en/changelog/v4.2.0 /en/changelog/milestones 302
+/en/changelog/v4.3.0 /en/changelog/milestones 302
+/en/changelog/v4.4.0 /en/changelog/milestones 302
+/en/changelog/v4.4.1 /en/changelog/milestones 302
+/en/changelog/v4.4.2 /en/changelog/milestones 302
+/en/changelog/v4.4.3 /en/changelog/milestones 302
+/en/changelog/v4.5.0 /en/changelog/milestones 302
+/en/changelog/v4.5.1 /en/changelog/milestones 302
+/en/changelog/v4.6.0 /en/changelog/milestones 302
+/en/changelog/v4.7.1 /en/changelog/milestones 302
+/en/changelog/v4.7.2 /en/changelog/milestones 302
+/en/changelog/v4.8.0 /en/changelog/milestones 302

@@ -12,8 +12,28 @@ import './custom.css'
 
 declare const __MA_LXGW_CSS_HREF__: string | undefined
 
-function isEnglishPath(pathname: string): boolean {
+function stripQueryAndHash(rawPath: string): string {
+  const clean = rawPath.split(/[?#]/, 1)[0] || '/'
+  return clean.replace(/\.html$/i, '')
+}
+
+function isEnglishPath(rawPath: string): boolean {
+  const pathname = stripQueryAndHash(rawPath)
   return pathname === '/en' || pathname.startsWith('/en/')
+}
+
+function resolveAsymmetricLocaleFallback(rawPath: string): string | null {
+  const pathname = stripQueryAndHash(rawPath).replace(/\/+$/, '') || '/'
+  if (pathname === '/changelog/milestones') {
+    return '/changelog/history'
+  }
+  if (
+    pathname === '/en/changelog/history' ||
+    /^\/en\/changelog\/v(?:3\.\d+\.\d+|4\.[0-8]\.\d+)$/i.test(pathname)
+  ) {
+    return '/en/changelog/milestones'
+  }
+  return null
 }
 
 export default {
@@ -52,9 +72,22 @@ export default {
       } else {
         window.addEventListener('load', promoteFontLink, { once: true })
       }
-      const prevAfterRouteChanged = router.onAfterRouteChanged
-      router.onAfterRouteChanged = (to: string) => {
-        prevAfterRouteChanged?.(to)
+
+      const prevBeforeRouteChange = router.onBeforeRouteChange
+      router.onBeforeRouteChange = (to: string) => {
+        const fallback = resolveAsymmetricLocaleFallback(to)
+        if (fallback && stripQueryAndHash(to) !== fallback) {
+          queueMicrotask(() => {
+            void router.go(fallback)
+          })
+          return false
+        }
+        return prevBeforeRouteChange?.(to)
+      }
+
+      const prevAfterRouteChange = router.onAfterRouteChange ?? router.onAfterRouteChanged
+      router.onAfterRouteChange = (to: string) => {
+        prevAfterRouteChange?.(to)
         ensureChineseFontForRoute(to)
       }
     }

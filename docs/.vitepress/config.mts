@@ -1,9 +1,12 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { copyFile, mkdir, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type HeadConfig } from 'vitepress'
+
+const DOCS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 const SITE_ORIGIN = 'https://malpha.cc'
 const OG_IMAGE_URL = `${SITE_ORIGIN}/og-cover-v2.png`
@@ -38,8 +41,49 @@ function prepareLxgwScreenAssets() {
 
 const lxgwAssets = prepareLxgwScreenAssets()
 
-// VitePress serializes this function for the browser, so keep it self-contained.
-function tokenizeSearch(text: string): string[] {
+// VitePress serializes these functions for the browser, so keep each self-contained.
+function tokenizeSearchIndex(text: string): string[] {
+  const pieces = text.split(/((?:--)?[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*)/u)
+  const segmenter = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter('zh-CN', { granularity: 'word' })
+    : undefined
+  const tokens: string[] = []
+
+  for (const [index, piece] of pieces.entries()) {
+    if (index % 2 === 1) {
+      tokens.push(piece)
+      // Also emit alphanumeric sub-tokens for hyphen/underscore/dot compounds
+      // (e.g. "low-bandwidth" -> "low", "bandwidth"; "third-party" -> "third", "party").
+      const subParts = piece.replace(/^-+/, '').split(/[._-]+/u).filter((part) => part.length >= 2)
+      if (subParts.length > 1) {
+        for (const sub of subParts) {
+          if (sub !== piece) tokens.push(sub)
+        }
+      }
+      continue
+    }
+
+    if (segmenter) {
+      for (const { segment, isWordLike } of segmenter.segment(piece)) {
+        if (isWordLike) tokens.push(segment)
+      }
+    } else {
+      tokens.push(...piece.split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean))
+    }
+
+    // Share Han bigrams across build and browser even if their word breaks differ.
+    for (const run of piece.matchAll(/\p{Script=Han}+/gu)) {
+      const characters = Array.from(run[0])
+      for (let i = 1; i < characters.length; i++) {
+        tokens.push(characters[i - 1] + characters[i])
+      }
+    }
+  }
+
+  return tokens
+}
+
+function tokenizeSearchQuery(text: string): string[] {
   const pieces = text.split(/((?:--)?[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*)/u)
   const segmenter = typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter('zh-CN', { granularity: 'word' })
@@ -60,7 +104,6 @@ function tokenizeSearch(text: string): string[] {
       tokens.push(...piece.split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean))
     }
 
-    // Share Han bigrams across build and browser even if their word breaks differ.
     for (const run of piece.matchAll(/\p{Script=Han}+/gu)) {
       const characters = Array.from(run[0])
       for (let i = 1; i < characters.length; i++) {
@@ -162,7 +205,9 @@ export default defineConfig({
       ['meta', { property: 'og:image:height', content: '630' }],
       ['meta', { property: 'og:image:alt', content: pageTitle }],
       ['meta', { property: 'og:locale', content: isEn ? 'en_US' : 'zh_CN' }],
-      ['meta', { property: 'og:locale:alternate', content: isEn ? 'zh_CN' : 'en_US' }],
+      ...(existsSync(path.join(DOCS_DIR, isEn ? rel.slice(3) : `en/${rel}`))
+        ? [['meta', { property: 'og:locale:alternate', content: isEn ? 'zh_CN' : 'en_US' }] as HeadConfig]
+        : []),
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['meta', { name: 'twitter:title', content: pageTitle }],
       ['meta', { name: 'twitter:description', content: pageDesc }],
@@ -464,7 +509,10 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
-        miniSearch: { options: { tokenize: tokenizeSearch } },
+        miniSearch: {
+          options: { tokenize: tokenizeSearchIndex },
+          searchOptions: { tokenize: tokenizeSearchQuery }
+        },
         translations: {
           button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
           modal: {

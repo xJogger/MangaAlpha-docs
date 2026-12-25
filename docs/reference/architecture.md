@@ -7,7 +7,7 @@ description: MangaAlpha 纯 Go 无 CGO 架构、核心 SQLite 表与 WAL 并发�
 
 <PageMetaBar role="开发者与架构师" entry="内部架构" since="v3.0.0" />
 
-MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自包含架构，无系统动态库运行时依赖。客户端覆盖浏览器 SPA、`/eink`、`/reader/*`、官方 Android 客户端、Kobo、第三方 Komga 客户端、KOReader OPDS 与 AI Agent。
+MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自包含架构，无系统动态库运行时依赖。客户端覆盖浏览器 SPA、`/reader/*`、官方 Android 双版客户端（含原生电纸书）、Kobo、第三方 Komga 客户端、官方 KOReader 插件与 OPDS、以及 AI Agent。
 
 ## 1. 总体数据与请求流
 
@@ -69,7 +69,7 @@ MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自�
 - **ZIP 延迟 `DataOffset` 解析与 `singleflight`**：ZIP 建索引阶段仅记录中心目录元数据（`ArchiveIndex`），延迟解析局部文件头 `DataOffset` 直到实际读页时再按需定位并缓存近期目录；同一版本/逻辑库/密码上下文的并发 `ListPages` 经 `singleflight` 合并去重。
 - **Range 写盘宽限（`rangeWriteGrace`）**：Range 分块缓存落盘具备 **`1.5s`** 写盘宽限，慢速存储写盘超时时不阻塞当前活跃读流响应。
 - **并行预加载、出站连接池与冷封面 `bgmSlotPool` 预算控制**：网页阅读器入口并行预加载所需数据并经 `ImageSingleflight` 去重；115、WebDAV、Bangumi 与外部封面共享或池化复用 `http.Transport`（`MaxIdleConnsPerHost >= 16`）并启用 Happy Eyeballs；网页端 `?defer=1` 请求前台最长等待 **`1.5s`**（`bgmSlotPool` 10 并发槽满载排队时约 **`60ms`** 快返并按 LIFO 优先当前视口），非 `defer=1` 客户端维持 **`4s`** 前台预算，后台统一以 **`20s`** 预算继续下载落盘至 `<DataDir>/thumbnails/bangumi/`：
-  - 网页 SPA 携带 `?defer=1` 时前台超时返回 `503`（`Retry-After: 2`、`X-FK115-Cover-Status: warming`），前端以最多 `4` 并发的有界 `fetch` 队列重试原 URL（不追加 `_r=` 污染缓存键，`/eink` 携带 `?placeholder=0` 并在翻页或路由切换时自动中止过期重试）；
+  - 网页 SPA 携带 `?defer=1` 时前台超时返回 `503`（`Retry-After: 2`、`X-FK115-Cover-Status: warming`），前端以最多 `4` 并发的有界 `fetch` 队列重试原 URL（不追加 `_r=` 污染缓存键，并在翻页或路由切换时自动中止过期重试）；
   - 非 `defer=1` 的第三方客户端不触发 `60ms` 排队快退，仅在 `4s` 超时时返回占位图（客户端主动取消时直接终止，不返回 `200` 占位图）；
   - Kobo 原生封面同步取图不受前台预算限制，且 `sync` 与 `HEAD /download` 严格不触发隐式拆包或后台转换；离线已核验非 NSFW 的 Bangumi 条目跳过冗余在线 JSON 预检，公开封面命中不再回写主库。
 
@@ -94,7 +94,7 @@ MangaAlpha 服务端与桌面端采用 **100% 纯 Go（`CGO_ENABLED=0`）** 自�
 
 | 资源类别 | 缓存与传输头 | 说明 |
 | --- | --- | --- |
-| 带内容哈希内嵌静态资产<br>（`/ui/app.js?v=<hash>`、`/ui/app.css?v=<hash>`、`/ui/mangaalpha-icon*.png?v=<hash>`、`/ui/codename-subset.woff2?v=<hash>`、`/eink/assets/*?v=<hash>`、`/ui/eink-login.*?v=<hash>`、`/reader/assets/*`） | `Cache-Control: public, max-age=31536000, immutable` + `ETag` / `HEAD` / `304` | 服务端启动期执行内存 **Level-9 `gzip` 预压缩**（`app.js + app.css` 传输体积降至约 `177 KiB`），运行期零压缩 CPU 开销 |
+| 带内容哈希内嵌静态资产<br>（`/ui/app.js?v=<hash>`、`/ui/app.css?v=<hash>`、`/ui/mangaalpha-icon*.png?v=<hash>`、`/ui/codename-subset.woff2?v=<hash>`、`/reader/assets/*` 等） | `Cache-Control: public, max-age=31536000, immutable` + `ETag` / `HEAD` / `304` | 服务端启动期执行内存 **Level-9 `gzip` 预压缩**（`app.js + app.css` 传输体积降至约 `177 KiB`），运行期零压缩 CPU 开销 |
 | 受保护真实封面（带经核验 `?u=<userId>&v=<coverVer>` 且账号未开启 NSFW 显示） | `Cache-Control: private, max-age=86400, must-revalidate` + `ETag` | 24 小时内书架进出详情与官方 Android OkHttp 4.12 零重复下载，登录/登出下发 `Clear-Site-Data: "cache"` 即时隔离 |
 | 未带作用域或开启 NSFW 显示的真实封面 | `Cache-Control: private, no-cache` + `ETag` | 命中 `304` 零字节且管理员收回权限后立即失效 |
 | 带经核验 `?u=<userId>` 的非 `/raw` 正文页图 | `Cache-Control: private, max-age=3600` + `ETag`（区分省流态） | 同用户翻页回看命中浏览器与客户端缓存，用户不匹配自动降级 `no-store` |

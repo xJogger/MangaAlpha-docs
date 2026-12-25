@@ -83,7 +83,7 @@ MangaAlpha 针对第三方客户端的使用习惯实现了以下 Komga 兼容�
 ## 相关页面
 
 - [官方 Android 客户端](/clients/android)
-- [墨水屏选型、/eink 壳与 OPDS](/clients/eink-and-opds)
+- [墨水屏生态与双入口 OPDS](/clients/eink-and-opds)
 - [API Key 与 Bangumi 追踪](/manual/account/api-and-bangumi)
 - [反向代理与公网部署](/guide/reverse-proxy)
 - [系统架构与并发控制](/reference/architecture)

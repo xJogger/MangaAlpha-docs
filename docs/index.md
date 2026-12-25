@@ -2,12 +2,12 @@
 layout: home
 title: "MangaAlpha"
 titleTemplate: "自托管多源漫画服务器与阅读生态"
-description: "100% 纯 Go 单文件自包含的 Komga 兼容多源漫画服务器，支持本地/SMB、115 网盘、WebDAV 与联合书库，提供网页书架、电纸书壳、Kobo 无线同步、官方 Android 客户端与 AI Agent 接口。"
+description: "100% 纯 Go 单文件自包含的 Komga 兼容多源漫画服务器，支持本地/SMB、115 网盘、WebDAV 与联合书库，提供网页书架、官方 Android 原生电纸书、官方 KOReader 插件、Kobo 无线同步与 AI Agent 接口。"
 
 hero:
   name: "MangaAlpha"
   text: "自托管多源漫画服务器与阅读生态"
-  tagline: "纯 Go 单文件自包含服务端 · 统一接入本地 / SMB、115 网盘、WebDAV 与分层联合书库 · 严守零隐式拆包 · 覆盖网页阅读器、/eink 电纸书壳、官方 KOReader 插件、Kobo 无线同步与官方 Android 原生客户端"
+  tagline: "纯 Go 单文件自包含服务端 · 统一接入本地 / SMB、115 网盘、WebDAV 与分层联合书库 · 严守零隐式拆包 · 覆盖网页阅读器、官方 Android 双版（同源内置原生电纸书书架）、官方 KOReader 插件与 Kobo 无线同步"
   image:
     light: /mangaalpha-icon.png
     dark: /mangaalpha-icon-dark.png
@@ -37,11 +37,11 @@ features:
     link: /guide/metadata-scraping
     linkText: 配置元数据刮削
   - title: 全形态电纸书、KOReader 与 Kobo
-    details: 提供独立 AGPL-3.0 官方 KOReader 插件（6-Tab 状态栏书架、mangaalpha.txt 免打字配对、NickelMenu 直达、休眠漫画封面锁屏与低内存全屏放大/双页/净底阅读器）；同时内置 /eink 零滚动分页壳、Kobo 原生无线书库同步与双入口 OPDS。
+    details: 提供独立 AGPL-3.0 官方 KOReader 插件（6-Tab 状态栏书架、mangaalpha.txt 免打字配对、NickelMenu 直达、休眠漫画封面锁屏与低内存全屏放大/双页/净底阅读器）；同时提供双 APK 共用零闪烁原生电纸书书架、服务端 eink=1 算力卸载、Kobo 原生无线同步与双入口 OPDS。
     link: /clients/koreader
     linkText: 查看 KOReader 与电纸书
-  - title: 官方 Android 双版与原生阅读器
-    details: 提供标准版（Android 8.0+，新装直入网页壳 + 原生阅读器，可在设置切换本机服务/电纸书模式）与独立纯黑白墨水屏专版（Android 6.0+ 零 WebView），双端同步配备抗撞网、NeeView 全套滤镜、AI 原位异形气泡贴纸与硬件 EPD 全刷。
+  - title: 官方 Android 双版与原生电纸书
+    details: 提供标准版（Android 8.0+，网页壳 + Mihon 原生阅读器，可在设置切换本机服务或原生电纸书模式且不断连内置服务）与 20 MB 零模型独立墨水屏专版（Android 6.0+ 零 WebView），双版共用纯黑白零闪烁原生电纸书书架、抗撞网滤镜、异形气泡贴纸与硬件 EPD 全刷。
     link: /clients/android
     linkText: 查看客户端指南
   - title: 多用户分权与 AI Agent 接口
@@ -110,7 +110,7 @@ MangaAlpha 默认监听 HTTP `25600` 端口。若需从公网访问，请务必�
 | --- | --- | --- |
 | **新手起步与部署** | 设计边界与零隐式拆包原则、多平台安装、反代配置、存储源与刮削入门 | [概述与原则](/guide/overview) · [安装指南](/guide/installation) · [反向代理](/guide/reverse-proxy) · [常见问题](/guide/faq) |
 | **网页书架与阅读器** | 书架筛选与同名合并、多版本与单篇详情、收藏与历史、内置网页阅读器 | [首页与浏览](/manual/bookshelf/home-and-browse) · [作品详情](/manual/bookshelf/series-and-books) · [网页阅读器](/manual/bookshelf/web-reader) |
-| **个人中心与墨水屏** | 账号偏好与 NSFW 边界、三态省流、Bangumi 追踪、`/eink` 壳与 Kobo 无线同步 | [个人中心](/manual/account/profile-and-nsfw) · [电纸书模式](/manual/account/eink-mode) · [Kobo 同步](/manual/account/kobo-sync) |
-| **客户端与多端生态** | 官方 Android 三模式客户端、官方 KOReader 插件、Kobo 同步与第三方 Komga 客户端 | [官方 Android 客户端](/clients/android) · [官方 KOReader 插件](/clients/koreader) · [Kobo 专题](/clients/kobo) · [电纸书与 OPDS](/clients/eink-and-opds) |
+| **个人中心与墨水屏** | 账号偏好与 NSFW 边界、三态省流、Bangumi 追踪、设备连接管理与 Kobo 无线同步 | [个人中心](/manual/account/profile-and-nsfw) · [设备登记与原生电纸书](/manual/account/eink-mode) · [Kobo 同步](/manual/account/kobo-sync) |
+| **客户端与多端生态** | 官方 Android 双版（含原生电纸书）、官方 KOReader 插件、Kobo 同步与第三方 Komga 客户端 | [官方 Android 客户端](/clients/android) · [官方 KOReader 插件](/clients/koreader) · [Kobo 专题](/clients/kobo) · [墨水屏生态与双入口 OPDS](/clients/eink-and-opds) |
 | **后台管理与技术参考** | CLI 参数与环境变量、系统架构、安全模型、元数据市场规范与 AI Agent 接口 | [CLI 与环境变量](/reference/cli-and-env) · [系统架构](/reference/architecture) · [Agent API](/reference/agent-api) |
 | **版本说明与社区反馈** | `v4.9.0` 完整变更与迁移说明、历史大版本演进与官方反馈中心 | [v4.9.0 发布说明](/changelog/v4.9.0) · [版本更新历史](/changelog/history) · [官方反馈中心](/feedback) |
