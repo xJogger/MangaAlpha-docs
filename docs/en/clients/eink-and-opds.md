@@ -35,10 +35,11 @@ Embedded browsers on E-Ink hardware suffer from outdated WebView engines, scroll
 Introduced in `v4.9.0`, MangaAlpha provides server-side real-time image compute offload so low-power, low-RAM E-Ink devices can achieve crisp KCC-grade output without burning local CPU or battery:
 
 - **Dedicated Offload Endpoints & Page Parameters**: Exposes `/api/v1/eink/*` offload capabilities alongside `eink=1` query support on `/api/v1` and `/opds/v1.2` page delivery endpoints (`eink_offload_v1`).
-- **KCC-Style Real-Time Pipeline**: Performs server-side automatic margin cropping, screentone anti-moiré filtering, levels/contrast cleanup, 16-level grayscale dithering, and color E-Ink anti-rainbow processing on the fly across three presets:
-  - **`crisp_bw`**: Tuned for monochrome E-Ink panels (anti-moiré + background-cleaning levels + 16-level dithering).
-  - **`balanced`**: Tuned for color E-Ink panels (preserves color fidelity with anti-rainbow smoothing).
-  - **`fast`**: Lightweight low-latency processing for constrained servers or quick page flipping.
+- **KCC-Style Real-Time Pipeline**: Performs server-side automatic margin cropping, screentone anti-moiré filtering, auto-levels/contrast cleanup, and optional 16-level Floyd-Steinberg grayscale dithering on the fly across three grayscale presets (with opt-in color-panel parameters):
+  - **`balanced`**: Balanced clarity grayscale preset (automatic margin cropping, Mitchell resampling, moderate adaptive descreening and USM sharpening, auto-levels, no 16-level dithering — 8-bit grayscale output).
+  - **`crisp_bw`**: Sharp monochrome screentone preset (stronger adaptive descreening and USM sharpening + 16-level Floyd-Steinberg grayscale dithering for high-contrast B&W panels).
+  - **`fast`**: Lightweight low-latency grayscale preset (automatic margin cropping, Catmull-Rom resampling, auto-levels, zero descreening/USM/dithering) for constrained servers or rapid page flipping.
+  - **Color E-Ink Preservation (`gray=0` / `anti_rainbow=1`)**: All three named presets default to 8-bit grayscale (`gray=1`); color E-Ink clients preserve color channels by explicitly passing `gray=0` (and optional `anti_rainbow=1` anti-rainbow smoothing).
 - **Automatic Client Negotiation & Fallback**: Consumed on demand by both the official Android Standard/E-Ink APKs (in native E-Ink mode) and the official KOReader plugin (`mangaalpha.koplugin` `v0.2.0+`). When connecting to pre-`v4.9.0` servers or when offload is switched off, clients transparently fall back to their local rendering pipeline.
 - **Zero Implicit Unpacking & Permanent `/raw` Guarantee**: Bookshelf cover requests strictly follow zero implicit archive unpacking (`?placeholder=0&defer=1`, bounded LRU cover caching), and `/api/v1/books/{bookID}/pages/{pageNumber}/raw` permanently bypasses all offload and compression to serve untouched lossless originals.
 

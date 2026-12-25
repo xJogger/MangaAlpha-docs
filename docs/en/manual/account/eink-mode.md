@@ -37,7 +37,7 @@ Instead of struggling with slow, inconsistent browser engines or legacy WebView 
 | Official APK | Package ID & Compatibility | Recommended Scenario |
 | --- | --- | --- |
 | **Dedicated E-Ink Edition (`mangaalpha-eink.apk`)** | `io.github.xjogger.mangaalpha.eink` · **Android 6.0+ (`minSdk 23`)** · `arm64-v8a` + `armeabi-v7a` | **Recommended for dedicated Android E-Ink devices** (BOOX, iReader, Bigme, Meebook, Hisense, etc.). Physically zero WebView, zero embedded Go server, and zero AI model weight overhead |
-| **Standard Edition (`mangaalpha-arm64.apk`)** | `io.github.xjogger.mangaalpha` · **Android 8.0+ (`minSdk 26`)** · `arm64-v8a` | Phones, tablets, or Android E-Ink devices where you also want Standard Reader Mode or Local Embedded Server Mode. Switch to **E-Ink Mode (Connect to Remote Server)** anytime in **Mobile Settings** (`/__android/settings`) to launch the exact same native zero-flicker E-Ink bookshelf |
+| **Standard Edition (`mangaalpha-arm64.apk`)** | `io.github.xjogger.mangaalpha` · **Android 8.0+ (`minSdk 26`)** · `arm64-v8a` | Phones, tablets, or Android E-Ink devices where you also want Standard Reader Mode or Local Embedded Server Mode. Switch to **E-Ink Mode (Native E-Ink Bookshelf)** anytime in **Mobile Settings** (`/__android/settings`) to launch the exact same native zero-flicker E-Ink bookshelf while keeping the embedded local server (`ReaderService`) continuously running when local server mode is active, and switch back to Standard Color Mode in one tap from E-Ink Settings |
 
 ### Key Native E-Ink Bookshelf & Reader Advantages
 

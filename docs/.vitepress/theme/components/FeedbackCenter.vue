@@ -390,10 +390,18 @@ function badgeProgress(item: BadgeCatalogItem): { text: string; pct: number | nu
       pct: null,
     }
   }
+  if (item.slug === 'code_contributor') {
+    return {
+      text: isEn.value
+        ? 'How to unlock: Granted by maintainers for code or official documentation PRs'
+        : '达成方式：贡献代码 PR 或官方文档改进后由维护者授予',
+      pct: null,
+    }
+  }
   return {
     text: isEn.value
-      ? 'How to unlock: Granted by maintainers for code or official documentation PRs'
-      : '达成方式：贡献代码 PR 或官方文档改进后由维护者授予',
+      ? 'How to unlock: Granted manually by maintainers'
+      : '达成方式：由维护者手动授予',
     pct: null,
   }
 }
@@ -941,8 +949,15 @@ async function revokeMaintainerCode(item: MaintainerCodeItem) {
   }
 }
 
+const OAUTH_RETURN_KEY = 'ma-fb-oauth-return'
+
 function startGithubLogin() {
   if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(OAUTH_RETURN_KEY, isEn.value ? '/en/feedback' : '/feedback')
+    } catch {
+      // Ignore storage failures in restricted browser privacy modes.
+    }
     window.location.assign(`${API_BASE}/oauth/start`)
   }
 }
@@ -968,6 +983,19 @@ async function logout() {
 
 onMounted(async () => {
   if (typeof window !== 'undefined') {
+    let oauthReturn = ''
+    try {
+      oauthReturn = window.sessionStorage.getItem(OAUTH_RETURN_KEY) || ''
+      if (oauthReturn) {
+        window.sessionStorage.removeItem(OAUTH_RETURN_KEY)
+      }
+    } catch {
+      oauthReturn = ''
+    }
+    if (oauthReturn === '/en/feedback' && !window.location.pathname.startsWith('/en/')) {
+      window.location.replace(`/en/feedback${window.location.search}${window.location.hash}`)
+      return
+    }
     const params = new URLSearchParams(window.location.search)
     if (params.has('auth_error')) {
       authError.value = params.get('auth_error') || 'unknown'

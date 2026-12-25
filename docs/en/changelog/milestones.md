@@ -93,7 +93,7 @@ Full notes: [`v3.9.0` (Chinese)](/changelog/v3.9.0)
 
 ## `v3.8.0` — `v3.8.4` — 500k-Volume SQL Tuning, Unified Device Panel & Non-UTF-8 Archive Fixes
 
-Full notes: [`v3.8.4`](/changelog/v3.8.4) · [`v3.8.3`](/changelog/v3.8.3) · [`v3.8.2`](/changelog/v3.8.2) · [`v3.8.1`](/changelog/v3.8.1) · [`v3.8.0`](/changelog/v3.8.0)
+Full notes (Chinese): [`v3.8.4`](/changelog/v3.8.4) · [`v3.8.3`](/changelog/v3.8.3) · [`v3.8.2`](/changelog/v3.8.2) · [`v3.8.1`](/changelog/v3.8.1) · [`v3.8.0`](/changelog/v3.8.0)
 
 - **Scale & CDN readiness (`v3.8.0` / `v3.8.1`)**: SQL optimizations verified to 500,000 volumes, `20 MiB` chunked uploads for CDN compatibility, trusted-proxy presets, and cold-start dashboard caching.
 - **Unified "My Devices & Connections" panel (`v3.8.2`)**: Consolidated web/app sessions, API Key / OPDS clients, and Kobo devices under `/account`, and centered multi-source scraping in Library Management.

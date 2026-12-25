@@ -52,12 +52,12 @@ function tokenizeSearchIndex(text: string): string[] {
   for (const [index, piece] of pieces.entries()) {
     if (index % 2 === 1) {
       tokens.push(piece)
-      // Also emit alphanumeric sub-tokens for hyphen/underscore/dot compounds
-      // (e.g. "low-bandwidth" -> "low", "bandwidth"; "third-party" -> "third", "party").
-      const subParts = piece.replace(/^-+/, '').split(/[._-]+/u).filter((part) => part.length >= 2)
-      if (subParts.length > 1) {
-        for (const sub of subParts) {
-          if (sub !== piece) tokens.push(sub)
+      // Also emit alphanumeric sub-tokens for hyphen/underscore/dot compounds,
+      // including single-char prefix compounds such as "E-Ink", "5-Tab", "0-based", "X-API-Key".
+      const rawParts = piece.replace(/^-+/, '').split(/[._-]+/u).filter(Boolean)
+      if (rawParts.length > 1) {
+        for (const sub of rawParts) {
+          if (sub.length >= 2 && sub !== piece) tokens.push(sub)
         }
       }
       continue
@@ -92,6 +92,13 @@ function tokenizeSearchQuery(text: string): string[] {
 
   for (const [index, piece] of pieces.entries()) {
     if (index % 2 === 1) {
+      if (!piece.startsWith('--') && /[-_]/u.test(piece) && !piece.includes('.')) {
+        const subParts = piece.split(/[-_]+/u).filter((part) => part.length >= 2)
+        if (subParts.length >= 2) {
+          tokens.push(...subParts)
+          continue
+        }
+      }
       tokens.push(piece)
       continue
     }
