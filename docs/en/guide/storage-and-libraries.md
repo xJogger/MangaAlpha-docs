@@ -1,13 +1,13 @@
 ---
 title: "Storage Sources & Union Libraries"
-description: "Connect Local/SMB, 115 Cloud Drive, WebDAV, and Google Drive (all physical sources support transparent Rclone Crypt decryption), mount remote MangaAlpha & Suwayomi libraries, and stack multi-replica sources with failover via OverlayFS-style union libraries."
+description: "Connect Local/SMB, 115 Cloud Drive, WebDAV, and Google Drive (all physical sources support transparent Rclone Crypt decryption), stack multi-replica physical sources with failover via OverlayFS-style union libraries, and mount remote read-only MangaAlpha & Suwayomi libraries."
 ---
 
 # Storage Sources & Union Libraries
 
 <PageMetaBar role="Admins" entry="/admin (Storage Sources / Libraries)" since="v3.0+ (expanded in v4.10.0)" />
 
-MangaAlpha supports seven library types (`provider_type`) across three categories: four physical storage sources — **`local`** (local disk / SMB), **`115`** (115 Cloud Drive), **`webdav`** (WebDAV), and **`gdrive`** (Google Drive), all of which optionally support a transparent **`Rclone Crypt`** read-only decryption layer; two remote virtual mount sources — **`remote_ma`** (same-family MangaAlpha instance) and **`suwayomi`** (Suwayomi GraphQL category); plus logical merged **`union`** libraries (layered overlay libraries that can freely combine physical and remote mount members). All storage sources remain strictly **read-only** and enforce Zero Implicit Unpacking and zero cold-stage page fetching.
+MangaAlpha supports seven library types (`provider_type`) across three categories: four physical storage sources — **`local`** (local disk / SMB), **`115`** (115 Cloud Drive), **`webdav`** (WebDAV), and **`gdrive`** (Google Drive), all of which optionally support a transparent **`Rclone Crypt`** read-only decryption layer; two remote virtual mount sources — **`remote_ma`** (same-family MangaAlpha instance) and **`suwayomi`** (Suwayomi GraphQL category); plus logical merged **`union`** libraries (layered overlay libraries exclusively for physical storage sources). All storage sources remain strictly **read-only** and enforce Zero Implicit Unpacking and zero cold-stage page fetching.
 
 ---
 
@@ -72,11 +72,15 @@ When creating or editing any physical library (`local` / `115` / `webdav` / `gdr
 
 ### 6. Remote Nested Mount Libraries: `remote_ma` & `suwayomi` (added in `v4.10.0`)
 
-Add remote upstream accounts under **Admin → Storage Sources → Remote Mount Accounts** to mount virtual libraries without duplicating archive files:
+Add remote upstream accounts under **Admin → Storage Sources → Remote Mount Accounts** to mount two classes of **second-class read-only virtual libraries** without duplicating archive files:
 
-- **Same-family `MangaAlpha` mount (`remote_ma`)**: Mounts libraries from another MangaAlpha server via `X-API-Key`, Bearer, or Basic auth (upstream primary admins are always authorized; regular upstream accounts require explicit per-library `can_mount` authorization). Mirrors curated catalog and metadata incrementally via paginated `/api/v1/mount/libraries/{id}/snapshot?cursor=` and SSE events (skipped by default in downstream batch scrapes so upstream metadata stays intact). Page reads proxy on demand into the local LRU cache; reading progress stays independent per downstream user by default (with optional debounced `push_progress`). Built-in `X-MA-Instance-ID` blocks self-mounting and `X-MA-Mount-Chain` (`<= 3` hops) blocks mount cycles.
+- **Same-family `MangaAlpha` mount (`remote_ma`)**: Mounts physical libraries from another MangaAlpha server via `X-API-Key`, Bearer, or Basic auth under a **three-tier upstream authorization model**: first enable the global master switch in upstream System Settings (disabled by default, making `/api/v1/mount/*` fail-closed with `403 REMOTE_MOUNT_DISABLED`; once enabled, the upstream primary admin can export physical libraries) → grant regular upstream users dual per-library checkboxes (**Browse** + **Allow Remote Mount `can_mount`**, default off) under **Users** → inspect a read-only reverse access summary badge on physical library cards under **Libraries**. Mirrors curated catalog and metadata incrementally via paginated `/api/v1/mount/libraries/{id}/snapshot?cursor=` and SSE events (skipped by default in downstream batch scrapes so upstream metadata stays intact). Page reads proxy on demand into the local LRU cache. Built-in `X-MA-Instance-ID` blocks self-mounting and `X-MA-Mount-Chain` (`<= 3` hops) blocks mount cycles.
 - **`Suwayomi` GraphQL category mount (`suwayomi`)**: Supports `none`, `basic`, `simple_login`, and `bearer` authentication to mount `category:<id>` or `all` in-library titles via single-batch metadata GraphQL queries (**never calling `fetchChapterPages` during scans or background polling**, protecting upstream sources from IP bans). Multiple scanlators for the same chapter coexist cleanly as `[<scanlator>] <chapterName>`; pages are fetched on demand only when a reader actually opens a chapter; Bangumi tracking recognizes bare-number Suwayomi chapters as serialized episodes (`ep`) rather than tankobon volumes.
-- **Security & boundary rules**: All remote mount traffic routes through `netguard`'s pinned-origin client (permitting explicit LAN/Tailscale targets while permanently blocking `169.254.0.0/16` and `fe80::/10` metadata ranges and stripping auth headers on cross-origin redirects). Virtual mount sources disallow `Rclone Crypt`, real-time file watching, one-shot regrouping, and physical duplicate scans, while **stacking freely with physical sources inside Union Libraries**.
+- **Second-class read-only boundaries & anti-redistribution rules**:
+  - **Local-only reading progress (zero write-back)**: Reading progress is stored strictly locally per downstream user and is never pushed back to upstream. The **sole write-back exception** is encrypted archive unlocking on `remote_ma`: entering a password in the downstream reader proxies directly to upstream `POST /api/v1/books/{id}/unlock` (rate-limited at `10` requests/min per account) and refreshes local `page_count` while storing **zero passwords in downstream SQLite** (reflowable text EPUBs are not supported);
+  - **Sub-account redistribution boundary**: Same-family `remote_ma` libraries are **downstream Primary Admin only** (`AdminOnlyVisibility`) and cannot be granted to downstream regular users (blocked across `all_libraries`, search, OPDS, and Kobo) to prevent unauthorized secondary redistribution. Self-hosted `suwayomi` libraries **can** be assigned to downstream regular sub-accounts in **Users**;
+  - **Single-volume streaming download (`/file`)**: `/api/v1/books/{id}/file` works on demand — `remote_ma` streams passthrough directly from upstream `/file`, while `suwayomi` streams pages through a low-priority rate-limited lane into an uncompressed `zip.Store` `.cbz` archive; `HEAD /file` and cold scans **never trigger remote page fetches**;
+  - **Excluded from Union Libraries & network guards**: All remote mount traffic routes through `netguard`'s pinned-origin client (permitting explicit LAN/Tailscale targets while permanently blocking `169.254.0.0/16` and `fe80::/10` metadata ranges and stripping auth headers on cross-origin redirects). Virtual mount sources **cannot join `union` libraries**, and disallow `Rclone Crypt`, real-time file watching, one-shot regrouping, and physical duplicate scans.
 
 ### 7. Directory Organization: Standard Series vs. One-Shots
 
@@ -96,7 +100,7 @@ Organize your main library with one dedicated subfolder per multi-volume series,
 
 ## 2. OverlayFS-Style Layered Union Libraries (`union`)
 
-When the same manga collection spans multiple sources — for example, high-resolution uncensored editions on local SSD/NAS combined with complete runs or backups on 115, WebDAV, Google Drive, or remote mounted `remote_ma` / `suwayomi` sources (encrypted or unencrypted) — create a **Union Library (`union`)** to stack multiple member libraries by priority into one logical library.
+When the same manga collection spans multiple physical sources — for example, high-resolution uncensored editions on local SSD/NAS combined with complete runs or backups on 115, WebDAV, or Google Drive (encrypted or unencrypted) — create a **Union Library (`union`)** to stack multiple **physical member libraries** by priority into one logical library (remote virtual mount libraries `remote_ma` and `suwayomi` are second-class read-only citizens and cannot join Union Libraries).
 
 <ThemedDiagram
   id="union-overlay"

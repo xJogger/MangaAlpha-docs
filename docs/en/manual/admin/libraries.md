@@ -7,7 +7,7 @@ description: "Create, edit, and hide MangaAlpha libraries, configure One-shot ru
 
 <PageMetaBar role="Primary Admin" entry="/admin" since="v2.0.0" />
 
-In **Admin Panel → Libraries**, the primary admin mounts configured 115 Cloud, Local / SMB, WebDAV, or Google Drive directories (all four physical sources optionally supporting transparent `Rclone Crypt` read-only decryption) as well as same-family `MangaAlpha` (`remote_ma`) and `Suwayomi` (`suwayomi`) remote virtual mount sources, overlays any combination into layered Union Libraries, and centrally manages **multi-source scraping fallback chains**, one-click **Scan** (scan + pure offline incremental scrape + optional per-source cover extraction), and **scheduled automation pipelines**.
+In **Admin Panel → Libraries**, the primary admin mounts configured 115 Cloud, Local / SMB, WebDAV, or Google Drive directories (all four physical sources optionally supporting transparent `Rclone Crypt` read-only decryption and freely stackable into layered Union Libraries) as well as standalone same-family `MangaAlpha` (`remote_ma`) and `Suwayomi` (`suwayomi`) remote read-only virtual mount sources, and centrally manages **multi-source scraping fallback chains**, one-click **Scan** (scan + pure offline incremental scrape + optional per-source cover extraction), and **scheduled automation pipelines**. Each physical library card also displays a **read-only reverse access summary badge** listing users allowed to browse or remotely mount it (clicking jumps to **Users** for management).
 
 <ThemedShot id="admin-libraries" alt="Physical and Union Libraries list in Admin Panel" caption="The Libraries tab offers multi-select batch Scan and Individual Actions menus, per-library metadata fallback chain badges, per-library Scan / Actions / Fallback Chain controls, and expandable union sub-library trees." />
 
@@ -50,7 +50,7 @@ For standalone single-volume works and short comics, libraries support flexible 
 
 ## Union Libraries (OverlayFS-Style Layered Stacking)
 
-Union libraries (`provider_type = union`) stack multiple physical libraries (`local` / `115` / `webdav` / `gdrive`, encrypted or unencrypted) and remote virtual mount libraries (`remote_ma` / `suwayomi`) from highest to lowest priority into a single logical library—for example layering **Local/SMB Fast Storage → WebDAV / Google Drive → 115 Cloud / Remote MangaAlpha Mount** to combine high-speed local reads, deep coverage, and transparent read failover.
+Union libraries (`provider_type = union`) stack multiple **physical libraries** (`local` / `115` / `webdav` / `gdrive`, encrypted or unencrypted) from highest to lowest priority into a single logical library—for example layering **Local/SMB Fast Storage → WebDAV / Google Drive → 115 Cloud Archive** to combine high-speed local reads, deep coverage, and transparent read failover (remote virtual mount libraries `remote_ma` and `suwayomi` are second-class read-only citizens and cannot join Union Libraries).
 
 <ThemedDiagram
   id="admin-union-overlay"

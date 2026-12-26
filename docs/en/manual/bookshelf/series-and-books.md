@@ -77,7 +77,7 @@ MangaAlpha's pure Go archive engine streams non-solid encrypted archives on dema
 
 1. Opening an encrypted archive in the web reader, book detail page, or official Android native reader automatically prompts for the archive password.
 2. Once verified, you can choose to remember the password. Saved passwords are **automatically reused across other encrypted volumes inside the same folder**, so you do not have to re-enter the password for every volume of a series.
-3. **Password Vault Security Boundary**: saved plaintext archive passwords are strictly isolated inside the server's SQLite database. Regular users can never view other users' or stored vault passwords—**only the primary admin can inspect or clear the password vault in the Admin Panel**.
+3. **Password Vault Security Boundary**: saved plaintext archive passwords are strictly isolated inside the server's SQLite database. Regular users can never view other users' or stored vault passwords—**only the primary admin can inspect or clear the password vault in the Admin Panel**. When unlocking an encrypted archive from a same-family remote mount (`remote_ma`), passwords entered downstream proxy directly to upstream (rate-limited) to unlock and refresh local page counts with **zero password storage in downstream SQLite**.
 
 <details>
 <summary>View locked state on an encrypted archive series page</summary>

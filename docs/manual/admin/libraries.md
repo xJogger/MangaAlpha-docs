@@ -7,7 +7,7 @@ description: MangaAlpha 书库创建与隐藏、单篇（One-shot）规则与原
 
 <PageMetaBar role="主管理员" entry="/admin" since="v2.0.0" />
 
-在「管理后台 → 书库管理」中，管理员可将已配置的 115 网盘、本地 / SMB、WebDAV、Google Drive 目录（四类物理源均可按需叠加 `Rclone Crypt` 透明只读解密）以及同族 `MangaAlpha`（`remote_ma`）/ `Suwayomi`（`suwayomi`）远端虚拟挂载源建立为独立书库，或自由叠合为分层联合书库，并在同一页面集中管理**多源刮削顺延链**、一键 **「扫库」**（扫描 + 纯离线增量刮削 + 可选分源补封面）与**定时自动化流水线**。
+在「管理后台 → 书库管理」中，管理员可将已配置的 115 网盘、本地 / SMB、WebDAV、Google Drive 目录（四类物理源均可按需叠加 `Rclone Crypt` 透明只读解密，并可自由叠合为分层联合书库）以及同族 `MangaAlpha`（`remote_ma`）/ `Suwayomi`（`suwayomi`）远端只读虚拟挂载源建立为独立书库，并在同一页面集中管理**多源刮削顺延链**、一键 **「扫库」**（扫描 + 纯离线增量刮削 + 可选分源补封面）与**定时自动化流水线**。物理书库卡片底部同时提供**只读反向权限透视徽章**（显示可浏览与可远端挂载该库的用户，点击直达「用户管理」统一调整）。
 
 <ThemedShot id="admin-libraries" caption="「书库管理」标签页提供多库勾选一键「扫库」与「单独操作 ▾」弹层菜单、书库多源顺延链徽章、单库「扫库 / 单独操作 ▾ / 顺延链」入口以及联合库物理子库折叠树。" />
 
@@ -50,7 +50,7 @@ description: MangaAlpha 书库创建与隐藏、单篇（One-shot）规则与原
 
 ## 联合书库（OverlayFS 分层叠加）
 
-联合书库（`provider_type = union`）允许将多个物理书库（`local` / `115` / `webdav` / `gdrive`，加密或未加密均可）与远端虚拟挂载库（`remote_ma` / `suwayomi`）按管理员指定的优先级从上到下叠合为一个逻辑书库展示与阅读。典型场景是将「本地/SMB 高速盘 → WebDAV / Google Drive → 115 网盘归档 / 同族 MangaAlpha 挂载」叠合在一起，兼顾读取速度、容量覆盖与故障无缝回退。
+联合书库（`provider_type = union`）允许将多个**物理书库**（`local` / `115` / `webdav` / `gdrive`，加密或未加密均可）按管理员指定的优先级从上到下叠合为一个逻辑书库展示与阅读（远端虚拟挂载库 `remote_ma` / `suwayomi` 为只读二等公民，不参与联合书库叠合）。典型场景是将「本地/SMB 高速盘 → WebDAV / Google Drive → 115 网盘归档」叠合在一起，兼顾读取速度、容量覆盖与故障无缝回退。
 
 <ThemedDiagram
   id="admin-union-overlay"

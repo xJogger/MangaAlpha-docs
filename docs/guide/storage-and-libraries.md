@@ -1,13 +1,13 @@
 ---
 title: "存储源与联合书库"
-description: "接入本地磁盘 / SMB、115 网盘、WebDAV、Google Drive（全物理源支持 Rclone Crypt 透明只读解密），以及同族 MangaAlpha / Suwayomi 远端套娃挂载书库，并通过 OverlayFS 分层联合书库统一管理多副本与容灾回退。"
+description: "接入本地磁盘 / SMB、115 网盘、WebDAV、Google Drive（全物理源支持 Rclone Crypt 透明只读解密），通过 OverlayFS 分层联合书库统一管理多物理副本与容灾回退，并支持同族 MangaAlpha / Suwayomi 远端只读套娃挂载书库。"
 ---
 
 # 存储源与联合书库
 
 <PageMetaBar role="管理员" entry="/admin (存储源 / 书库管理)" since="v3.0+ (v4.10.0 扩展)" />
 
-MangaAlpha 支持三类共七种书库类型（`provider_type`）：四类物理存储源 **`local`**（本地 / SMB）、**`115`**（115 网盘）、**`webdav`**（WebDAV）与 **`gdrive`**（Google Drive，四类物理源均可选叠加 **`Rclone Crypt` 透明只读解密层**）；两类远端虚拟套娃挂载源 **`remote_ma`**（同族 MangaAlpha 实例）与 **`suwayomi`**（Suwayomi GraphQL 分类）；以及逻辑合并书库 **`union`**（分层叠加联合库，支持物理源与远端挂载源自由混编）。所有存储源均严格保持**只读访问**，严守零隐式拆包与冷阶段零拉页原则。
+MangaAlpha 支持三类共七种书库类型（`provider_type`）：四类物理存储源 **`local`**（本地 / SMB）、**`115`**（115 网盘）、**`webdav`**（WebDAV）与 **`gdrive`**（Google Drive，四类物理源均可选叠加 **`Rclone Crypt` 透明只读解密层**）；两类远端虚拟套娃挂载源 **`remote_ma`**（同族 MangaAlpha 实例）与 **`suwayomi`**（Suwayomi GraphQL 分类）；以及逻辑合并书库 **`union`**（仅限叠加物理存储源的分层联合库）。所有存储源均严格保持**只读访问**，严守零隐式拆包与冷阶段零拉页原则。
 
 ---
 
@@ -72,11 +72,15 @@ MangaAlpha 支持三类共七种书库类型（`provider_type`）：四类物理
 
 ### 6. 远端套娃挂载书库：`remote_ma` 与 `suwayomi`（`v4.10.0` 新增）
 
-无需重复下载原文件，可在「管理后台 → 存储源 → 远端挂载账号」接入两类虚拟书库源：
+无需重复下载原文件，可在「管理后台 → 存储源 → 远端挂载账号」接入两类**二等公民只读虚拟书库源**：
 
-- **同族 `MangaAlpha` 挂载（`remote_ma`）**：通过 `X-API-Key` / Bearer / Basic 挂载另一台 MangaAlpha 实例的指定书库（上游主管理员默认允许，普通子账号须上游管理员显式开启该库 `can_mount` 授权）；通过分页增量快照（`/api/v1/mount/libraries/{id}/snapshot?cursor=`）与 SSE 实时事件镜像上游已刮削完备的目录与元数据（默认跳过下游重复刮削），下游翻页按需代理并写入本地 LRU 缓存，默认各账号独立维护阅读进度（亦可在账号上按需开启 `push_progress` 防抖回传）；内置 `X-MA-Instance-ID` 禁止自挂载与 `X-MA-Mount-Chain`（`<= 3` 跳）防环路阻断。
+- **同族 `MangaAlpha` 挂载（`remote_ma`）**：通过 `X-API-Key` / Bearer / Basic 挂载另一台 MangaAlpha 实例的指定物理书库。上游遵循**三层礼貌授权**：先在系统设置开启全局总开关（默认关闭，关闭时 `/api/v1/mount/*` 硬返回 `403 REMOTE_MOUNT_DISABLED`；开启后主管理员即可导出自身物理书库）→ 在「用户管理」为普通子账号按库双勾选「允许访问」与「允许远端挂载（`can_mount`，默认关）」→ 在「书库管理」物理书库卡片底部只读反向透视可见与可挂载名单。挂载后经分页增量快照（`/api/v1/mount/libraries/{id}/snapshot?cursor=`）与 SSE 实时事件镜像上游已刮削目录与元数据（默认跳过下游重复刮削），下游翻页按需代理并写入本地 LRU 缓存；内置 `X-MA-Instance-ID` 禁止自挂载与 `X-MA-Mount-Chain`（`<= 3` 跳）防环路阻断。
 - **`Suwayomi` GraphQL 分类挂载（`suwayomi`）**：支持 `none` / `basic` / `simple_login` / `bearer` 鉴权，按 `category:<id>` 或 `all` 单次 GraphQL 批量拉取在库漫画与章节元数据（**扫库与轮询阶段绝不调用 `fetchChapterPages`**，防触发上游图源封 IP）；同一话多汉化组自动以 `[<scanlator>] <chapterName>` 无损共存；仅在读者真正打开某话时按需拉取页列表与页图；Bangumi 追踪器自动识别 Suwayomi 裸数字章节为连载「话」（`ep`）而非单行本「卷」。
-- **安全与边界约束**：远端挂载账号统一经 `netguard` 源站锚定客户端通信（允许管理员显式配置私网 NAS/Tailscale 地址，但永久封死 `169.254.0.0/16` 与 `fe80::/10` 元数据段且跨源重定向自动剥离认证头）；虚拟源不可叠加 `Rclone Crypt`、实时目录监听、单篇重组或物理重复文件扫描，但**支持直接编入联合书库与本地/网盘源混合容灾**。
+- **二等公民只读边界与防二次分发**：
+  - **阅读进度严格本地保存（零回传）**：对上游绝不回写阅读进度，也不提供进度回推开关；**唯一允许的上游写回例外**是阅读 `remote_ma` 加密归档时，在下游输入解压密码直接代理转发至上游 `/api/v1/books/{id}/unlock`（受每账号每分钟 10 次限流）并刷新本地页数，**下游本地绝不落盘保存上游压缩包密码**（不支持文字流式 EPUB）；
+  - **防越权二次分发**：同族 `remote_ma` 书库在下游**仅限下游主管理员可见**（不可分配给下游普通子账号，即使开启全部书库、搜索、OPDS 或 Kobo 也严格拦截）；自建 `suwayomi` 书库则允许管理员在下游「用户管理」按需分配给普通子账号；
+  - **单册流式下载（`/file`）**：支持按需调用 `/api/v1/books/{id}/file` 流式下载单卷——`remote_ma` 直接流式透传上游原文件，`suwayomi` 走后台低优限速车道按页实时封装无压缩 `zip.Store` `.cbz` 流式输出；`HEAD /file` 与冷扫库期间绝不触发任何远端拉图；
+  - **禁止编入联合书库与安全约束**：所有远端挂载账号均经 `netguard` 源站锚定客户端通信（允许管理员显式配置私网 NAS/Tailscale 地址，但永久封死 `169.254.0.0/16` 与 `fe80::/10` 元数据段且跨源重定向自动剥离认证头）；虚拟挂载源**不可加入 `union` 联合书库**，且不可叠加 `Rclone Crypt`、实时目录监听、单篇重组或物理重复文件扫描。
 
 ### 7. 目录组织规范：标准连载 vs 单篇（One-shot）
 
@@ -96,7 +100,7 @@ MangaAlpha 支持三类共七种书库类型（`provider_type`）：四类物理
 
 ## 二、OverlayFS 风格分层叠加联合库（`union`）
 
-当同一套漫画分散存放在多个来源（例如：本地 SSD / NAS 存高清无修，115、WebDAV、Google Drive 或远端套娃挂载源 `remote_ma` / `suwayomi` 存全量连载或备份，含加密与未加密物理库）时，可创建一个 **联合书库（`union`）** 将多个成员子库按优先级叠合为单一逻辑书库。
+当同一套漫画分散存放在多个物理来源（例如：本地 SSD / NAS 存高清无修，115、WebDAV 或 Google Drive 存全量连载或备份，含加密与未加密物理库）时，可创建一个 **联合书库（`union`）** 将多个**物理成员子库**按优先级叠合为单一逻辑书库（远端虚拟挂载库 `remote_ma` / `suwayomi` 为只读二等公民，不参与联合书库叠合）。
 
 <ThemedDiagram
   id="union-overlay"
