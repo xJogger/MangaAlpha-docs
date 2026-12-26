@@ -81,6 +81,10 @@ Read [CLI Reference](/en/reference/cli-and-env) and [\`mangaalpha.koplugin\`](..
 Never expose port \`25600\` without TLS.
 :::
 
+5. ::: tip Same-domain backend switch
+   Clear cached tokens when switching servers on the same hostname.
+   :::
+
 | Flag | Env | Default |
 | --- | --- | --- |
 | \`--data-dir\` | \`FK115_DATA_DIR\` | Windows: \`<exeDir>\\data\`<br>Linux: \`./data\` |

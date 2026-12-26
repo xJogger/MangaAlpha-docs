@@ -495,20 +495,24 @@ function cleanProseBlock(prose, options, containerStack) {
   }
 
   for (const rawLine of lines) {
-    const openContainer = rawLine.match(/^:::\s*(code-group|tip|info|warning|danger|details)(?:\s+(.*))?$/i)
+    const openContainer = rawLine.match(/^(\s*(?:(?:[-*+]|\d+\.)\s+)?):::\s*(code-group|tip|info|warning|danger|details)(?:\s+(.*))?$/i)
     if (openContainer) {
-      const kind = openContainer[1].toLowerCase()
-      const title = (openContainer[2] || '').trim()
+      const prefix = openContainer[1] || ''
+      const kind = openContainer[2].toLowerCase()
+      const title = (openContainer[3] || '').trim()
       containerStack.push(kind)
       if (kind !== 'code-group') {
         const label = CALLOUT_LABELS[kind] || kind.toUpperCase()
-        cleanedLines.push(title ? `**${label}: ${title}**` : `**${label}**`)
-        cleanedLines.push('')
+        const callout = title ? `**${label}: ${title}**` : `**${label}**`
+        cleanedLines.push(`${prefix}${callout}`)
+        if (!prefix.trim()) {
+          cleanedLines.push('')
+        }
       }
       continue
     }
 
-    if (/^:::\s*$/.test(rawLine) && containerStack.length > 0) {
+    if (/^\s*:::\s*$/.test(rawLine) && containerStack.length > 0) {
       containerStack.pop()
       continue
     }
@@ -840,7 +844,7 @@ function findLeakedVueTags(markdown) {
       return chunk
     })
     for (const line of segment.text.split('\n')) {
-      if (/^:::(?:\s|$)/.test(line)) {
+      if (/^\s*(?:(?:[-*+]|\d+\.)\s+)?:::(?:\s|$)/.test(line)) {
         leaked.push(':::')
       }
     }
