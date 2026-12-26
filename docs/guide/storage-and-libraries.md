@@ -59,7 +59,8 @@ MangaAlpha 支持三类共七种书库类型（`provider_type`）：四类物理
 1. **自建 Google Cloud OAuth 网页授权**：填写自有 `client_id` / `client_secret` 后在后台一键完成网页授权；
 2. **直接粘贴 `rclone authorize "drive"` Token JSON**：复用本地 `rclone` 授权产出的 Token JSON，凭据经单一 SQLite `TokenStore` 单飞刷新，管理接口永不回传明文。
 
-**读写分离与零拆包特性**：
+**读写分离、出站代理开关与零拆包特性**：
+- **账号级出站代理开关（默认开启）**：新增或编辑 Google Drive 账号弹窗均提供 **「使用『元数据刮削』页面配置的出站代理」** 勾选框（默认开启，账号列表同步标注 `代理` / `直连` 徽章）：若「元数据刮削」页已配置出站代理，则网页 OAuth 换取/续期令牌、测试连接、目录浏览/扫描与看书流式读取全链路自动经该代理连接；若未配置代理或手动取消勾选，则使用直连（适合海外服务器或透明网关环境）；
 - **扫库 `ListR` 批量列目录**：扫库时按需懒加载纯 Go `rclone` `drive` `ListR` 遍历目录，自动跳过 Google 在线文档并具备空根目录防删空保护；
 - **翻页 `fileId` `O(1)` 直读**：阅读阶段完全绕开目录树寻址，直接凭持久化 `fileId`（支持 `X-Goog-Drive-Resource-Keys`）经 `netguard` 安全客户端与账号双通道令牌桶执行 HTTP `Range` 分块流式直读。
 

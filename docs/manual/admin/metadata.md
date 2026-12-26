@@ -23,7 +23,7 @@ MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/
 ### 独立专用网络代理与 AI Agent 辅助入口
 
 - **AI Agent 辅助匹配卡片**：位于页面顶部「新手引导」下方，无需在服务端配置大模型密钥，即可一键复制内置提示词交由 Claude Code / Codex / Cursor / Antigravity 等 AI Agent 协助核实并批量绑定未命中作品。
-- **NSFW 分级说明与网络代理并排卡片**：在「元数据刮削」页并排展示 NSFW 识别统计与独立专用网络代理设置（支持 `http`、`https`、`socks5` 或 `socks5h`）。该代理统一作用于 Bangumi 离线库/API、元数据市场清单与离线包下载、外部封面抓取及 GitHub 版本更新检测，**完全不影响 115 网盘与 WebDAV 存储源的直连流量**；代理连通性测试自 `v4.5.0` 起同时探测 `api.bgm.tv`、`raw.githubusercontent.com` 与无重定向 `GitHub 发布页`（零 API 配额消耗）；直连模式下原生兼容路由器标准透明代理 Fake-IP（`198.18.0.0/15`、`fc00::/18`）。
+- **NSFW 分级说明与网络代理并排卡片**：在「元数据刮削」页并排展示 NSFW 识别统计与独立专用网络代理设置（支持 `http`、`https`、`socks5` 或 `socks5h`）。该代理统一作用于 Bangumi 离线库/API、元数据市场清单与离线包下载、外部封面抓取、GitHub 版本更新检测，以及 `v4.10.0` 起开启「使用『元数据刮削』页面配置的出站代理」（默认开启，可按账号取消切直连）的 Google Drive 账号，**完全不影响 115 网盘与 WebDAV 存储源的直连流量**；代理连通性测试自 `v4.5.0` 起同时探测 `api.bgm.tv`、`raw.githubusercontent.com` 与无重定向 `GitHub 发布页`（零 API 配额消耗）；直连模式下原生兼容路由器标准透明代理 Fake-IP（`198.18.0.0/15`、`fc00::/18`）。
 
 <ThemedShot id="admin-bangumi" caption="「元数据刮削」标签页集中提供刮削统计、新手引导、AI Agent 辅助匹配提示词、NSFW 分级与独立网络代理设置，以及 Bangumi 离线索引库与开放元数据市场管理。" />
 

@@ -88,6 +88,7 @@ MangaAlpha 支持同时配置多个独立的 WebDAV 账号，分别挂载不同�
 在「管理后台 → 存储源 → Google Drive 账号」支持同时配置多个 Google Drive 账号，内置纯 Go `rclone` 驱动（无需安装外部 `rclone` 二进制，零 `rclone.conf` 文件，启动零联网）：
 
 - **双模式接入**：支持填写自建 Google Cloud `client_id` / `client_secret` 发起网页 OAuth 授权，或直接粘贴本机 `rclone authorize "drive"` 产出的 Token JSON；全程仅申请只读范围 `drive.readonly`，由单一 SQLite `TokenStore` 单飞刷新并永不回传凭证明文。
+- **账号级出站代理开关（默认开启）**：新增/编辑 Google Drive 账号弹窗提供 **「使用『元数据刮削』页面配置的出站代理」** 选项（默认开启，账号卡片同步显示 `代理` / `直连` 状态徽章）：当「元数据刮削」页已配置出站代理时，网页 OAuth 换取/续期令牌、测试连接、目录浏览/扫描与看书流式读取均自动通过该代理连接；若未配置代理或手动取消勾选，则直接走直连（适合海外服务器或透明网关环境）。
 - **读写分离管线**：扫库按需懒加载 `drive` `ListR` 批量列目录并跳过 Google 在线文档；翻页读取完全绕开目录树寻址，直接凭持久化的 `fileId`（支持 `X-Goog-Drive-Resource-Keys`）通过 `internal/netguard` 客户端与账号双通道令牌桶按 HTTP `Range` `O(1)` 流式读取。
 
 ## 全物理源通用 `Rclone Crypt` 透明只读解密（`v4.10.0` 新增）

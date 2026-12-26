@@ -59,7 +59,8 @@ Configure Google Drive accounts under **Admin → Storage Sources** using either
 1. **Custom Google Cloud OAuth**: Enter your own `client_id` / `client_secret` and complete web OAuth right inside the Admin Console;
 2. **Paste `rclone authorize "drive"` Token JSON**: Paste the Token JSON produced by local `rclone authorize "drive"`. Tokens refresh via a single SQLite `TokenStore` with `singleflight` deduplication and are never echoed back in API responses.
 
-**Read/write separation & zero-unpack characteristics**:
+**Read/write separation, per-account outbound proxy toggle & zero-unpack characteristics**:
+- **Per-account outbound proxy toggle (enabled by default)**: The Add / Edit Google Drive Account modal provides a **`Use outbound proxy configured on the Metadata Scraping page`** checkbox (enabled by default, with a clear `Proxy` / `Direct` badge on each account card). When enabled and an outbound proxy is configured on the Metadata Scraping page, web OAuth token exchange/refresh, connection testing, folder browsing/scanning, and streaming book reads all route through that proxy automatically; when no proxy is configured or the checkbox is unchecked, traffic connects directly (ideal for overseas servers or transparent gateway setups);
 - **Batch `ListR` scanning**: Lazily loads pure-Go `rclone` `drive` `ListR` during library scans, automatically skipping Google Docs native files and enforcing the empty-root deletion guard;
 - **`O(1)` `fileId` Range streaming**: Page reads completely bypass directory-tree lookups, streaming directly by persisted `fileId` (including `X-Goog-Drive-Resource-Keys`) via `netguard` and a per-account dual-channel token bucket.
 
