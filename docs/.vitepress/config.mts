@@ -134,6 +134,7 @@ export default defineConfig({
     ['link', { rel: 'icon', href: '/mangaalpha-icon.png' }],
     ['link', { rel: 'icon', href: '/mangaalpha-icon.png', media: '(prefers-color-scheme: light)' }],
     ['link', { rel: 'icon', href: '/mangaalpha-icon-dark.png', media: '(prefers-color-scheme: dark)' }],
+    ['link', { rel: 'alternate', type: 'text/plain', title: 'LLMs Index', href: '/llms.txt' }],
     ['meta', { name: 'theme-color', content: '#4f8cff' }],
     ['meta', { property: 'og:site_name', content: 'MangaAlpha' }],
     ['meta', { property: 'og:type', content: 'website' }]
