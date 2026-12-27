@@ -7,6 +7,7 @@ on:
       - 'docs/**'
       - 'tools/docs-capture/**'
       - 'scripts/check-docs.mjs'
+      - 'scripts/test-check-docs.mjs'
       - 'scripts/git-hooks/**'
       - 'scripts/verify-ui-layout.py'
       - 'scripts/test_verify_ui_layout.py'
@@ -21,6 +22,7 @@ on:
       - 'docs/**'
       - 'tools/docs-capture/**'
       - 'scripts/check-docs.mjs'
+      - 'scripts/test-check-docs.mjs'
       - 'scripts/git-hooks/**'
       - 'scripts/verify-ui-layout.py'
       - 'scripts/test_verify_ui_layout.py'
@@ -52,11 +54,19 @@ jobs:
           ref: ${{ inputs.source_ref || 'main' }}
           path: _mangaalpha-src
           persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install VitePress dependencies for docs & pre-push checks
+        run: npm ci
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Install Pillow for capture pipeline unit tests
         run: python3 -m pip install --no-cache-dir pillow
+      - name: Verify docs integrity, codename boundary & latest.json sync
+        run: npm run check
       - name: Verify capture pipeline & UI gate unit tests
         run: |
           python3 -m unittest discover -s tools/docs-capture -p 'test_*.py' -v
