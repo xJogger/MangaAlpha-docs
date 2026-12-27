@@ -1,6 +1,6 @@
 ---
 title: "Installation & First Launch"
-description: "Deploy MangaAlpha v4.10.0 on Windows, Linux, macOS, Docker, or from source, and complete initial administrator account setup."
+description: "Deploy MangaAlpha v4.11.0 on Windows, Linux, macOS, Docker, or from source, and complete initial administrator account setup."
 ---
 
 # Installation & First Launch
@@ -18,8 +18,8 @@ MangaAlpha is a pure Go (`CGO_ENABLED=0`) single-binary release with no external
 ## Method 1: Windows Ready-to-Run
 
 1. Download the portable Windows (`x86_64`) archive and extract it to a dedicated folder (for example, a folder on a non-system drive with plenty of free space):
-   - **Official Accelerated Direct Link (Proxy-Free)**: `https://dl.malpha.cc/releases/v4.10.0/mangaalpha_v4.10.0_windows_amd64.zip` (or the latest release path `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_windows_amd64.zip` per [`latest.json`](https://dl.malpha.cc/releases/latest.json))
-   - **GitHub Releases Official Fallback**: download `mangaalpha_v<X.Y.Z>_windows_amd64.zip` from [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) (e.g., current stable [v4.10.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.10.0))
+   - **Official Accelerated Direct Link (Proxy-Free)**: `https://dl.malpha.cc/releases/v4.11.0/mangaalpha_v4.11.0_windows_amd64.zip` (or the latest release path `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_windows_amd64.zip` per [`latest.json`](https://dl.malpha.cc/releases/latest.json))
+   - **GitHub Releases Official Fallback**: download `mangaalpha_v<X.Y.Z>_windows_amd64.zip` from [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) (e.g., current stable [v4.11.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.11.0))
    - **Integrity Verification**: download `SHA256SUMS` and `SHA256SUMS.sig` (`Ed25519` offline signature) from the same directory, then verify via `certutil -hashfile <archive> SHA256` or offline with `releasesign verify`.
 2. Double-click **`mangaalpha.exe`**:
    - The app starts windowless in the system tray and automatically opens `http://127.0.0.1:25600/` in your default browser to guide you through initial administrator setup.
@@ -39,8 +39,8 @@ To migrate legacy C: drive data to a portable directory, see [Upgrade & Data Dir
 ## Method 2: Linux / macOS Single Binary
 
 1. Download the single-binary archive matching your OS and architecture (`linux` / `darwin` × `amd64` / `arm64`), then extract the `mangaalpha` binary:
-   - **Official Accelerated Direct Link (Proxy-Free)**: `https://dl.malpha.cc/releases/v4.10.0/mangaalpha_v4.10.0_<os>_<arch>.tar.gz` (or the latest release at `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz`; see [`latest.json`](https://dl.malpha.cc/releases/latest.json))
-   - **GitHub Releases Official Fallback**: download `mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz` from [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) (e.g., current stable [v4.10.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.10.0))
+   - **Official Accelerated Direct Link (Proxy-Free)**: `https://dl.malpha.cc/releases/v4.11.0/mangaalpha_v4.11.0_<os>_<arch>.tar.gz` (or the latest release at `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz`; see [`latest.json`](https://dl.malpha.cc/releases/latest.json))
+   - **GitHub Releases Official Fallback**: download `mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz` from [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest) (e.g., current stable [v4.11.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.11.0))
    - **Integrity Verification**: fetch `SHA256SUMS` and `SHA256SUMS.sig` (`Ed25519` offline signature) from the same directory, then check with `sha256sum -c --ignore-missing SHA256SUMS` or verify offline via `releasesign verify`.
 2. Mark it executable and start the server:
 
@@ -73,7 +73,7 @@ docker run -d \
   -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.10.0
+  xjogger/mangaalpha:v4.11.0
 ```
 
 ### Using `docker-compose.yml`
@@ -81,7 +81,7 @@ docker run -d \
 ```yaml
 services:
   mangaalpha:
-    image: xjogger/mangaalpha:v4.10.0
+    image: xjogger/mangaalpha:v4.11.0
     container_name: mangaalpha
     restart: unless-stopped
     ports:

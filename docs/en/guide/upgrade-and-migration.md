@@ -65,7 +65,7 @@ systemctl --user start fake-komga-115
 
 ### Docker Upgrade & Smooth Switch to `xjogger/mangaalpha`
 
-Keep your `/data` persistent volume (and any mounted manga directories), pull the target version tag (recommended official image: **`xjogger/mangaalpha:v4.10.0`**), and recreate the container. In production, always pin explicit version tags rather than floating tags.
+Keep your `/data` persistent volume (and any mounted manga directories), pull the target version tag (recommended official image: **`xjogger/mangaalpha:v4.11.0`**), and recreate the container. In production, always pin explicit version tags rather than floating tags.
 
 - **Seamless switch for legacy `blacktal/fake-komga-115` users**:
   Official releases continue publishing byte-identical multi-arch builds to `blacktal/fake-komga-115`. Whenever you are ready to switch to `xjogger/mangaalpha`, **keep your existing host bind mount or named volume (`-v fake-komga-115-data:/data`) mounted at `/data` unchanged** for a zero-data-loss upgrade:
@@ -79,12 +79,12 @@ docker run -d \
   -v fake-komga-115-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.10.0
+  xjogger/mangaalpha:v4.11.0
 ```
 
 ### Official Android Client In-Place Upgrade
 
-Install a newer signed release APK with the same package ID (Standard Edition `io.github.xjogger.mangaalpha` or Standalone E-Ink Edition `io.github.xjogger.mangaalpha.eink`), the same signing key, and a higher `versionCode` (`4100099` for `v4.10.0`) directly over the existing install to preserve your runtime mode, remote server URL, native reader preferences, and embedded local libraries (Standard and E-Ink Editions can coexist on the same device). You can also check for updates inside **Mobile Settings**, verify `SHA256SUMS`, and install via Shizuku / a third-party installer or the system `PackageInstaller`.
+Install a newer signed release APK with the same package ID (Standard Edition `io.github.xjogger.mangaalpha` or Standalone E-Ink Edition `io.github.xjogger.mangaalpha.eink`), the same signing key, and a higher `versionCode` (`4110099` for `v4.11.0`) directly over the existing install to preserve your runtime mode, remote server URL, native reader preferences, and embedded local libraries (Standard and E-Ink Editions can coexist on the same device). You can also check for updates inside **Mobile Settings**, verify `SHA256SUMS`, and install via Shizuku / a third-party installer or the system `PackageInstaller`.
 
 ---
 

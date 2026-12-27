@@ -28,7 +28,7 @@ description: MangaAlpha 管理后台（/admin）的版本与数据目录概览�
 服务端内置 `internal/updater` 模块，支持在管理后台及 Agent API 中管理版本检查：
 
 - **自动检测周期与三级版本发现兜底（v4.5.0 加固）**：默认每 `24` 小时向 GitHub Releases 查询一次新版本（网络请求复用后台配置的专用元数据代理，绝不隐式读取系统代理；后台连续失败 `3` 次起自动指数退避至 `6h` / `12h`，手动检查立即可查）。当 `api.github.com` 遇到 `403`/`429`、超时、连接重置、TLS 异常或 `5xx` 时自动切入 GitHub 网页 `302` 回退，两者均失败时回退只读静态版本指针 `https://malpha.cc/releases/latest.json`（**裸 `malpha.cc` 仅作轻量版本发现，永久禁止托管任何二进制包、APK 或 `SHA256SUMS`**）。
-- **三域隔离与 `dl.malpha.cc` 强制 `Ed25519` 验签回退（`v4.10.0+`）**：服务端自更新严格隔离三大主机域——① 只读版本指针域（`malpha.cc`，永不提供二进制下载）；② GitHub 官方源域（`github.com` / `api.github.com` / `*.githubusercontent.com`，首选下载源，优先校验同目录 `SHA256SUMS.sig` 与 `SHA256SUMS`）；③ 强制离线验签加速镜像域（`https://dl.malpha.cc/releases/<tag>/`，仅接受精确主机名且禁止跨域重定向）。当拉取 GitHub `SHA256SUMS` 或更新归档遇到超时、连接重置、TLS 阻断、`403`/`429` 或 `5xx` 时，自动无缝回退至 `dl.malpha.cc`，**无条件要求同时通过编译内置 `Ed25519` 公钥对 `SHA256SUMS.sig` 验签（严格绑定 `xJogger/MangaAlpha` 仓库与精确目标 `tag`，彻底杜绝跨版本降级重放）再核对包体 `SHA-256`**；若缺签、签名失败或双源均无法完成校验，则立即 Fail-Closed 中止升级（保留新版本横幅并禁用一键自升级）。
+- **三域隔离与 `dl.malpha.cc` 强制 `Ed25519` 验签回退（`v4.10.0+`，`v4.11.0` 修复 Windows `10061` 回退）**：服务端自更新严格隔离三大主机域——① 只读版本指针域（`malpha.cc`，永不提供二进制下载）；② GitHub 官方源域（`github.com` / `api.github.com` / `*.githubusercontent.com`，首选下载源，优先校验同目录 `SHA256SUMS.sig` 与 `SHA256SUMS`）；③ 强制离线验签加速镜像域（`https://dl.malpha.cc/releases/<tag>/`，仅接受精确主机名且禁止跨域重定向）。当拉取 GitHub `SHA256SUMS` 或更新归档遇到超时、连接重置、连接拒绝（含 Windows `WSAECONNREFUSED 10061`）、TLS 阻断、`403`/`429` 或 `5xx` 时，自动无缝回退至 `dl.malpha.cc`，**无条件要求同时通过编译内置 `Ed25519` 公钥对 `SHA256SUMS.sig` 验签（严格绑定 `xJogger/MangaAlpha` 仓库与精确目标 `tag`，彻底杜绝跨版本降级重放）再核对包体 `SHA-256`**；若缺签、签名失败或双源均无法完成校验，则立即 Fail-Closed 中止升级（保留新版本横幅并禁用一键自升级）。
 - **手动触发与更新说明**：管理员可在后台概览点击手动检查更新，查看对应 Release 的变更摘要。
 - **自动检查开关与忽略版本**：支持启用或关闭 24 小时后台自动检查，也可将特定版本标记为忽略，避免重复提示。
 - **Android 端协同**：官方 Android 客户端在远端模式下由原生层检查更新；在本机内嵌服务模式下，可复用内嵌 Go 服务的更新检测逻辑与代理配置（移动蜂窝计量网络下会自动跳过非手动后台检查）。
@@ -54,7 +54,7 @@ description: MangaAlpha 管理后台（/admin）的版本与数据目录概览�
 3. **原子替换与参数透传**：Windows 与 Linux/macOS 自更新重启时，自动锁定并透传当前进程已解析的 `--data-dir` 参数，确保升级重启后仍挂载同一数据目录（Windows 老用户若沿用 `%LOCALAPPDATA%\fake-komga-115\data` 旧库亦不会切库）。
 
 ::: tip 容器与升级建议
-Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.10.0`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
+Docker 部署请固定版本标签（推荐 `xjogger/mangaalpha:v4.11.0`，旧镜像名 `blacktal/fake-komga-115` 保持同源同步推送）并通过重建容器升级；跨大版本升级前建议先完整备份数据目录，详见 [升级与迁移](/guide/upgrade-and-migration)。
 :::
 
 ## 官方反馈中心与脱敏诊断日志

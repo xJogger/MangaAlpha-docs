@@ -262,7 +262,7 @@ export default defineConfig({
           { text: '功能手册', link: '/manual/bookshelf/home-and-browse', activeMatch: '^/manual/' },
           { text: '客户端生态', link: '/clients/android', activeMatch: '^/clients/' },
           { text: '技术参考', link: '/reference/cli-and-env', activeMatch: '^/reference/' },
-          { text: '更新日志', link: '/changelog/v4.10.0', activeMatch: '^/changelog/' },
+          { text: '更新日志', link: '/changelog/v4.11.0', activeMatch: '^/changelog/' },
           { text: '反馈中心', link: '/feedback', activeMatch: '^/feedback' }
         ],
         sidebar: {
@@ -344,7 +344,8 @@ export default defineConfig({
             {
               text: '更新日志',
               items: [
-                { text: 'v4.10.0（当前稳定版）', link: '/changelog/v4.10.0' },
+                { text: 'v4.11.0（当前稳定版）', link: '/changelog/v4.11.0' },
+                { text: 'v4.10.0', link: '/changelog/v4.10.0' },
                 { text: 'v4.9.0', link: '/changelog/v4.9.0' },
                 { text: 'v4.8.0', link: '/changelog/v4.8.0' },
                 { text: 'v4.7.2', link: '/changelog/v4.7.2' },
@@ -386,7 +387,7 @@ export default defineConfig({
           text: '在 GitHub 上改进此页'
         },
         footer: {
-          message: '基于 MIT 许可开源 · 当前稳定版 v4.10.0 · <span class="ma-codename">誓言</span>',
+          message: '基于 MIT 许可开源 · 当前稳定版 v4.11.0 · <span class="ma-codename">誓言</span>',
           copyright: 'MangaAlpha Documentation'
         }
       }
@@ -403,7 +404,7 @@ export default defineConfig({
           { text: 'User Manual', link: '/en/manual/bookshelf/home-and-browse', activeMatch: '^/en/manual/' },
           { text: 'Clients', link: '/en/clients/android', activeMatch: '^/en/clients/' },
           { text: 'Reference', link: '/en/reference/cli-and-env', activeMatch: '^/en/reference/' },
-          { text: 'Changelog', link: '/en/changelog/v4.10.0', activeMatch: '^/en/changelog/' },
+          { text: 'Changelog', link: '/en/changelog/v4.11.0', activeMatch: '^/en/changelog/' },
           { text: 'Feedback', link: '/en/feedback', activeMatch: '^/en/feedback' }
         ],
         sidebar: {
@@ -485,7 +486,8 @@ export default defineConfig({
             {
               text: 'Changelog',
               items: [
-                { text: 'v4.10.0 (Latest Stable)', link: '/en/changelog/v4.10.0' },
+                { text: 'v4.11.0 (Latest Stable)', link: '/en/changelog/v4.11.0' },
+                { text: 'v4.10.0', link: '/en/changelog/v4.10.0' },
                 { text: 'v4.9.0', link: '/en/changelog/v4.9.0' },
                 { text: 'Release Milestones & Archive', link: '/en/changelog/milestones' }
               ]
@@ -506,7 +508,7 @@ export default defineConfig({
           text: 'Edit this page on GitHub'
         },
         footer: {
-          message: 'Open-source under MIT License · Latest stable v4.10.0 · Codename: Oath',
+          message: 'Open-source under MIT License · Latest stable v4.11.0 · Codename: Oath',
           copyright: 'MangaAlpha Documentation'
         }
       }

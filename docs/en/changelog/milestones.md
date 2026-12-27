@@ -7,7 +7,7 @@ description: Historical milestones across MangaAlpha v3.0 through v4.8.0, highli
 
 <PageMetaBar role="All Users" entry="Release Archive" since="v3.0.0" />
 
-This archive summarizes the major milestones from `v3.0` through `v4.8.0`. For the latest stable release in English, see the [v4.10.0 Changelog](/en/changelog/v4.10.0) (and [v4.9.0 Changelog](/en/changelog/v4.9.0)). Each milestone below links directly to the complete Chinese release notes; release binaries and `SHA256SUMS` are published on [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases).
+This archive summarizes the major milestones from `v3.0` through `v4.8.0`. For the latest stable release in English, see the [v4.11.0 Changelog](/en/changelog/v4.11.0) (as well as [v4.10.0](/en/changelog/v4.10.0) and [v4.9.0](/en/changelog/v4.9.0)). Each milestone below links directly to the complete Chinese release notes; release binaries and `SHA256SUMS` are published on [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases).
 
 ---
 

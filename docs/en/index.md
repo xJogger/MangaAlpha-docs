@@ -23,8 +23,8 @@ hero:
       text: Clients
       link: /en/clients/android
     - theme: alt
-      text: Download v4.10.0
-      link: https://github.com/xJogger/MangaAlpha/releases/tag/v4.10.0
+      text: Download v4.11.0
+      link: https://github.com/xJogger/MangaAlpha/releases/tag/v4.11.0
 
 features:
   - title: Multi-Source Storage & Union Libraries
@@ -81,12 +81,12 @@ docker run -d \
   -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=UTC \
-  xjogger/mangaalpha:v4.10.0
+  xjogger/mangaalpha:v4.11.0
 ```
 
 ### Standalone Binary (Windows / Linux / macOS)
 
-Download and extract the archive for your platform from [v4.10.0 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.10.0):
+Download and extract the archive for your platform from [v4.11.0 Releases](https://github.com/xJogger/MangaAlpha/releases/tag/v4.11.0):
 
 ::: code-group
 
@@ -97,7 +97,7 @@ chmod +x mangaalpha
 ```
 
 ```powershell [Windows]
-# Extract mangaalpha_v4.10.0_windows_amd64.zip and run mangaalpha.exe
+# Extract mangaalpha_v4.11.0_windows_amd64.zip and run mangaalpha.exe
 # Stores database & cache in <exeDir>\data by default, opens your browser, and runs in the system tray
 # To run headless without a tray icon:
 .\mangaalpha.exe --no-tray
@@ -120,4 +120,4 @@ MangaAlpha listens on HTTP port `25600` by default. If you expose your server ov
 | **Account Center & E-Ink** | Profile preferences, NSFW isolation, low-bandwidth resampling, Bangumi tracking, native E-Ink & Kobo sync | [Profile & NSFW](/en/manual/account/profile-and-nsfw) · [Devices & E-Ink](/en/manual/account/eink-mode) · [Kobo Sync](/en/manual/account/kobo-sync) |
 | **Client Ecosystem** | Official Android Standard & E-Ink APKs, Official KOReader plugin, Kobo sync & third-party Komga apps | [Android App](/en/clients/android) · [KOReader Plugin](/en/clients/koreader) · [Kobo Sync](/en/clients/kobo) · [E-Ink & OPDS](/en/clients/eink-and-opds) |
 | **Admin & Technical Reference** | CLI flags & env vars, system architecture, security boundaries, metadata spec & AI Agent API | [CLI & Env](/en/reference/cli-and-env) · [Architecture](/en/reference/architecture) · [Agent API](/en/reference/agent-api) |
-| **Releases & Feedback** | Full `v4.10.0` release notes, historical release milestones, and the Official Feedback Center | [v4.10.0 Changelog](/en/changelog/v4.10.0) · [Milestones](/en/changelog/milestones) · [Feedback Center](/en/feedback) |
+| **Releases & Feedback** | Full `v4.11.0` release notes, historical release milestones, and the Official Feedback Center | [v4.11.0 Changelog](/en/changelog/v4.11.0) · [Milestones](/en/changelog/milestones) · [Feedback Center](/en/feedback) |

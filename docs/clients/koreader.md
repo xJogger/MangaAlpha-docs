@@ -1,13 +1,13 @@
 ---
 title: 官方 KOReader 插件
-description: 官方通用 MangaAlpha KOReader 插件（mangaalpha.koplugin）v0.3.0 指南：原生中英双语零延迟切换、协同 v4.10.0 服务端四维倍率自适应抗摩尔纹与 Atkinson 16 阶抖动（软硬抖动互斥）、全界面白天/黑夜模式、纯 Lua HTTP/SOCKS5 网络代理、外部远程翻页、配对即焚与在线 EPUB 移交。
+description: 官方通用 MangaAlpha KOReader 插件（mangaalpha.koplugin）v0.3.1 指南：协同 v4.11.0+ 阅读器一键「单页收藏」、HTTP 206 断点续传防截断与左翻方向自动识别、原生中英双语零延迟切换、四维倍率自适应抗摩尔纹与 Atkinson 16 阶抖动、白天/黑夜模式、纯 Lua HTTP/SOCKS5 代理、外部远程翻页、配对即焚与在线 EPUB 移交。
 ---
 
 # 官方 KOReader 插件
 
-<PageMetaBar role="所有用户" entry="工具 → MangaAlpha · Kobo NickelMenu / KUAL 直达" since="v0.1.0（最新 v0.3.0 · 协同服务端 v4.10.0+，兼容 v4.8.0+）" />
+<PageMetaBar role="所有用户" entry="工具 → MangaAlpha · Kobo NickelMenu / KUAL 直达" since="v0.1.0（最新 v0.3.1 · 协同服务端 v4.11.0+，兼容 v4.8.0+）" />
 
-**`mangaalpha.koplugin`** 是 MangaAlpha 官方独立维护的通用 **KOReader** 纯 Lua 插件（基于 **AGPL-3.0** 协议独立发布），将 MangaAlpha 零动画纯黑白墨水屏书架与全屏流式漫画阅读体验带到 **Kindle / Kobo / PocketBook / Android 墨水屏** 等全部可运行 KOReader 的设备上。最新 **`v0.3.0`** 带来纯插件零宿主污染的 **中文 / English 实时切换**、全面对齐 `v4.10.0` `pipeline_rev=2` 的四维服务端算力卸载控制（支持倍率自适应抗摩尔纹、`Atkinson` 16 阶抖动、软硬抖动互斥及旧服自动防糊兼容）与 Android 原生电纸书共同项 UI 排布，同时保持对 `v4.8.0+` 服务端开箱即用。
+**`mangaalpha.koplugin`** 是 MangaAlpha 官方独立维护的通用 **KOReader** 纯 Lua 插件（基于 **AGPL-3.0** 协议独立发布），将 MangaAlpha 零动画纯黑白墨水屏书架与全屏流式漫画阅读体验带到 **Kindle / Kobo / PocketBook / Android 墨水屏** 等全部可运行 KOReader 的设备上。最新 **`v0.3.1`** 协同 **MangaAlpha `v4.11.0+`** 服务端在电纸书阅读器顶栏新增轻量 **「单页收藏」星标动作**（单页一键、双页按 RTL/LTR 弹左右页二选一，连老服静默降级不打扰），并合入全套地基稳定性加固（HTTP `206` 断点续传防缺头截断与孤儿 `.part` 清扫、服务端左翻漫画阅读方向自动注入、在线 EPUB 代理配置完整透传、显式回跳进度发件箱 CAS 保护与单调递增 `X-FK115-Progress-Order`），同时延续 `v0.3.0` 原生 **中文 / English** 零延迟切换与 `pipeline_rev=2` 四维服务端算力卸载，对 `v4.8.0+` 服务端保持 100% 向下兼容。
 
 ::: tip 下载与仓库直达（官方加速直链 + GitHub Releases 双源）
 - **官方加速直链（国内/全球免代理直连）**：[`mangaalpha.koplugin.zip`](https://dl.malpha.cc/koplugin/latest/mangaalpha.koplugin.zip)（最新版本指针：[`latest.json`](https://dl.malpha.cc/koplugin/latest.json)）
@@ -28,7 +28,7 @@ description: 官方通用 MangaAlpha KOReader 插件（mangaalpha.koplugin）v0.
 | **屏幕尺寸与类型** | 6 寸入门机、7~8 寸主流黑白与彩墨屏（如 Kobo Aura ONE / Libra Colour）、10.3 寸大屏（如 Kindle Scribe / Kobo Elipsa 横竖屏） |
 | **内存档位** | 自动探测 `< 384 MiB`（Ultra-Low 极限保命档，通过 160 MiB 零 Swap 实测）、`< 768 MiB`（512 MB 低内存档：8 MiB 预取 + 8 MiB 单页预算 + 双子进程）与 `>= 768 MiB`（高内存档：24 MiB 预取 + 16 MiB 单页预算 + 三子进程） |
 | **交互方式** | 全触屏手势、设备实体翻页键、蓝牙翻页器、可选外部 HTTP 远程翻页（默认关闭，不自动开启 `:8080`）及无触屏实体按键机 |
-| **服务端版本** | 连接 **`v4.10.0+`** 解锁 `pipeline_rev=2` 倍率自适应抗摩尔纹与 `Atkinson` 16 阶抖动四维卸载；连接 **`v4.9.0`** 自动兼容关闭旧版去网纹防糊；连接 **`v4.8.0`** 及更老服务端 100% 向下兼容，自动无感降级至本机模式 |
+| **服务端版本** | 连接 **`v4.11.0+`** 同步解锁电纸书阅读器「单页收藏」星标功能；连接 **`v4.10.0+`** 解锁 `pipeline_rev=2` 倍率自适应抗摩尔纹与 `Atkinson` 16 阶抖动四维卸载（旧服遇单页收藏 `404` 静默降级）；连接 **`v4.9.0`** 自动兼容关闭旧版去网纹防糊；连接 **`v4.8.0`** 及更老服务端 100% 向下兼容，自动无感降级至本机模式 |
 
 ---
 
@@ -97,9 +97,14 @@ fk_你的个人APIKey
 
 ## 4. 低内存高性能漫画阅读器
 
-### 阅读器操控、无滑块跳页与底栏 5 键
+### 阅读器操控、一键「收藏本页」、无滑块跳页与底栏 5 键
 
-点击阅读画面中央即可唤出上下控制栏：顶部显示返回与当前卷名；底部采用 1:1 复刻安卓电纸书专版的 **无滑块水平跳页条**（日漫右翻模式自动镜像排布：`下一卷 | +1 | 第 X / Y 页 | -1 | 上一卷`），点击页码框可快速跳页；最下方提供高频 5 键操作栏（双页 / 旋转 / 裁白边 / 看大图 / 设置），全程零滑块防墨水屏误触：
+点击阅读画面中央即可唤出上下控制栏：顶部左侧显示返回与当前卷名，右侧自 **`v0.3.1`** 起新增轻量的 **`☆ 收藏本页 / ★ 已收藏本页`** 星标按钮（对接 `v4.11.0+` 服务端）；底部采用 1:1 复刻安卓电纸书专版的 **无滑块水平跳页条**（日漫右翻模式自动镜像排布：`下一卷 | +1 | 第 X / Y 页 | -1 | 上一卷`），点击页码框可快速跳页；最下方提供高频 5 键操作栏（双页 / 旋转 / 裁白边 / 看大图 / 设置），全程零滑块防墨水屏误触：
+
+- **电纸书阅读器单页收藏（`v0.3.1` 新增，协同服务端 `v4.11.0+`）**：
+  - 打开漫画时在非交互预拉车道静默同步当前卷已收藏页码，绝不阻塞首屏出图；单页模式点击顶栏星标即可秒存当前页原图副本与缩略图至服务端（再点取消，失败自动回滚并防重复点击），横屏双页并排展示两页不同漫画时自动弹出纯黑白二选一弹窗「收藏左页 / 收藏右页」（严格遵循当前 RTL / LTR 阅读方向映射）；
+  - 黑白电纸书书架页保持极简零瀑布流、零额外内存负担，已收藏的漫画页可在 Web 书单第 3 Tab「单页收藏」（`/page-favorites`）或标准版 Android 客户端瀑布流画廊中随时高清浏览与下载；连接 `v4.10.0` 及更早服务端时开书遇 `404` 静默降级不弹窗打扰，主动点击收藏时弹出双语提示需要服务端 `v4.11.0+`。
+- **左翻漫画自动识别与稳定进度同步（`v0.3.1` 加固）**：阅读器自动注入服务端 `readingDirection` / `readingDirectionHint`（自动识别左翻漫画并在切卷后保持，用户显式系列/设备覆写仍优先）；显式回跳翻页强制更新离线发件箱并结合精确 CAS 与单调递增 `X-FK115-Progress-Order` 杜绝并发乱序覆盖。
 
 <ThemedShot id="koreader-reader-chrome" />
 
@@ -150,9 +155,9 @@ fk_你的个人APIKey
 - 开启后，阅读器、书架、作品详情、内嵌设置与多页设置抽屉/弹窗响应标准 KOReader 远程事件（`GotoViewRel` 含 `GotoViewRel/0` 探活零副作用、`GotoView`、`GotoPage`、`FullRefresh`、`SetRotationMode`），兼容 [koreader_remote_turnpages](https://github.com/hugo1120/koreader_remote_turnpages) 等翻页控制软件；单页模态弹窗在栈顶时自动拦截防穿透，多步翻页触达卷首/卷尾自动中止。
 - 插件**绝不自动启动** KOReader HTTP Inspector（`:8080`），也绝不改写宿主 `httpinspector.autostart` 设置；需要时可在 **设置 → 插件** 查看实时端口状态并手动点击 **「启动 / 停止 8080 远程服务」**（建议仅在受信任局域网使用）。
 
-### 在线 EPUB 无缝移交原生排版引擎
+### 在线 EPUB 无缝移交原生排版引擎与 `206` 断点续传加固（`v0.3.1`）
 
-点击书库中的在线文本 `.epub` 电子书时，插件会通过流式写盘（64 KiB 固定分块）下载至隐藏缓存目录，自动移交 KOReader 原生 `ReaderUI` 享受完整字体、排版、批注与字典体验；阅读进度自动防抖回写 MangaAlpha 服务端，读完卷末自动提示续读下一卷，关闭图书直接返回 MangaAlpha 书架，绝不把临时文件塞进你的本地书库：
+点击书库中的在线文本 `.epub` 电子书时，插件会通过流式写盘（64 KiB 固定分块）下载至隐藏缓存目录，自动移交 KOReader 原生 `ReaderUI` 享受完整字体、排版、批注与字典体验；自 `v0.3.1` 起完整透传 HTTP/SOCKS5 网络代理至原生 EPUB 客户端（确保走代理设备在 EPUB 阅读期间进度同步与续读不断网），并强化 HTTP `206` 断点续传校验（严格核对 `Content-Range` 与前缀 `.part` 完整性，在途文件隔离为 `.<pid>.tmp` 并在启动与下载前自动清扫 `cache/epub_temp/` 陈旧孤儿文件）。阅读进度自动防抖回写 MangaAlpha 服务端，读完卷末自动提示续读下一卷，关闭图书直接返回 MangaAlpha 书架，绝不把临时文件塞进你的本地书库：
 
 <ThemedShot id="koreader-epub-handoff" />
 

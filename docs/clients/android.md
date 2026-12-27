@@ -9,8 +9,8 @@ description: MangaAlpha 官方 Android 客户端（io.github.xjogger.mangaalpha�
 
 MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个独立共存的签名版本（同签名证书、不同包名，可同机并存）：
 
-- **标准版（`mangaalpha-arm64.apk`，`io.github.xjogger.mangaalpha`）**：面向 **Android 8.0+（`minSdk 26`）ARM64** 手机与平板（`v4.10.0` 正式版 `versionCode=4100099`）。全新安装默认直入远端连接网页书架（手机端内置底部固定 5-Tab 导航）+ 原生阅读器（含零 AI 普通局部放大镜、三档放大模式与顶栏固定页面操作入口），支持 24 小时非计费网络后台无感更新检查，可在「手机端设置」随时切换至**本机内嵌服务模式**或**电纸书模式**；旧版服务器模式原地覆盖升级自动保留原运行模式。
-- **独立墨水屏专版（`mangaalpha-eink.apk`，`io.github.xjogger.mangaalpha.eink`）**：面向开放式 Android 墨水屏设备，向下兼容 **Android 6.0+（`minSdk 23`）** 及 **`arm64-v8a` + `armeabi-v7a` 双架构**（`v4.10.0` 正式版 `versionCode=4100099`）。**物理级零 WebView、零内嵌 Go 服务、零 AI 模型体积负担**，全套书架、详情与设置采用纯黑白（`#000000`/`#FFFFFF`）无动画分页原生界面（`v4.9.0` 新增与漫画反色独立解耦的纯黑白黑夜模式与可选 `eink_offload_v1` 服务端实时算力卸载）与高对比纯黑白图标，内置 Google `GTS Root R1/R4` 与 Let's Encrypt `ISRG Root X1/X2` 根证书及按源 TOFU 自签证书钉扎、VeraDroid 硬件全刷、免 ADB 硬件水波纹探测、纯黑白异形气泡贴纸及 24 小时自动检查独立自更新。
+- **标准版（`mangaalpha-arm64.apk`，`io.github.xjogger.mangaalpha`）**：面向 **Android 8.0+（`minSdk 26`）ARM64** 手机与平板（`v4.11.0` 正式版 `versionCode=4110099`）。全新安装默认直入远端连接网页书架（手机端内置底部固定 5-Tab 导航，书单页内置第 3 Tab「单页收藏」瀑布流画廊）+ 原生阅读器（含顶栏一键「收藏本页」星标、跨端阅读进度冲突紧凑横幅、零 AI 普通局部放大镜、三档放大模式与顶栏固定页面操作入口），支持 24 小时非计费网络后台无感更新检查，可在「手机端设置」随时切换至**本机内嵌服务模式**或**电纸书模式**；旧版服务器模式原地覆盖升级自动保留原运行模式。
+- **独立墨水屏专版（`mangaalpha-eink.apk`，`io.github.xjogger.mangaalpha.eink`）**：面向开放式 Android 墨水屏设备，向下兼容 **Android 6.0+（`minSdk 23`）** 及 **`arm64-v8a` + `armeabi-v7a` 双架构**（`v4.11.0` 正式版 `versionCode=4110099`）。**物理级零 WebView、零内嵌 Go 服务、零 AI 模型体积负担**，全套书架、详情与设置采用纯黑白（`#000000`/`#FFFFFF`）无动画分页原生界面（`v4.9.0` 新增与漫画反色独立解耦的纯黑白黑夜模式与可选 `eink_offload_v1` 服务端实时算力卸载；`v4.11.0` 共享阅读器顶栏零动画纯黑白「收藏本页」星标按钮，书架继续保持极简零瀑布流）与高对比纯黑白图标，内置 Google `GTS Root R1/R4` 与 Let's Encrypt `ISRG Root X1/X2` 根证书及按源 TOFU 自签证书钉扎、VeraDroid 硬件全刷、免 ADB 硬件水波纹探测、纯黑白异形气泡贴纸及 24 小时自动检查独立自更新。
 - **获取安装包与覆盖升级（官方加速直链 + GitHub Releases 双源）**：同风味、同签名且 `versionCode` 更高的 APK 可直接覆盖升级并保留全部数据与设置（卸载会清除应用内部数据）；正式包均校验 `16 KB` ELF 页对齐：
   - **标准版（`mangaalpha-arm64.apk`）**：[官方加速直链（免代理直连）](https://dl.malpha.cc/releases/latest/mangaalpha-arm64.apk) · [GitHub Releases 官方源兜底](https://github.com/xJogger/MangaAlpha/releases/latest)
   - **独立墨水屏专版（`mangaalpha-eink.apk`）**：[官方加速直链（免代理直连）](https://dl.malpha.cc/releases/latest/mangaalpha-eink.apk) · [GitHub Releases 官方源兜底](https://github.com/xJogger/MangaAlpha/releases/latest)
@@ -46,9 +46,10 @@ MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个�
 - **6 种阅读模式与 6 种缩放方式**：
   - 阅读模式：默认、从左向右、从右向左、纵向分页、无缝条漫、连续纵向（严格按「单系列手动覆盖 > 服务端显式方向 > 全局默认/自动条漫」优先级生效）。
   - 缩放方式：适应屏幕、拉伸填满、适应宽度、适应高度、原始大小、智能适应；起始位置支持自动、靠左、靠右或居中；支持横屏缩放、点击优先平移、自动裁切白边、宽幅双页拆分与旋转适配、平板/横屏双页并排（含首页单页切换）。
-- **三端统一倍率自适应抗撞网、NeeView 全套滤镜与 AI 原位异形气泡贴纸（`v4.3.0` / `v4.5.0` / `v4.10.0`）**：升级为与网页端、服务端 Go 共享黄金向量（13 组 `scaleAdaptiveCases` + 7 组栅格 `<= 2 LSB / PSNR >= 59.7 dB`）的**三层正交漫画滤镜引擎**——空间层支持 6 种重采样核（`Mitchell`/`Lanczos3`/`Spline36`/`Catmull-Rom`/`Area`/`Bilinear`）与倍率自适应抗摩尔纹/USM 锐化（`r >= 0.85` 零模糊直通，条漫分片锁定 `dstW/srcW` 水平缩放比防接缝）→ 颜色层色阶/亮对比/饱和度/色相/反色/单色（Android 13+ 走 AGSL 硬件加速、全版本兜底纯 C++17 零 STL 1D/33³ 四面体 3D LUT，`v4.4.0` 加固 `NaN/±Inf` 防护）→ 视口层，颜色调整零二次拉流；`v4.5.0` 将零隐式拉流的漫画气泡放大镜进一步升级为与 Web WASM 100% 单源同构的 **`BubbleMicroUNet v4` 三头原位异形贴纸**：
-  - **标准版（建议 4 GiB 及以上内存）**：内置 `v4.10.0` Android 专档 **`v4-App-Pro` `384×384×5` `2.19 MiB`** 离线 `BubbleMicroUNet v4` 三头模型（`probSticker` + `probOwnRim` + `probNeckWall`），搭载 5 通道 `L1-Strip` 测地防穿透先验、`TinyMHSA` 全局注意力与 `2~4` 线程 `pthread` 并行推理核（与网页端 `bubble_core.wasm` 保持同源 `0 LSB` 算法一致性），沿真实气泡墨线原位透明抠图浮起放大；`< 4 GiB` 或系统标记 `isLowRamDevice` 的老旧设备自动关闭神经模式保障稳定性；Android 13+ 采用双层阴影/前景分离与 AGSL 去白边着色器确保滤镜绝不误染阴影，点击贴纸可循环切换倍率，亦可随时切回「经典卡片」；
+- **三端统一倍率自适应抗撞网、NeeView 全套滤镜与第 5 代 AI 原位异形气泡贴纸（`v4.10.0` / `v4.11.0`）**：升级为与网页端、服务端 Go 共享黄金向量（13 组 `scaleAdaptiveCases` + 7 组栅格 `<= 2 LSB / PSNR >= 59.7 dB`）的**三层正交漫画滤镜引擎**——空间层支持 6 种重采样核（`Mitchell`/`Lanczos3`/`Spline36`/`Catmull-Rom`/`Area`/`Bilinear`）与倍率自适应抗摩尔纹/USM 锐化（`r >= 0.85` 零模糊直通，条漫分片锁定 `dstW/srcW` 水平缩放比防接缝）→ 颜色层色阶/亮对比/饱和度/色相/反色/单色（Android 13+ 走 AGSL 硬件加速、全版本兜底纯 C++17 零 STL 1D/33³ 四面体 3D LUT，`v4.4.0` 加固 `NaN/±Inf` 防护）→ 视口层，颜色调整零二次拉流；`v4.11.0` 将零隐式拉流的漫画气泡放大镜进一步升级至第 5 代 **`arch=5 W8A8`** 单源同构推理内核（与 Web `bubble_core.wasm` 保持 `0 LSB` 确定性盒滤波与算法一致）：
+  - **标准版（建议 4 GiB 及以上内存）**：内置 `v4.11.0` Android 黄金档 **`v5-Unified-22` `384×384×5` `arch=5 W8A8` `1.48 MiB`** 离线三头模型（体积较前代 `2.19 MiB` 净省 `-32.4%`），搭载 `15×1 / 1×15` `StripDW`、`0-LSB` 跨端 SiLU 与 `2~4` 线程 `pthread` 并行推理核，沿真实气泡墨线原位透明抠图浮起放大；`< 4 GiB` 或系统标记 `isLowRamDevice` 的老旧设备自动关闭神经模式保障稳定性；Android 13+ 采用双层阴影/前景分离与 AGSL 去白边着色器确保滤镜绝不误染阴影，点击贴纸可循环切换倍率，亦可随时切回「经典卡片」；
   - **独立墨水屏专版（`>= 512 MiB` 内存即可运行）**：保持物理零模型体积（`0 B`），自动启用 `0ms` 纯黑白「白护城河 + 黑描边」异形贴纸，无灰阶渐变与残影。
+- **双风味阅读器顶栏「收藏本页」星标与跨端进度冲突横幅（`v4.11.0` 新增）**：标准版与纯黑白墨水屏模式共享顶栏星标收藏按钮（单页一键切换、双页按 RTL/LTR 弹出左右页选择表，无痕模式自动隐藏零请求；墨水屏模式采用零动画纯黑白反白高亮与纯黑白选择层）；同账号其他设备推进更新进度时顶部自动弹出紧凑冲突横幅支持一键同步，并统一修复离线进度队列回放的 `stale` 判定。
 - **`/load-status` 实时进度与通道优化**：开书与慢加载单页接入 `/api/v1/books/{id}/load-status[?page=N]` 轮询与 OkHttp 真实字节进度回调，实时展示数据来源、当前阶段与已下载字节/百分比；拆分为高优可见页与低优后台预取通道，翻页或拖动进度条立即取消过时预取；前台可见页遇到瞬态 `502`/`503` 时后台静默自动重试 1 次。
 - **色彩滤镜、亮度与解码支持**：支持 `-75% ~ 100%` 自定义亮度（负值使用暗色遮罩）、RGBA 四通道滤镜（6 种混合模式）、灰度与反色（打开「色彩滤镜」页签时自动取消背景遮罩以便实时预览）。原生解码支持 JPEG、PNG、GIF、WebP、AVIF、HEIF 与 JXL 并支持分块渲染，加密归档可弹窗输入解锁密码。
 - **长按 `/raw` 无损操作与省流联动**：长按页面弹出操作表（保存到相册、分享图片、复制到剪贴板、管理员设为本卷封面），保存、分享与复制**始终请求 `/api/v1/books/{id}/pages/{page}/raw` 获取无损原图**。阅读器设置联动账号省流开关（`1280px` / JPEG 75%；全服强制省流时锁定）；在远端连接模式下，当单页加载耗时超过 `3.5s` 且大小不小于 `1.5 MiB` 时，提示为当前卷临时开启省流模式。非电纸书模式下可随时切回内置网页阅读器；常规模式原生设置保存在账号级 `android.reader.*`（`android.reader.global` / `android.reader.series.<seriesID>`）命名空间。
@@ -111,6 +112,7 @@ MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个�
 - [设备登记与原生电纸书](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [存储源管理](/manual/admin/sources)
+- [v4.11.0 更新日志](/changelog/v4.11.0)
 - [v4.10.0 更新日志](/changelog/v4.10.0)
 - [v4.9.0 更新日志](/changelog/v4.9.0)
 - [v4.8.0 更新日志](/changelog/v4.8.0)

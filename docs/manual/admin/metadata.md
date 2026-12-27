@@ -18,7 +18,7 @@ MangaAlpha 内置多源元数据刮削中心（`internal/bangumi` 与 `internal/
 - **中文简介增强镜像（默认，`zh_cn`）**：默认接入 [`xJogger/bangumi-archive-zh`](https://github.com/xJogger/bangumi-archive-zh)，与官方快照保持 100% 同构，并将全站非 NSFW 外文简介翻译为简体中文。
 - **官方原版（`official`）与自定义源（`custom`）**：支持随时切回 [`bangumi/Archive`](https://github.com/bangumi/Archive) 官方原版，或填入自定义兼容的 `aux/latest.json` 地址。
 - **定时检查与增量同步**：支持按服务器本机时区配置**每周**或**每月**定时检查新快照；更新后会自动执行本地增量 diff 回填（同步未锁定的元数据字段，固定绑定的单行本仅刷新简介、发行日期与 ISBN，遵守字段锁与非空保护并保留已有绑定与封面）。
-- **新一代纯 Go 离线刮削引擎 `ScrapeEngine v2`（v4.5.0 升级）**：在原有 OpenCC `4,543` 组繁简与日文异体字折叠与多规则清洗基础上，升级为混合标题解析器、`1B` 权威跨语种别名字典、`3A` 音素骨架伴生索引与双阶段纯 Go 量化微模型（`MASM v2`），搭配零拆包子卷探针与 `2A` 同名刹车（高歧义同名作品保留 Top-3 候选摘要供手动刮削弹窗一键确认）。
+- **第 5 代纯 Go 离线刮削引擎（`v4.11.0` 升级至 `MASM v3` + `PHON v3`）**：在原有 OpenCC `4,543` 组繁简与日文异体字折叠与多规则清洗基础上，结合混合标题解析器、`1B` 权威跨语种别名字典、`PHON v3` 音素骨架伴生索引与第 5 代纯 Go 量化微模型（`MASM v3`，含 Micro-GateScan 与 25.4 万条动态 64-bit `POPCNT` 双塔 Bi-Encoder），搭配零拆包子卷探针、`2A` 同名刹车与 **`Tier 2F` 无作者防盲绑刹车**（`0 / 500` 误绑，高歧义同名作品保留 Top-3 候选摘要供手动刮削弹窗一键确认）。
 
 ### 独立专用网络代理与 AI Agent 辅助入口
 

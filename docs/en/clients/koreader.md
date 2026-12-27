@@ -1,13 +1,13 @@
 ---
 title: Official KOReader Plugin
-description: Official universal MangaAlpha KOReader plugin (mangaalpha.koplugin) v0.3.0 guide — instant built-in Chinese/English UI switching, v4.10.0 4-dimension scale-adaptive anti-moiré & Atkinson 16-level server offload with soft/hard dithering mutex, full-UI Day/Night mode, pure Lua HTTP/SOCKS5 proxy, external remote page turning, zero-typing pairing, and online EPUB handoff.
+description: Official universal MangaAlpha KOReader plugin (mangaalpha.koplugin) v0.3.1 guide — one-tap reader Page Favorites with server v4.11.0+, Fail-Closed HTTP 206 resume & automatic LTR direction injection, instant Chinese/English UI switching, 4-dimension scale-adaptive anti-moiré & Atkinson 16-level offload, Day/Night mode, pure Lua HTTP/SOCKS5 proxy, external remote page turning, zero-typing pairing, and online EPUB handoff.
 ---
 
 # Official KOReader Plugin
 
-<PageMetaBar role="All Users" entry="Tools → MangaAlpha · Kobo NickelMenu / KUAL Direct Launch" since="v0.1.0 (Latest v0.3.0 · Server v4.10.0+, compatible with v4.8.0+)" />
+<PageMetaBar role="All Users" entry="Tools → MangaAlpha · Kobo NickelMenu / KUAL Direct Launch" since="v0.1.0 (Latest v0.3.1 · Server v4.11.0+, compatible with v4.8.0+)" />
 
-**`mangaalpha.koplugin`** is the official, independently maintained pure Lua plugin for **KOReader** (released separately under **AGPL-3.0**). It brings MangaAlpha's zero-animation, pure black-and-white E-Ink bookshelf and full-screen streaming manga reader to **Kindle, Kobo, PocketBook, and Android E-Ink** devices capable of running KOReader. The latest **`v0.3.0`** release adds zero-host-pollution **instant Chinese / English UI switching**, full alignment with `v4.10.0` `pipeline_rev=2` 4-dimension server-side compute offload (scale-adaptive anti-moiré, `Atkinson` 16-level dithering, soft/hard dithering mutual exclusion, and automatic anti-blur fallback for older servers), and unified shared settings layout matching the Android native E-Ink app — while remaining 100% plug-and-play with `v4.8.0+` servers.
+**`mangaalpha.koplugin`** is the official, independently maintained pure Lua plugin for **KOReader** (released separately under **AGPL-3.0**). It brings MangaAlpha's zero-animation, pure black-and-white E-Ink bookshelf and full-screen streaming manga reader to **Kindle, Kobo, PocketBook, and Android E-Ink** devices capable of running KOReader. The latest **`v0.3.1`** release pairs with **MangaAlpha `v4.11.0+`** to add a lightweight **one-tap "Save Page" star action** to the E-Ink reader top bar (single-page toggle plus RTL/LTR two-page spread picker, degrading silently against older servers) alongside foundation reliability hardening (Fail-Closed HTTP `206` resume validation and stale `.part` cleanup, automatic server LTR `readingDirection` injection, full HTTP/SOCKS5 proxy forwarding into native EPUB reading, backward-jump progress outbox CAS protection, and monotonic `X-FK115-Progress-Order`), building on `v0.3.0`'s instant **Chinese / English** switching and `pipeline_rev=2` 4-dimension server offload while remaining 100% plug-and-play with `v4.8.0+` servers.
 
 ::: tip Downloads & Repository (Official Accelerated Direct Link + GitHub Releases Fallback)
 - **Official Accelerated Direct Link (Proxy-Free Worldwide & Mainland China)**: [`mangaalpha.koplugin.zip`](https://dl.malpha.cc/koplugin/latest/mangaalpha.koplugin.zip) (latest metadata pointer: [`latest.json`](https://dl.malpha.cc/koplugin/latest.json))
@@ -28,7 +28,7 @@ The plugin adapts its layout automatically by physical screen diagonal, probed s
 | **Screen Sizes & Types** | 6-inch entry-level readers, 7–8-inch mainstream monochrome and color E-Ink screens (e.g., Kobo Aura ONE / Libra Colour), and 10.3-inch large screens (e.g., Kindle Scribe / Kobo Elipsa in portrait or landscape) |
 | **Memory Tiers** | Automatically detects `< 384 MiB` (Ultra-Low survival tier, verified on 160 MiB zero-swap hardware), `< 768 MiB` (512 MB low-RAM tier: 8 MiB prefetch + 8 MiB single-page budget + 2 subprocesses), and `>= 768 MiB` (high-RAM tier: 24 MiB prefetch + 16 MiB single-page budget + 3 subprocesses) |
 | **Input Methods** | Full touch gestures, hardware page-turn buttons, Bluetooth page turners, optional external HTTP remote page turning (off by default; never auto-starts `:8080`), and non-touch button-only devices |
-| **Server Version** | Connecting to **`v4.10.0+`** unlocks `pipeline_rev=2` scale-adaptive anti-moiré and `Atkinson` 16-level 4-dimension offload; connecting to **`v4.9.0`** automatically disables legacy descreening to prevent blur; connecting to **`v4.8.0`** or earlier stays 100% backward-compatible and falls back seamlessly to local rendering |
+| **Server Version** | Connecting to **`v4.11.0+`** unlocks one-tap E-Ink reader Page Favorites; connecting to **`v4.10.0+`** unlocks `pipeline_rev=2` scale-adaptive anti-moiré and `Atkinson` 16-level 4-dimension offload (legacy `404` on page favorites degrades silently); connecting to **`v4.9.0`** automatically disables legacy descreening to prevent blur; connecting to **`v4.8.0`** or earlier stays 100% backward-compatible and falls back seamlessly to local rendering |
 
 ---
 
@@ -109,9 +109,14 @@ Tapping any series opens the multi-version series detail page, featuring the ful
 
 ## 4. Low-Memory, High-Performance Manga Reader
 
-### Reader Controls, Slider-Free Page Bar & 5-Button Footer
+### Reader Controls, One-Tap "Save Page", Slider-Free Page Bar & 5-Button Footer
 
-Tap the center of any page to reveal the top and bottom overlays: the top bar shows Back and the active volume title; the bottom reproduces the Android E-Ink Edition's **slider-free horizontal page bar** (automatically mirrored in Japanese RTL mode: `Next Vol | +1 | Page X / Y | -1 | Prev Vol`), with tap-to-jump on the page counter; the bottom row provides 5 high-frequency controls (Spread / Rotate / Crop / Zoom / Settings) with zero sliders to avoid accidental E-Ink touches:
+Tap the center of any page to reveal the top and bottom overlays: the top bar shows Back and the active volume title on the left, and starting in **`v0.3.1`** adds a lightweight **`☆ Save Page / ★ Saved`** star toggle on the right (paired with `v4.11.0+` servers); the bottom reproduces the Android E-Ink Edition's **slider-free horizontal page bar** (automatically mirrored in Japanese RTL mode: `Next Vol | +1 | Page X / Y | -1 | Prev Vol`), with tap-to-jump on the page counter; the bottom row provides 5 high-frequency controls (Spread / Rotate / Crop / Zoom / Settings) with zero sliders to avoid accidental E-Ink touches:
+
+- **One-Tap E-Ink Reader Page Favorites (added in `v0.3.1`, server `v4.11.0+`)**:
+  - Opening a volume syncs saved page numbers asynchronously on the non-interactive prefetch lane without delaying first-page rendering. In single-page mode, tapping the top-bar star saves a self-contained full-resolution original and preview thumbnail to the server (tapping again removes it, with automatic rollback on error and duplicate-tap protection); on two-page spreads, a crisp monochrome two-choice dialog (**Save Left / Save Right**) maps pages strictly by the active RTL/LTR reading direction.
+  - The E-Ink bookshelf stays strictly waterfall-free with zero extra gallery RAM overhead; browse and download your saved pages anytime in the Web or Android Standard Edition Booklists 3rd Tab (**Page Favorites**, `/page-favorites`). Against `v4.10.0` and older servers, initial `404` probes degrade silently without popups, and tapping the star shows a localized notice that server `v4.11.0+` is required.
+- **Automatic LTR Direction Injection & Outbox Progress Protection (`v0.3.1`)**: Automatically injects server `readingDirection` / `readingDirectionHint` (preserving LTR manga layout across volume switches while honoring explicit per-series/device overrides); explicit backward page jumps force-overwrite stale higher outbox pages using exact CAS checks and monotonic `X-FK115-Progress-Order` headers.
 
 <ThemedShot
   id="koreader-reader-chrome"
@@ -174,9 +179,9 @@ Under **Settings → Plugin**, toggle the local-only **Allow External Remote Pag
 - When enabled, the reader, bookshelf, series details, embedded settings, and paginated setting drawers/dialogs respond to standard KOReader remote events (`GotoViewRel` including zero-side-effect `GotoViewRel/0` probes, `GotoView`, `GotoPage`, `FullRefresh`, and `SetRotationMode`), compatible with [koreader_remote_turnpages](https://github.com/hugo1120/koreader_remote_turnpages) and similar controllers. Top-level modal dialogs safely intercept events to prevent pass-through, and multi-step turns stop cleanly at volume boundaries.
 - The plugin **never auto-starts** KOReader's HTTP Inspector (`:8080`) and never alters the host's `httpinspector.autostart` preference. Check live port status and manually tap **Start / Stop 8080 Remote Service** under **Settings → Plugin** when needed (recommended only on trusted LANs).
 
-### Seamless Online EPUB Handoff to KOReader's Native Typesetter
+### Seamless Online EPUB Handoff & Fail-Closed HTTP `206` Resume (`v0.3.1`)
 
-Selecting an online `.epub` text book from your library streams it in fixed 64 KiB chunks into a hidden cache directory and hands it off directly to KOReader's native `ReaderUI` for full font, layout, annotation, and dictionary support. Reading progress debounces back to MangaAlpha automatically, reaching the end of a volume prompts to continue to the next volume, and closing the book returns straight to the MangaAlpha bookshelf without cluttering your local e-book folders:
+Selecting an online `.epub` text book from your library streams it in fixed 64 KiB chunks into a hidden cache directory and hands it off directly to KOReader's native `ReaderUI` for full font, layout, annotation, and dictionary support. Starting in `v0.3.1`, the dedicated EPUB `ApiClient` inherits your full HTTP/SOCKS5 proxy settings (preventing progress-sync drops behind proxies) and hardens HTTP `206` resume with strict `Content-Range` / `.part` validation, `.<pid>.tmp` in-flight isolation, and automatic `cache/epub_temp/` orphan cleanup. Reading progress debounces back to MangaAlpha automatically, reaching the end of a volume prompts to continue to the next volume, and closing the book returns straight to the MangaAlpha bookshelf without cluttering your local e-book folders:
 
 <ThemedShot
   id="koreader-epub-handoff"
