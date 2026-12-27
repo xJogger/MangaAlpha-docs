@@ -3,7 +3,9 @@
 #   1. Always runs check_drift.py --self-test.
 #   2. When the sibling Go source repo (${SOURCE_REPO_DIR:-<repo>/../fake-komga-115})
 #      exists and contains go.mod, also runs check_drift.py --source-repo against it.
-#   3. Runs scripts/verify-ui-layout.py --changed-only (pure .md changes fast-skip <0.1s;
+#   3. Always runs `npm run check` (scripts/check-docs.mjs: links, privacy, major-only
+#      codename boundary, latest.json single-source version sync, and llms.txt parity).
+#   4. Runs scripts/verify-ui-layout.py --changed-only (pure .md changes fast-skip <0.1s;
 #      .vue/.css/theme/config/package/inline-style changes run dual-viewport headless checks).
 #
 # Enable once per clone via:
@@ -81,6 +83,25 @@ if [[ -d "${SOURCE_REPO_DIR}" && -f "${SOURCE_REPO_DIR}/go.mod" ]]; then
       echo "       的 UNLISTED_INTERNAL_ENV_VARS 中注明原因）；"
       echo "    2. 本地复验通过后再重新推送："
       echo "       python3 tools/docs-capture/check_drift.py --source-repo \"${SOURCE_REPO_DIR}\""
+      echo "========================================================================"
+    } >&2
+    exit 1
+  fi
+fi
+
+if [[ -f "${REPO_ROOT}/scripts/check-docs.mjs" ]]; then
+  if ! command -v npm >/dev/null 2>&1; then
+    echo "[PRE-PUSH ERROR] npm is required to run scripts/check-docs.mjs (运行文档完整校验需要 npm)." >&2
+    exit 1
+  fi
+  if ! (cd "${REPO_ROOT}" && npm run check </dev/null); then
+    {
+      echo "========================================================================"
+      echo "[PRE-PUSH BLOCKED] Documentation check (npm run check) FAILED!"
+      echo "[推送已阻断] 官网文档完整性/大版本代号边界/latest.json 单一版本源同步门禁未通过！"
+      echo "  Fix / 修复建议:"
+      echo "    1. 核对上方报错（非 vX.0.0 日志禁标代号、页脚必留代号、latest.json 与首页/导航/侧栏/页脚版本一致、llms.txt 同步）；"
+      echo "    2. 运行 npm run docs:build && npm run check 全部转绿后再重新推送。"
       echo "========================================================================"
     } >&2
     exit 1

@@ -73,12 +73,12 @@ When your MangaAlpha server runs on a router, mini-PC, or VPS while manga files 
 
 ### Method A: Docker Compose on the NAS (Recommended)
 
-Reuse the official `xjogger/mangaalpha:v4.9.0` image (its built-in `HEALTHCHECK` automatically supports `FK115_MODE=watch-agent` heartbeat verification):
+Reuse the official `xjogger/mangaalpha:v4.10.0` image (its built-in `HEALTHCHECK` automatically supports `FK115_MODE=watch-agent` heartbeat verification):
 
 ```yaml
 services:
   mangaalpha-watch-agent:
-    image: xjogger/mangaalpha:v4.9.0
+    image: xjogger/mangaalpha:v4.10.0
     container_name: mangaalpha-watch-agent
     restart: unless-stopped
     environment:
@@ -187,6 +187,7 @@ proxy_read_timeout 3600s;
 - [Storage Sources Management](/en/manual/admin/sources)
 - [Libraries & Scheduled Pipelines](/en/manual/admin/libraries)
 - [CLI Flags & Environment Variables](/en/reference/cli-and-env)
+- [v4.10.0 Release Notes](/en/changelog/v4.10.0)
 - [v4.9.0 Release Notes](/en/changelog/v4.9.0)
 - [v4.8.0 Release Notes (zh)](/changelog/v4.8.0)
 - [v4.7.2 Release Notes (zh)](/changelog/v4.7.2)

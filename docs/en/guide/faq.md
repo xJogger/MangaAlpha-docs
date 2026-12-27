@@ -68,7 +68,7 @@ See [Public Reverse Proxy & HTTPS — Cloudflare Guide](/en/guide/reverse-proxy)
 **Not at all — it is a zero-cost, zero-data-loss drop-in switch.**
 
 - **Synchronized dual-repository publishing**: New deployments should use the branded image **`xjogger/mangaalpha`**. Meanwhile, the legacy repository **`blacktal/fake-komga-115`** continues to receive **byte-for-byte identical** `linux/amd64` and `linux/arm64` multi-arch builds with the exact same entrypoint, `FK115_*` environment variables, UID `10001` runtime permissions, and default `/data` path.
-- **Key rule for existing users**: When updating `docker run` or `docker-compose.yml` to `image: xjogger/mangaalpha:v4.9.0`, **keep your existing host bind mount or named data volume mounted at `/data` unchanged** (for example, keep `-v fake-komga-115-data:/data` instead of creating a new empty volume) and preserve your manga volume mount paths. After recreating the container, 100% of accounts, library IDs, reading progress, Bangumi bindings, and caches remain intact.
+- **Key rule for existing users**: When updating `docker run` or `docker-compose.yml` to `image: xjogger/mangaalpha:v4.10.0`, **keep your existing host bind mount or named data volume mounted at `/data` unchanged** (for example, keep `-v fake-komga-115-data:/data` instead of creating a new empty volume) and preserve your manga volume mount paths. After recreating the container, 100% of accounts, library IDs, reading progress, Bangumi bindings, and caches remain intact.
 
 See [Installation & First Launch](/en/guide/installation) and [Upgrade & Data Directory Migration](/en/guide/upgrade-and-migration).
 
