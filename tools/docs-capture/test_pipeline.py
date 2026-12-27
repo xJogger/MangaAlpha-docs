@@ -233,7 +233,7 @@ class DriftTests(unittest.TestCase):
         result = subprocess.run([sys.executable, "-B", str(HERE / "check_drift.py"), "--self-test"],
                                 check=False, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("matching and drifted Go defaults", result.stdout)
+        self.assertIn("bilingual zh+en matching/drifted defaults", result.stdout)
 
     def test_changed_go_flag_and_default_are_reported(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -242,9 +242,13 @@ class DriftTests(unittest.TestCase):
             main = repo / "cmd/server/main.go"
             main.write_text(main.read_text().replace("25600", "26400").replace('"no-tray"', '"headless"'))
             report = check_drift(repo, docs)
-            self.assertTrue(any("--port default" in error and "26400" in error for error in report.errors))
-            self.assertIn("CLI: missing documentation for --headless", report.errors)
-            self.assertIn("CLI: no source option for --no-tray", report.errors)
+            for locale in ("[zh]", "[en]"):
+                self.assertTrue(
+                    any(error.startswith(locale) and "--port default" in error and "26400" in error for error in report.errors),
+                    f"Missing {locale} --port default drift in {report.errors}",
+                )
+                self.assertIn(f"{locale} CLI: missing documentation for --headless", report.errors)
+                self.assertIn(f"{locale} CLI: no source option for --no-tray", report.errors)
 
     def test_recursive_env_scan_comments_whitelist_and_test_files(self):
         sample = (
@@ -284,11 +288,23 @@ class DriftTests(unittest.TestCase):
             mobile_dir = repo / "mobile"
             mobile_dir.mkdir(parents=True, exist_ok=True)
             (mobile_dir / "bridge.go").write_text('package mobile\nvar _ = os.Getenv("FK115_MOBILE_NEW")\n', encoding="utf-8")
-            self.assertEqual(check_drift(repo, docs).errors, ["environment: missing documentation for FK115_MOBILE_NEW"])
+            self.assertEqual(
+                check_drift(repo, docs).errors,
+                [
+                    "[zh] environment: missing documentation for FK115_MOBILE_NEW",
+                    "[en] environment: missing documentation for FK115_MOBILE_NEW",
+                ],
+            )
             (mobile_dir / "bridge.go").unlink()
 
             (sub / "bar.go").write_text('package foo\nvar _ = os.Getenv("FK115_SUBDIR_NEW")\n', encoding="utf-8")
-            self.assertEqual(check_drift(repo, docs).errors, ["environment: missing documentation for FK115_SUBDIR_NEW"])
+            self.assertEqual(
+                check_drift(repo, docs).errors,
+                [
+                    "[zh] environment: missing documentation for FK115_SUBDIR_NEW",
+                    "[en] environment: missing documentation for FK115_SUBDIR_NEW",
+                ],
+            )
             self.assertEqual(
                 check_drift(
                     repo,
