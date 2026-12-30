@@ -9,8 +9,8 @@ description: MangaAlpha 官方 Android 客户端（io.github.xjogger.mangaalpha�
 
 MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个独立共存的签名版本（同签名证书、不同包名，可同机并存）：
 
-- **标准版（`mangaalpha-arm64.apk`，`io.github.xjogger.mangaalpha`）**：面向 **Android 8.0+（`minSdk 26`）ARM64** 手机与平板（`v4.11.0` 正式版 `versionCode=4110099`）。全新安装默认直入远端连接网页书架（手机端内置底部固定 5-Tab 导航，书单页内置第 3 Tab「单页收藏」瀑布流画廊）+ 原生阅读器（含顶栏一键「收藏本页」星标、跨端阅读进度冲突紧凑横幅、零 AI 普通局部放大镜、三档放大模式与顶栏固定页面操作入口），支持 24 小时非计费网络后台无感更新检查，可在「手机端设置」随时切换至**本机内嵌服务模式**或**电纸书模式**；旧版服务器模式原地覆盖升级自动保留原运行模式。
-- **独立墨水屏专版（`mangaalpha-eink.apk`，`io.github.xjogger.mangaalpha.eink`）**：面向开放式 Android 墨水屏设备，向下兼容 **Android 6.0+（`minSdk 23`）** 及 **`arm64-v8a` + `armeabi-v7a` 双架构**（`v4.11.0` 正式版 `versionCode=4110099`）。**物理级零 WebView、零内嵌 Go 服务、零 AI 模型体积负担**，全套书架、详情与设置采用纯黑白（`#000000`/`#FFFFFF`）无动画分页原生界面（`v4.9.0` 新增与漫画反色独立解耦的纯黑白黑夜模式与可选 `eink_offload_v1` 服务端实时算力卸载；`v4.11.0` 共享阅读器顶栏零动画纯黑白「收藏本页」星标按钮，书架继续保持极简零瀑布流）与高对比纯黑白图标，内置 Google `GTS Root R1/R4` 与 Let's Encrypt `ISRG Root X1/X2` 根证书及按源 TOFU 自签证书钉扎、VeraDroid 硬件全刷、免 ADB 硬件水波纹探测、纯黑白异形气泡贴纸及 24 小时自动检查独立自更新。
+- **标准版（`mangaalpha-arm64.apk`，`io.github.xjogger.mangaalpha`）**：面向 **Android 8.0+（`minSdk 26`）ARM64** 手机与平板（`v4.12.0` 正式版 `versionCode=4120000`）。全新安装默认直入远端连接网页书架（手机端内置底部固定 5-Tab 导航，书单页内置第 3 Tab「单页收藏」瀑布流画廊，`v4.12.0` 打通网页壳全链路通用安全下载通道）+ 原生阅读器（含顶栏一键「收藏本页」星标、跨端阅读进度冲突紧凑横幅、零 AI 普通局部放大镜、三档放大模式与顶栏固定页面操作入口），支持 24 小时非计费网络后台无感更新检查，可在「手机端设置」随时切换至**本机内嵌服务模式**或**电纸书模式**；旧版服务器模式原地覆盖升级自动保留原运行模式。
+- **独立墨水屏专版（`mangaalpha-eink.apk`，`io.github.xjogger.mangaalpha.eink`）**：面向开放式 Android 墨水屏设备，向下兼容 **Android 6.0+（`minSdk 23`）** 及 **`arm64-v8a` + `armeabi-v7a` 双架构**（`v4.12.0` 正式版 `versionCode=4120000`）。**物理级零 WebView、零内嵌 Go 服务、零 AI 模型体积负担**，全套书架、详情与设置采用纯黑白（`#000000`/`#FFFFFF`）无动画分页原生界面（`v4.9.0` 新增与漫画反色独立解耦的纯黑白黑夜模式与可选 `eink_offload_v1` 服务端实时算力卸载；`v4.11.0` 共享阅读器顶栏零动画纯黑白「收藏本页」星标按钮，书架继续保持极简零瀑布流；`v4.12.0` 与标准版共用 `Download/MangaAlpha` 共享下载底盘收口 EPUB 落盘）与高对比纯黑白图标，内置 Google `GTS Root R1/R4` 与 Let's Encrypt `ISRG Root X1/X2` 根证书及按源 TOFU 自签证书钉扎、VeraDroid 硬件全刷、免 ADB 硬件水波纹探测、纯黑白异形气泡贴纸及 24 小时自动检查独立自更新。
 - **获取安装包与覆盖升级（官方加速直链 + GitHub Releases 双源）**：同风味、同签名且 `versionCode` 更高的 APK 可直接覆盖升级并保留全部数据与设置（卸载会清除应用内部数据）；正式包均校验 `16 KB` ELF 页对齐：
   - **标准版（`mangaalpha-arm64.apk`）**：[官方加速直链（免代理直连）](https://dl.malpha.cc/releases/latest/mangaalpha-arm64.apk) · [GitHub Releases 官方源兜底](https://github.com/xJogger/MangaAlpha/releases/latest)
   - **独立墨水屏专版（`mangaalpha-eink.apk`）**：[官方加速直链（免代理直连）](https://dl.malpha.cc/releases/latest/mangaalpha-eink.apk) · [GitHub Releases 官方源兜底](https://github.com/xJogger/MangaAlpha/releases/latest)
@@ -90,6 +90,17 @@ MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个�
 - **标准版（`mangaalpha-arm64.apk`）**：在「手机端设置」顶部第一张卡片提供 **`语言 / Language`** 切换按钮（`简体中文` / `English`），切换后不仅立即重绘原生设置页，还与内嵌 WebView 书架（`fk115_ui_lang`）以及本机内嵌服务常驻通知栏（`ReaderService`）**双向实时零延迟同步**——无论在网页顶栏还是手机端设置中切换，两端始终保持一致。
 - **原生电纸书书架（独立墨水屏专版 & 标准版电纸书模式）**：底部 5 主标签切为精简短词 **`Home | Library | Saved | Lists | History`**（设置顶栏 5 子页为 **`Account | Display | Offload | Device | Update`**）；在 **设置 → `显示 / Display`** 页内置 **`语言 / Language`** 切换行，全界面经纯 Kotlin `CompositionLocal` 零闪烁瞬时刷新，不依赖 WebView、绝不污染系统全局 `Locale`，并在 `1.30x` 超大字号窄屏下通过零溢出与自适应分页门禁验证。
 
+## 通用安全下载通道与双端共享下载底盘（`v4.12.0` 新增）
+
+自 `v4.12.0` 起，Android 双风味客户端在 `android/app/src/main` 抽离共享下载内核（`DownloadFileNameResolver`、`PublicDownloadStore`、`AppDownloadEngine`），彻底打通标准版网页壳的全部下载与导出出口，并收口标准版与独立墨水屏专版的 EPUB 导出落盘路径：
+
+- **标准版网页壳全场景下载与导出直通**：完整覆盖单页收藏灯箱「下载原图」、EPUB 下载、脱敏诊断报告与重复漫画排查日志（`.txt`）、流式批量 `ComicInfo.xml`（`.zip`）、离线元数据源（`.sqlite`）、脱敏映射包（`.ndjson`）以及管理员 `pprof` 排障快照。前端独立分片 `03-android-download-bridge.js` 与原生 6 方法 `WebViewDownloadBridge` 协同：
+  - 同源 `<a download>` 点击直走单次原生 `downloadGet`，消除 `OriginWebRequests` 双重 `GET` 请求，同时保留 `WebView.setDownloadListener` 作为未知 `Content-Disposition: attachment` 兜底安全网；
+  - 大型 `POST` 导出（如 `.sqlite` 离线源与映射包）经原生 `downloadPost` 流式直写磁盘零内存暴涨，严格校验导出路径白名单与同源 `Origin`；
+  - 内存 `Blob` 导出按 `384 KiB` 原始分片（`<= 512 KiB` Base64）流式写盘，页面重载与退出时自动清扫孤儿 `.part` 临时文件（桌面与普通手机浏览器行为 100% 保持不变）。
+- **统一原子落盘系统 `Download/MangaAlpha` 与安全边界**：所有下载文件统一原子落盘至系统 **`Download/MangaAlpha`** 目录，支持 RFC 5987 UTF-8 中文文件名解码、按 UTF-8 `<= 180` 字节安全截断防止超长路径报错、同名自动 `(1)` 递增编号、非 `2xx` 响应绝不保存错误 HTML/JSON、继承 `ServerHttp` TOFU 自签证书钉扎与同源重定向隔离、`Semaphore(2)` 有界并发以及 `<= 10 Hz` 进度节流（保首尾帧）。
+- **低打扰通知、无权限优雅降级与安全打开**：采用低打扰静默通知渠道（`IMPORTANCE_LOW`）显示下载进度，Android 13+ 无通知权限时不弹权限框打扰并自动静默降级为 Toast；下载完成后主线程弹出双语提示 `已保存到 Download/MangaAlpha/{文件名}`，点击通知经 `content://` + `FLAG_GRANT_READ_URI_PERMISSION` 安全打开查看（Android 6–9 经 `FileProvider` `<external-path>` 零崩溃，绝不回退 `file://` URI）；诊断日志严格脱敏仅记录扩展名与字节数，绝不写入漫画标题。
+
 ## 手机端设置、应用内更新与脱敏诊断
 
 - **多入口直达「手机端设置」**：应用内的 `/account`、`/admin`、`/login`、`/setup` 顶栏、原生电纸书设置页、断连状态页以及桌面长按应用图标快捷方式均可打开「手机端设置」；本机模式下还可通过常驻通知进入（MIUI / HyperOS 等系统下拉或长按折叠通知即可展开设置与停止按钮）。
@@ -112,6 +123,7 @@ MangaAlpha 官方 Android 客户端自 `v4.3.0` 起按设备形态提供两个�
 - [设备登记与原生电纸书](/manual/account/eink-mode)
 - [省流模式说明](/manual/account/low-bandwidth)
 - [存储源管理](/manual/admin/sources)
+- [v4.12.0 更新日志](/changelog/v4.12.0)
 - [v4.11.0 更新日志](/changelog/v4.11.0)
 - [v4.10.0 更新日志](/changelog/v4.10.0)
 - [v4.9.0 更新日志](/changelog/v4.9.0)

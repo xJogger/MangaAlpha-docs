@@ -70,7 +70,7 @@ MangaAlpha 采用 **纯离线优先 + 按书库多源顺延链 + 社区映射包
 ### 解耦封面导入与按需懒缓存
 
 - **SQLite `cover_blob` 零预解压**：同步 `mangaalpha_meta_v2` 或 `komga_sqlite_v1` 时，如果 `cover_url` 为空而存在 `cover_blob` / `thumbnail_series` / `thumbnail_book`，Sidecar 仅记录虚拟引用 `sqlite-blob://...`，绝不在同步期向磁盘提取海量图片。仅在读者浏览或管理员预览条目封面时，才按需校验 JPEG / PNG / WebP / GIF 魔数（上限 `16 MiB`）并以 `singleflight` 原子缓存。
-- **远程封面与自动补封面**：远程外部封面拉取受并发 `2`、速率 `1 req/s`、单张 `10 MiB` 上限、5 分钟负缓存与指数退避熔断约束，缓存于 `<DataDir>/thumbnails/extmeta/` 并按需派生最长边 `420px` 的 JPEG 缩略图。
+- **远程封面与自动补封面**：远程外部封面拉取受并发 `2`、速率 `1 req/s`、单张 `10 MiB` 上限、5 分钟负缓存与指数退避熔断约束，原始字节零转码缓存在 `<DataDir>/thumbnails/extmeta/`，并按后台配置的封面清晰度三档预设（`420px / 600px 默认 / 800px`）在 `<DataDir>/thumbnails/derived/e<epoch>/` 按需派生高质量 JPEG 缩略图。
 - **独立开关控制**：扩展源的 `import_covers_auto` 与定时流水线中的「缺封面未匹配作品自动补首卷封面」（自动跳过已绑定外部封面的作品）互相独立，按需启用而不互相覆盖。
 
 ---

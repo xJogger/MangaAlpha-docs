@@ -16,6 +16,7 @@ MangaAlpha 支持从 `v4.6.0` 及更早 `v3` / `v4` 版本**直接原地覆盖�
   - **KMReader 用户**：服务端升级后重同步一次目录即可无痛切换至 13 位短编号，彻底解决 iOS / macOS 缓存文件名超 `255` 字节报错；
   - **Mihon / Komikku 用户**：升级后若发现旧收藏需重新关联，使用插件自带的一键同源迁移即可无损过渡；
   - **Kobo 用户**：新入库单册直接使用 13 位短编号同步，老书保持原有同步别名不变，**已绑定 Kobo 真机 0 重下**。
+- **`v4.12.0` 双层封面升级保旧（零拆包、零外网风暴）**：原地升级至 `v4.12.0` 默认开启 `hd`（`600px / Q82`）封面清晰度预设且初始 `cover_preset_epoch = 0`；既有老版平铺封面与 `420px` Bangumi 缓存直接平滑兜底可读，首次启动 **0 字节隐式拆包、0 外网拉图风暴**；如需升级本地旧封面为高清母本，可按需在书库管理中勾选「重新提取本库封面（丢弃旧缓存）」。
 :::
 
 ::: warning 升级前务必备份
@@ -65,7 +66,7 @@ systemctl --user start fake-komga-115
 
 ### Docker 升级与新镜像 `xjogger/mangaalpha` 平滑切换
 
-保留 `/data` 持久化卷（以及映射进容器的漫画目录），拉取目标版本镜像标签（推荐官方品牌镜像 **`xjogger/mangaalpha:v4.11.0`**）重建容器即可。建议生产环境始终固定具体版本标签升级，避免无意跟随滚动镜像。
+保留 `/data` 持久化卷（以及映射进容器的漫画目录），拉取目标版本镜像标签（推荐官方品牌镜像 **`xjogger/mangaalpha:v4.12.0`**）重建容器即可。建议生产环境始终固定具体版本标签升级，避免无意跟随滚动镜像。
 
 - **旧镜像 `blacktal/fake-komga-115` 老用户无缝切换说明**：
   官方会继续向旧仓库 `blacktal/fake-komga-115` 同步推送完全相同的多架构镜像；当你准备切换至新镜像名 `xjogger/mangaalpha` 时，**只需保持原有的宿主机绑定目录或命名卷 `-v fake-komga-115-data:/data` 挂载不变**，即可零数据丢失无缝过渡：
@@ -79,12 +80,12 @@ docker run -d \
   -v fake-komga-115-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.11.0
+  xjogger/mangaalpha:v4.12.0
 ```
 
 ### 官方 Android 客户端覆盖安装
 
-使用同包名（标准版 `io.github.xjogger.mangaalpha` 或墨水屏专版 `io.github.xjogger.mangaalpha.eink`）、同签名证书且 `versionCode` 更高的正式 APK（`v4.11.0` 为 `4110099`）直接覆盖安装，即可完整保留运行模式、远端地址、原生阅读器设置与本机内嵌书库数据（标准版与墨水屏专版可同机共存）。也可直接在「手机端设置」内检查更新并在通过 `SHA256SUMS` 校验后由 Shizuku / 第三方安装器或系统 `PackageInstaller` 确认覆盖安装。
+使用同包名（标准版 `io.github.xjogger.mangaalpha` 或墨水屏专版 `io.github.xjogger.mangaalpha.eink`）、同签名证书且 `versionCode` 更高的正式 APK（`v4.12.0` 为 `4120000`）直接覆盖安装，即可完整保留运行模式、远端地址、原生阅读器设置与本机内嵌书库数据（标准版与墨水屏专版可同机共存）。也可直接在「手机端设置」内检查更新并在通过 `SHA256SUMS` 校验后由 Shizuku / 第三方安装器或系统 `PackageInstaller` 确认覆盖安装。
 
 ---
 

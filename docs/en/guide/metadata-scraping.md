@@ -70,7 +70,7 @@ Series-level `series_books_metadata` is then aggregated purely inside SQLite (de
 ### Decoupled Cover Import & On-Demand Lazy Caching
 
 - **Zero pre-extraction for SQLite `cover_blob`**: When syncing `mangaalpha_meta_v2` or `komga_sqlite_v1`, if `cover_url` is empty while `cover_blob` / `thumbnail_series` / `thumbnail_book` is present, the Sidecar records a virtual reference (`sqlite-blob://...`) rather than extracting thousands of images to disk during sync. Only when a reader browses or an admin previews an entry does MangaAlpha validate JPEG / PNG / WebP / GIF magic bytes (limit `16 MiB`) and cache it atomically via `singleflight`.
-- **Remote covers & auto-cover extraction**: External remote cover fetches are bounded to concurrency `2`, rate `1 req/s`, `10 MiB` per image, a 5-minute negative cache, and exponential backoff circuit breaking. Cached covers live in `<DataDir>/thumbnails/extmeta/` with on-demand `420px` max-edge JPEG thumbnails.
+- **Remote covers & auto-cover extraction**: External remote cover fetches are bounded to concurrency `2`, rate `1 req/s`, `10 MiB` per image, a 5-minute negative cache, and exponential backoff circuit breaking. Raw bytes are stored zero-transcode in `<DataDir>/thumbnails/extmeta/` and lazily derived into generational JPEG thumbnails (`<DataDir>/thumbnails/derived/e<epoch>/`) according to the Admin cover quality preset (`420px / 600px default / 800px`).
 - **Independent toggles**: An extended source's `import_covers_auto` flag operates independently of the scheduled pipeline's **Auto-extract first-volume cover for unmatched series missing covers** option (which skips series that already have external covers bound), so neither overwrites the other.
 
 ---

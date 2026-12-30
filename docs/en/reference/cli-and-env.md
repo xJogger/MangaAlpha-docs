@@ -80,7 +80,11 @@ On Windows, when neither `--data-dir` nor `FK115_DATA_DIR` is specified, MangaAl
 | `<DataDir>/mangaalpha.log` | Windows desktop tray runtime log |
 | `<DataDir>/cache/` | Remote storage `Range` block disk cache and extracted page image cache root |
 | `<DataDir>/cache/pdf-pages/` | PDFium WebAssembly rendered page disk cache (shares eviction cap with archive pages) |
-| `<DataDir>/thumbnails/extmeta/` | External metadata cover cache and SQLite BLOB lazy-loaded thumbnail cache |
+| `<DataDir>/thumbnails/originals/{series,books}/` | High-resolution local-archive cover master vault (up to `1600px / Q92`, added in `v4.12.0`) |
+| `<DataDir>/thumbnails/derived/e<epoch>/` | Generational derived cover thumbnail cache matching `cover_size_preset` (`420 / 600 / 800px`, added in `v4.12.0`) |
+| `<DataDir>/thumbnails/extmeta/` | Raw zero-transcode external metadata cover masters and SQLite BLOB lazy cover cache |
+| `<DataDir>/book-covers/` | Persistent raw-byte manual custom covers (hard-isolated from all cache cleanup actions) |
+| `<DataDir>/page-favorites/` | Persistent self-contained Page Favorites originals and independent `640px / Q85` thumbnails (hard-isolated from cache cleanup and cover preset changes) |
 | `<DataDir>/extmeta/tmp/` | Streaming staging folder for web offline metadata uploads (cleaned upon publish and on startup) |
 | `<DataDir>/kobo-cache/` | Kobo KePub converted output LRU cache (default cap `10 GiB`) |
 | `<DataDir>/kobo-uploads/` | `/kobo-send` uploaded e-books directory (new records store POSIX relative paths) |

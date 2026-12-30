@@ -54,7 +54,7 @@ On deployments that support in-place executable replacement, the Admin Panel off
 3. **Atomic Swap & Flag Forwarding**: on both Windows and Linux/macOS restarts, automatically locks and forwards the currently resolved `--data-dir` flag so the upgraded process mounts the exact same data directory (legacy Windows installations still pointing to `%LOCALAPPDATA%\fake-komga-115\data` will never accidentally switch databases).
 
 ::: tip Container & Upgrade Advice
-For Docker deployments, pin explicit release tags (recommended `xjogger/mangaalpha:v4.11.0`; the legacy image repo `blacktal/fake-komga-115` stays synced in parallel) and recreate the container to upgrade. Back up your data directory before cross-major upgrades — see [Upgrade, Self-Upgrade & Migration](/en/guide/upgrade-and-migration).
+For Docker deployments, pin explicit release tags (recommended `xjogger/mangaalpha:v4.12.0`; the legacy image repo `blacktal/fake-komga-115` stays synced in parallel) and recreate the container to upgrade. Back up your data directory before cross-major upgrades — see [Upgrade, Self-Upgrade & Migration](/en/guide/upgrade-and-migration).
 :::
 
 ## Official Feedback Center & Redacted Diagnostic Logs

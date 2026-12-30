@@ -264,10 +264,27 @@ def check_settings(repo, markdown, report, locale="zh"):
         defaults[cp_key] = cp_def
         defaults[offload_key] = "true"
 
+    cover_preset_path = repo / "internal/database/cover_preset.go"
+    preset_key = None
+    preset_values = None
+    if cover_preset_path.is_file():
+        preset_src = source(repo, "internal/database/cover_preset.go")
+        preset_key = literal(find(rf"\bCoverSizePresetKey\s*=\s*({GO_STRING})", preset_src, "cover size preset key"))
+        preset_def = literal(find(rf"\bCoverSizePresetHD\s*=\s*({GO_STRING})", preset_src, "cover size preset default"))
+        preset_compact = literal(find(rf"\bCoverSizePresetCompact\s*=\s*({GO_STRING})", preset_src, "cover size preset compact"))
+        preset_uhd = literal(find(rf"\bCoverSizePresetUHD\s*=\s*({GO_STRING})", preset_src, "cover size preset uhd"))
+        epoch_key = literal(find(rf"\bCoverPresetEpochKey\s*=\s*({GO_STRING})", preset_src, "cover preset epoch key"))
+        defaults[preset_key] = preset_def
+        defaults[epoch_key] = "0"
+        preset_values = {preset_compact, preset_def, preset_uhd}
+
     report.same_keys(f"{prefix}settings", documented, defaults)
     for key in sorted(documented.keys() & defaults.keys()):
         values = code_spans(documented[key][0])
         report.compare(f"{prefix}settings {key}", literal(values[0]) if len(values) == 1 else None, defaults[key])
+    if preset_key and preset_key in documented and preset_values is not None:
+        report.compare(f"{prefix}settings cover size presets", sorted(code_spans(documented[preset_key][1])),
+                       sorted(preset_values))
     if policy_key in documented:
         branches = re.findall(r"\bcase\s+([^:]+):", switch)
         policies = {policy, *(literal(value) for branch in branches for value in re.findall(GO_STRING, branch))}

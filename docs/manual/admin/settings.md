@@ -26,6 +26,8 @@ description: MangaAlpha 缓存与系统设置全量参数字典，包含新库�
 | `max_page_size` | `104857600` | 字节（`100 MiB`） | 允许解码/传输的单页图像体积上限 |
 | `low_bandwidth_policy` | `"off"` | `off` \| `default_on` \| `force_on` | 全服省流策略：`off` 关闭 / `default_on` 默认开启允许个人关闭 / `force_on` 全服强制开启 |
 | `default_cover_policy` | `"metadata_first"` | `metadata_first` \| `local_first` | 全局默认封面优先级：`metadata_first` 优先展示外源刮削封面 / `local_first` 优先展示已缓存的本地归档第 1 页封面（未提取时自动用外源封面兜底，零隐式拆包；切换即时推进 `shelf_revision.catalog` 破除跨端强缓存） |
+| `cover_size_preset` | `"hd"` | `compact` \| `hd` \| `uhd` | 全站书架「封面缩略图清晰度」三档预设（`v4.12.0` 新增）：`compact` 紧凑省流（`420px / Q78`）、`hd` 高清（`600px / Q82`，默认）、`uhd` 超清（`800px / Q85`）；切档原子推进 `cover_preset_epoch` 与 `shelf_revision.catalog` 并异步清理旧代派生目录，绝不删除母本层 |
+| `cover_preset_epoch` | `0` | 非负整数（自动递增） | 封面派生缩略图代际编号（`v4.12.0` 新增）：每次切换 `cover_size_preset` 自动 `+1`，对应派生子目录 `<DataDir>/thumbnails/derived/e<epoch>/`；升级初始值 `0` 时平滑兜底历史 `420px` Bangumi 缓存避免外网拉图风暴 |
 | `eink_server_offload_enabled` | `true` | 布尔值（`true` \| `false`） | 是否允许电纸书客户端（官方 KOReader 插件与 Android 墨水屏专版）启用服务端 `eink_offload_v1` 实时单页仿 KCC 与抗摩尔纹算力卸载；关闭后客户端自动回落本地渲染，旧请求亦优雅返回原图不报错 |
 | `kobo_convert_qps` | `1` | `QPS` | Kobo 后台 KePub 预转换队列速率上限（设备实时下载可即时提权抢占） |
 | `kobo_cache_max_gib` | `10` | `GiB` | `<DataDir>/kobo-cache/` Kobo KePub 转换成品 LRU 缓存上限 |
@@ -51,13 +53,29 @@ description: MangaAlpha 缓存与系统设置全量参数字典，包含新库�
 
 在非本机内嵌服务模式下，当未开启省流且单页加载耗时超过 `3.5s` 且原始大小不小于 `1.5 MiB` 时，网页阅读器与官方 Android 原生阅读器均会弹出为本卷临时开启省流的提示。
 
+## 双层封面母本仓、三档清晰度与分层缓存清理（`v4.12.0` 新增）
+
+自 `v4.12.0` 起，全站封面彻底拆分为 **原图母本层** 与 **分代派生缩略图层**，消除二次压糊与切档重扫：
+
+- **高清母本仓与零转码入库**：本地归档提取（系列首卷与单卷）保存最高 **`1600px / Q92`** 高清母本至 `<DataDir>/thumbnails/originals/{series,books}/`（原图不超限且格式安全时原样留盘）；Bangumi、离线 `.sqlite` 导入、外部源 HTTP、手动上传自定义封面（`<DataDir>/book-covers/`）与远端套娃挂载封面均 **100% 原始字节零转码** 留盘。存量旧版平铺封面（`thumbnails/series/`、`book-thumbnails/`）无母本时平滑兜底可读，升级全程 **0 字节隐式拆包**。
+- **三档清晰度与代际目录无损切档**：在「运行参数与缓存策略」中可在 **紧凑省流（`420px / Q78`）**、**高清（`600px / Q82`，默认）**、**超清（`800px / Q85`）** 之间随时切换。派生图落盘在 `<DataDir>/thumbnails/derived/e<epoch>/`，仅对 `<= 目标长边 && <= 256 KiB` 的标准 `image/jpeg` 启用零重编直通（永不放大，`png` / `webp` 统一派生高质量 JPEG 保证 OPDS / Kobo / 第三方客户端兼容）；切换档位事务内原子推进 `cover_preset_epoch` 与 `shelf_revision.catalog`（全端强缓存秒刷），后台异步回收旧代目录，**绝不删除任何母本层**。
+- **Bangumi 升级保旧与切档拉新状态机**：
+  - 刚升级至默认 `hd`（`600px`）且 `cover_preset_epoch == 0` 时，盘上已有老版 `420px` Bangumi 缓存直接平滑兜底返回，**零外网拉图风暴**；
+  - 新条目或 `epoch > 0` 主动切过档位时，`compact` / `hd` 拉取官方 `common` 原字节，`uhd`（`800px`）跳过旧 `420`/`common` 按需拉取官方 `large` 原字节（缺失自动回退 `common`）并同步清理旧 `common` 母本及配套 `.public` 旁路文件（严格维持 NSFW 公开隔离）；从 `800px` 降档回 `600`/`420` 时直接复用盘上高清 `large` 母本本地重压，**零重复联网**。
+- **分层缓存统计与清理（硬隔离保护单页收藏与自定义封面）**：
+  - 后台缓存统计与清理卡片明确拆分 **派生缩略图缓存**（O(1) 原子计数 + 单次异步校准，零同步扫盘，仅清派生不伤母本）、**本地归档封面母本**（清理母本与派生，需二次确认）、**Bangumi 封面缓存**（需二次确认）与清理全部缓存（需二次确认）；
+  - **100% 硬隔离保护**：所有缓存清理入口（含单类清理与全部清理）严禁触碰单页收藏目录 **`<DataDir>/page-favorites/`**（缩略图继续独立保持 `640px / Q85`，不受书架切档影响）与手动自定义封面目录 **`<DataDir>/book-covers/`**。
+
 ## 缓存目录分布、淘汰与配额说明
 
 | 缓存/存储类型 | 所在目录（相对 `<DataDir>`） | 容量约束与淘汰策略 | 特殊行为与搬家兼容性 |
 | --- | --- | --- | --- |
 | Range 分块缓存 | `<DataDir>/cache/`（`cache_entries` 跟踪） | `range_cache_max_bytes`（默认 `10 GiB`）LRU | 落盘具备 `1.5s` 写盘宽限（`rangeWriteGrace`），写盘超时时不阻塞正在读流的请求；本地/SMB 书库直接跳过 Range 缓存 |
 | 页图与 PDF 渲染缓存 | `<DataDir>/cache/` 与 `<DataDir>/cache/pdf-pages/` | 共享 `page_cache_max_bytes`（默认 `5 GiB`）统计与 LRU | PDFium 复杂页渲染长边上限 `2200px`；支持按单书清理与全局一键清理；`v3.7.0` 起全部基于当前 `DataDir` 相对解析，搬家后可继续准确淘汰 |
-| 外部封面缓存 | `<DataDir>/thumbnails/extmeta/` | 内部校验与 URL 版本化缓存 | 单张外部封面下载上限 `10 MiB`；离线导入大图经 `/thumbnail` 输出时按需派生最长边 `420px` 的 JPEG 缩略图 |
+| 本地归档封面母本 | `<DataDir>/thumbnails/originals/{series,books}/` | 最高 `1600px / Q92`（原图不超限原样留盘），受 `series_thumbnails.size` O(1) 汇总 | 由后台「本地归档封面母本」独立管理并需二次确认；存量旧版平铺目录无母本时平滑兜底，零隐式拆包 |
+| 分代派生缩略图缓存 | `<DataDir>/thumbnails/derived/e<epoch>/` | 按 `cover_size_preset`（`420 / 600 / 800px`）按需派生；O(1) 原子计数统计 | 切档自动推进 `epoch` 并异步清旧代目录；后台「派生缩略图缓存」支持一键仅清派生而不伤母本 |
+| 外部封面缓存 | `<DataDir>/thumbnails/extmeta/` | 内部校验与 URL 版本化缓存 | 单张外部封面下载上限 `10 MiB`，原始字节零转码留盘；经 `/thumbnail` 输出时按当前 `cover_size_preset` 派生高质量 JPEG 缩略图 |
+| 单页收藏与自定义封面（受保护） | `<DataDir>/page-favorites/` 与 `<DataDir>/book-covers/` | 永久持久化，受全部清理入口硬隔离保护 | 单页收藏独立保留原图与 `640px / Q85` 缩略图；手动自定义封面原字节留盘，任何缓存清理均不触碰 |
 | Kobo KePub 缓存 | `<DataDir>/kobo-cache/` | `kobo_cache_max_gib`（默认 `10 GiB`）LRU 淘汰 | 缓存漫画与 PDF 转换后的 KePub 成品，可由管理界面清理或预转换 |
 | `/kobo-send` 上传存储 | `<DataDir>/kobo-uploads/`（`kobo_uploads` 跟踪） | 单本 `200 MiB`，单用户配额 `5 GiB` | `v3.7.0` 新记录存 POSIX 相对路径并兼容历史绝对路径，支持跨盘搬家；用户删除已上传文件即刻释放配额 |
 | 离线元数据上传暂存 | `<DataDir>/extmeta/tmp/` | Web 上传单文件上限 `10 GiB` | 请求结束自动清理，服务启动时自动清理异常中断残留文件 |

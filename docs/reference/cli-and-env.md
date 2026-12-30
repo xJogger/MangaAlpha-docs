@@ -80,7 +80,11 @@ description: MangaAlpha 命令行参数、FK115_* 环境变量完整对照表、
 | `<DataDir>/mangaalpha.log` | Windows 桌面托盘版运行日志 |
 | `<DataDir>/cache/` | 远程存储 `Range` 分块磁盘缓存与解压页图缓存根目录 |
 | `<DataDir>/cache/pdf-pages/` | PDFium WebAssembly 渲染页磁盘缓存（与归档页共享容量淘汰） |
-| `<DataDir>/thumbnails/extmeta/` | 外部元数据封面与 SQLite BLOB 懒加载缩略图缓存 |
+| `<DataDir>/thumbnails/originals/{series,books}/` | 本地归档提取的高清封面原图母本仓（最高 `1600px / Q92`，`v4.12.0` 新增） |
+| `<DataDir>/thumbnails/derived/e<epoch>/` | 按 `cover_size_preset`（`420 / 600 / 800px`）生成的分代派生缩略图缓存目录（`v4.12.0` 新增） |
+| `<DataDir>/thumbnails/extmeta/` | 外部元数据原字节封面母本与 SQLite BLOB 懒加载封面缓存 |
+| `<DataDir>/book-covers/` | 手动上传自定义封面原字节持久化目录（受全部缓存清理入口硬隔离保护） |
+| `<DataDir>/page-favorites/` | 单页收藏原图副本与独立 `640px / Q85` 缩略图持久化目录（受全部缓存清理与封面切档硬隔离保护） |
 | `<DataDir>/extmeta/tmp/` | Web 离线元数据包流式上传暂存目录（发布后即清，启动自动兜底清扫残余） |
 | `<DataDir>/kobo-cache/` | Kobo KePub 转换成品 LRU 缓存目录（默认上限 `10 GiB`） |
 | `<DataDir>/kobo-uploads/` | `/kobo-send` 上传电子书存储目录（新记录保存 POSIX 相对路径） |

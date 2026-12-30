@@ -16,6 +16,7 @@ MangaAlpha supports **direct lossless in-place upgrades** from `v4.6.0` and earl
   - **KMReader users**: Re-sync your catalog once after upgrading the server to switch seamlessly to 13-character short IDs, eliminating iOS/macOS cache filename errors above `255` bytes;
   - **Mihon / Komikku users**: If legacy entries need re-linking after upgrading, run the extension's built-in one-tap same-source migration for a lossless transition;
   - **Kobo users**: Newly scanned books sync using 13-character short IDs while previously synced books retain their original sync aliases — **zero re-downloads on existing paired Kobo devices**.
+- **`v4.12.0` dual-layer cover upgrade compatibility (zero unpacking, zero upstream storms)**: Upgrading in place to `v4.12.0` defaults to the `hd` (`600px / Q82`) cover preset with `cover_preset_epoch = 0`; existing legacy flat covers and `420px` Bangumi caches continue to be served seamlessly with **0 bytes of implicit unpacking and zero upstream fetch storms** on first boot. To upgrade legacy local covers into high-resolution masters, opt in anytime via **Re-extract library covers (discard old cache)** in Library Management.
 :::
 
 ::: warning Always Back Up Before Upgrading
@@ -65,7 +66,7 @@ systemctl --user start fake-komga-115
 
 ### Docker Upgrade & Smooth Switch to `xjogger/mangaalpha`
 
-Keep your `/data` persistent volume (and any mounted manga directories), pull the target version tag (recommended official image: **`xjogger/mangaalpha:v4.11.0`**), and recreate the container. In production, always pin explicit version tags rather than floating tags.
+Keep your `/data` persistent volume (and any mounted manga directories), pull the target version tag (recommended official image: **`xjogger/mangaalpha:v4.12.0`**), and recreate the container. In production, always pin explicit version tags rather than floating tags.
 
 - **Seamless switch for legacy `blacktal/fake-komga-115` users**:
   Official releases continue publishing byte-identical multi-arch builds to `blacktal/fake-komga-115`. Whenever you are ready to switch to `xjogger/mangaalpha`, **keep your existing host bind mount or named volume (`-v fake-komga-115-data:/data`) mounted at `/data` unchanged** for a zero-data-loss upgrade:
@@ -79,12 +80,12 @@ docker run -d \
   -v fake-komga-115-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.11.0
+  xjogger/mangaalpha:v4.12.0
 ```
 
 ### Official Android Client In-Place Upgrade
 
-Install a newer signed release APK with the same package ID (Standard Edition `io.github.xjogger.mangaalpha` or Standalone E-Ink Edition `io.github.xjogger.mangaalpha.eink`), the same signing key, and a higher `versionCode` (`4110099` for `v4.11.0`) directly over the existing install to preserve your runtime mode, remote server URL, native reader preferences, and embedded local libraries (Standard and E-Ink Editions can coexist on the same device). You can also check for updates inside **Mobile Settings**, verify `SHA256SUMS`, and install via Shizuku / a third-party installer or the system `PackageInstaller`.
+Install a newer signed release APK with the same package ID (Standard Edition `io.github.xjogger.mangaalpha` or Standalone E-Ink Edition `io.github.xjogger.mangaalpha.eink`), the same signing key, and a higher `versionCode` (`4120000` for `v4.12.0`) directly over the existing install to preserve your runtime mode, remote server URL, native reader preferences, and embedded local libraries (Standard and E-Ink Editions can coexist on the same device). You can also check for updates inside **Mobile Settings**, verify `SHA256SUMS`, and install via Shizuku / a third-party installer or the system `PackageInstaller`.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "安装与首次启动"
-description: "在 Windows、Linux、macOS、Docker 或源码环境部署 MangaAlpha v4.11.0，并完成首次管理员账号初始化。"
+description: "在 Windows、Linux、macOS、Docker 或源码环境部署 MangaAlpha v4.12.0，并完成首次管理员账号初始化。"
 ---
 
 # 安装与首次启动
@@ -18,8 +18,8 @@ MangaAlpha 为纯 Go（`CGO_ENABLED=0`）单文件产物，无任何外部数据
 ## 方式一：Windows 下载即用
 
 1. 下载 Windows 桌面便携包（`x86_64`）并解压到独立目录（例如磁盘空间充足的非系统盘文件夹）：
-   - **官方加速直链（免代理直连）**：按版本号下载 `https://dl.malpha.cc/releases/v4.11.0/mangaalpha_v4.11.0_windows_amd64.zip`（或按 [`latest.json`](https://dl.malpha.cc/releases/latest.json) 指向的 `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_windows_amd64.zip`）
-   - **GitHub Releases 官方源兜底**：前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest)（当前稳定版 [v4.11.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.11.0)）下载 `mangaalpha_v<X.Y.Z>_windows_amd64.zip`
+   - **官方加速直链（免代理直连）**：按版本号下载 `https://dl.malpha.cc/releases/v4.12.0/mangaalpha_v4.12.0_windows_amd64.zip`（或按 [`latest.json`](https://dl.malpha.cc/releases/latest.json) 指向的 `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_windows_amd64.zip`）
+   - **GitHub Releases 官方源兜底**：前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest)（当前稳定版 [v4.12.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.12.0)）下载 `mangaalpha_v<X.Y.Z>_windows_amd64.zip`
    - **完整性校验**：同目录提供 `SHA256SUMS` 与 `SHA256SUMS.sig`（`Ed25519` 离线签名），可用 `certutil -hashfile <压缩包> SHA256` 比对摘要或使用官方 `releasesign verify` 离线验签。
 2. 双击运行 **`mangaalpha.exe`**：
    - 程序以无控制台窗口模式启动并常驻系统托盘，默认自动在浏览器打开 `http://127.0.0.1:25600/` 引导首次管理员设置。
@@ -39,8 +39,8 @@ MangaAlpha 为纯 Go（`CGO_ENABLED=0`）单文件产物，无任何外部数据
 ## 方式二：Linux / macOS 单二进制运行
 
 1. 下载对应系统与架构的单二进制压缩包（支持 `linux` / `darwin` × `amd64` / `arm64`）并解压得到 `mangaalpha`：
-   - **官方加速直链（免代理直连）**：`https://dl.malpha.cc/releases/v4.11.0/mangaalpha_v4.11.0_<os>_<arch>.tar.gz`（亦可从 `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz` 获取最新版本，最新版本号见 [`latest.json`](https://dl.malpha.cc/releases/latest.json)）
-   - **GitHub Releases 官方源兜底**：前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest)（当前稳定版 [v4.11.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.11.0)）下载对应 `mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz`
+   - **官方加速直链（免代理直连）**：`https://dl.malpha.cc/releases/v4.12.0/mangaalpha_v4.12.0_<os>_<arch>.tar.gz`（亦可从 `https://dl.malpha.cc/releases/latest/mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz` 获取最新版本，最新版本号见 [`latest.json`](https://dl.malpha.cc/releases/latest.json)）
+   - **GitHub Releases 官方源兜底**：前往 [GitHub Releases](https://github.com/xJogger/MangaAlpha/releases/latest)（当前稳定版 [v4.12.0](https://github.com/xJogger/MangaAlpha/releases/tag/v4.12.0)）下载对应 `mangaalpha_v<X.Y.Z>_<os>_<arch>.tar.gz`
    - **完整性校验**：同目录下载 `SHA256SUMS` 与 `SHA256SUMS.sig`（`Ed25519` 离线签名），可执行 `sha256sum -c --ignore-missing SHA256SUMS` 校验文件摘要，或通过官方 `releasesign verify` 完成离线公钥验签。
 2. 赋予执行权限并启动：
 
@@ -73,7 +73,7 @@ docker run -d \
   -v mangaalpha-data:/data \
   -v /share/manga:/manga:ro \
   -e TZ=Asia/Shanghai \
-  xjogger/mangaalpha:v4.11.0
+  xjogger/mangaalpha:v4.12.0
 ```
 
 ### 使用 `docker-compose.yml`
@@ -81,7 +81,7 @@ docker run -d \
 ```yaml
 services:
   mangaalpha:
-    image: xjogger/mangaalpha:v4.11.0
+    image: xjogger/mangaalpha:v4.12.0
     container_name: mangaalpha
     restart: unless-stopped
     ports:

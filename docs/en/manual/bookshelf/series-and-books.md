@@ -25,7 +25,7 @@ The series detail page brings together the series title, authors, summary, tags,
 
 ### 2. List / Cover Views, 60-Volume Pagination & Lazy Maintenance Stats
 
-- **Dual View Modes**: switch between a compact **Volume List View** and a **Cover Grid View**. Large original volume covers imported from offline metadata sources are automatically derived and cached on demand via `/thumbnail` as JPEGs with a maximum long edge of **`420px`**, balancing visual sharpness with public-network bandwidth.
+- **Dual View Modes**: switch between a compact **Volume List View** and a **Cover Grid View**. High-resolution cover masters from offline metadata sources and local archive extraction are automatically derived and generationally cached on demand via `/thumbnail` as JPEGs according to the Admin **Cover Thumbnail Quality** preset (default HD **`600px / Q82`**, with Compact `420px` and UHD `800px` options), balancing visual sharpness with public-network bandwidth.
 - **60-Volume Incremental Pagination**: for long-running series with hundreds of volumes, the initial screen fetches only the first **`60` volumes** (`booksLimit=60`) along with server-aggregated total volume count, total byte size, and resume target; click **Load More** to fetch additional volumes on demand without freezing the initial render.
 - **Lazy-Loaded Admin Maintenance Stats**: admin-oriented series/volume maintenance stats and job lists no longer block initial page rendering—they load lazily on demand (`maintOnly`) only when the maintenance panel is expanded, while covers are prefetched in parallel to reduce waiting time.
 - **Batch Operations**: select multiple volumes on the series page to append them in order to a personal read list in one click, or add the series to a collection.
