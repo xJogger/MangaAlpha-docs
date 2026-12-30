@@ -85,7 +85,7 @@ docker run -d \
 
 ### Official Android Client In-Place Upgrade
 
-Install a newer signed release APK with the same package ID (Standard Edition `io.github.xjogger.mangaalpha` or Standalone E-Ink Edition `io.github.xjogger.mangaalpha.eink`), the same signing key, and a higher `versionCode` (`4120000` for `v4.12.0`) directly over the existing install to preserve your runtime mode, remote server URL, native reader preferences, and embedded local libraries (Standard and E-Ink Editions can coexist on the same device). You can also check for updates inside **Mobile Settings**, verify `SHA256SUMS`, and install via Shizuku / a third-party installer or the system `PackageInstaller`.
+Install a newer signed release APK with the same package ID (Standard Edition `io.github.xjogger.mangaalpha` or Standalone E-Ink Edition `io.github.xjogger.mangaalpha.eink`), the same signing key, and a higher `versionCode` (`4120099` for `v4.12.0`) directly over the existing install to preserve your runtime mode, remote server URL, native reader preferences, and embedded local libraries (Standard and E-Ink Editions can coexist on the same device). You can also check for updates inside **Mobile Settings**, verify `SHA256SUMS`, and install via Shizuku / a third-party installer or the system `PackageInstaller`.
 
 ---
 

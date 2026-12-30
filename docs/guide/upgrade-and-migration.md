@@ -85,7 +85,7 @@ docker run -d \
 
 ### 官方 Android 客户端覆盖安装
 
-使用同包名（标准版 `io.github.xjogger.mangaalpha` 或墨水屏专版 `io.github.xjogger.mangaalpha.eink`）、同签名证书且 `versionCode` 更高的正式 APK（`v4.12.0` 为 `4120000`）直接覆盖安装，即可完整保留运行模式、远端地址、原生阅读器设置与本机内嵌书库数据（标准版与墨水屏专版可同机共存）。也可直接在「手机端设置」内检查更新并在通过 `SHA256SUMS` 校验后由 Shizuku / 第三方安装器或系统 `PackageInstaller` 确认覆盖安装。
+使用同包名（标准版 `io.github.xjogger.mangaalpha` 或墨水屏专版 `io.github.xjogger.mangaalpha.eink`）、同签名证书且 `versionCode` 更高的正式 APK（`v4.12.0` 为 `4120099`）直接覆盖安装，即可完整保留运行模式、远端地址、原生阅读器设置与本机内嵌书库数据（标准版与墨水屏专版可同机共存）。也可直接在「手机端设置」内检查更新并在通过 `SHA256SUMS` 校验后由 Shizuku / 第三方安装器或系统 `PackageInstaller` 确认覆盖安装。
 
 ---
 
